@@ -13,6 +13,11 @@ import * as servicesRoute from "@/app/api/v1/services/route";
 import * as slugCheckRoute from "@/app/api/v1/slug-check/route";
 import * as healthRoute from "@/app/api/health/route";
 import * as mediaRoute from "@/app/api/v1/media/[tenantId]/[mediaId]/route";
+import * as calendarRoute from "@/app/api/v1/public/[slug]/calendar/route";
+import * as slotsRoute from "@/app/api/v1/public/[slug]/slots/route";
+import * as dayRoute from "@/app/api/v1/public/[slug]/day/route";
+import * as bookingsRoute from "@/app/api/v1/public/[slug]/bookings/route";
+import * as manageRoute from "@/app/api/v1/public/[slug]/manage/[token]/route";
 import { addService } from "@/server/admin-business";
 import { getCustomer } from "@/server/repo/customers";
 import { hashToken } from "@/server/auth/session";
@@ -36,6 +41,11 @@ const MATRIX: Record<string, Entry> = {
   "api/v1/services/route.ts": { kind: "tenant", module: servicesRoute, methods: ["GET"] },
   "api/v1/professionals/route.ts": { kind: "tenant", module: professionalsRoute, methods: ["GET"] },
   "api/v1/media/[tenantId]/[mediaId]/route.ts": { kind: "public-tenant", module: mediaRoute, methods: ["GET"] },
+  "api/v1/public/[slug]/calendar/route.ts": { kind: "public-tenant", module: calendarRoute, methods: ["GET"] },
+  "api/v1/public/[slug]/slots/route.ts": { kind: "public-tenant", module: slotsRoute, methods: ["GET"] },
+  "api/v1/public/[slug]/day/route.ts": { kind: "public-tenant", module: dayRoute, methods: ["GET"] },
+  "api/v1/public/[slug]/bookings/route.ts": { kind: "public-tenant", module: bookingsRoute, methods: ["POST"] },
+  "api/v1/public/[slug]/manage/[token]/route.ts": { kind: "public-tenant", module: manageRoute, methods: ["POST"] },
 };
 
 const HTTP = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -195,5 +205,66 @@ describe("GET /api/v1/media/{tenantId}/{mediaId}", () => {
     expect(cross.status).toBe(404);
     const junk = await call(mediaRoute, "GET", "/api/v1/media/x/y", { params: { tenantId: "x", mediaId: "y" } });
     expect(junk.status).toBe(404);
+  });
+});
+
+describe("agendamento público por slug", () => {
+  const nextMonday = () => {
+    const d = new Date(Date.now() + 3 * 864e5);
+    while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  };
+
+  it("horários e dia do slug A não aceitam serviço de B", async () => {
+    const date = nextMonday();
+    const ok = await call(slotsRoute, "GET", `/api/v1/public/${A.slug}/slots?date=${date}&services=${A.serviceId}`, { params: { slug: A.slug } });
+    expect(ok.status).toBe(200);
+    const text = await ok.text();
+    for (const id of idsOf(B)) expect(text).not.toContain(id);
+    const cross = await call(slotsRoute, "GET", `/api/v1/public/${A.slug}/slots?date=${date}&services=${B.serviceId}`, { params: { slug: A.slug } });
+    expect(cross.status).toBe(400);
+    const cal = await call(calendarRoute, "GET", `/api/v1/public/${A.slug}/calendar?from=${date}&days=3&services=${B.serviceId}`, { params: { slug: A.slug } });
+    expect(cal.status).toBe(400);
+    const crossPro = await call(slotsRoute, "GET", `/api/v1/public/${A.slug}/slots?date=${date}&services=${A.serviceId}&pro=${B.professionalId}`, { params: { slug: A.slug } });
+    expect(crossPro.status).toBe(400);
+    const day = await call(dayRoute, "GET", `/api/v1/public/${A.slug}/day?date=${date}`, { params: { slug: A.slug } });
+    const dayText = await day.text();
+    expect(dayText).toContain(A.serviceId);
+    for (const id of idsOf(B)) expect(dayText).not.toContain(id);
+  });
+
+  it("reserva pelo slug A fica só em A; serviço de B é recusado; token de A não funciona no slug B", async () => {
+    const date = nextMonday();
+    const body = { serviceIds: [A.serviceId], date, minute: 600, name: "Cliente Rota", phone: "(11) 97777-1234", consent: true };
+    const res = await call(bookingsRoute, "POST", `/api/v1/public/${A.slug}/bookings`, { params: { slug: A.slug }, body });
+    expect(res.status).toBe(201);
+    const json = await res.json();
+    const token = json.manageUrl.split("/").pop();
+    expect(json.manageUrl).toContain(`/${A.slug}/meu-horario/`);
+    expect(JSON.stringify(json)).not.toContain(A.tenantId);
+
+    const cross = await call(bookingsRoute, "POST", `/api/v1/public/${A.slug}/bookings`, { params: { slug: A.slug }, body: { ...body, minute: 660, serviceIds: [B.serviceId] } });
+    expect(cross.status).toBe(400);
+
+    const wrong = await call(manageRoute, "POST", `/api/v1/public/${B.slug}/manage/${token}`, { params: { slug: B.slug, token }, body: { action: "cancel" } });
+    expect(wrong.status).toBe(404);
+    const right = await call(manageRoute, "POST", `/api/v1/public/${A.slug}/manage/${token}`, { params: { slug: A.slug, token }, body: { action: "cancel" } });
+    expect(right.status).toBe(200);
+  });
+
+  it("valida nome, WhatsApp e consentimento", async () => {
+    const date = nextMonday();
+    const bad = await call(bookingsRoute, "POST", `/api/v1/public/${A.slug}/bookings`, {
+      params: { slug: A.slug },
+      body: { serviceIds: [A.serviceId], date, minute: 720, name: "", phone: "123", consent: true },
+    });
+    expect(bad.status).toBe(400);
+    const paths = (await bad.json()).error.details.map((d: { path: string[] }) => d.path[0]);
+    expect(paths).toEqual(expect.arrayContaining(["name", "phone"]));
+    const noConsent = await call(bookingsRoute, "POST", `/api/v1/public/${A.slug}/bookings`, {
+      params: { slug: A.slug },
+      body: { serviceIds: [A.serviceId], date, minute: 720, name: "Ana", phone: "(11) 97777-1235", consent: false },
+    });
+    expect(noConsent.status).toBe(400);
   });
 });

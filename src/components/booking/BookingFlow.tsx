@@ -1,0 +1,505 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Card, Field, Input, cx } from "@/components/ui";
+import { t } from "@/i18n";
+import { formatDuration, formatMoney } from "@/lib/time";
+import { downloadIcs, rememberBooking } from "./device";
+
+export type FlowService = {
+  id: string;
+  name: string;
+  description: string | null;
+  photoUrl: string | null;
+  durationMinutes: number;
+  priceCents: number;
+  categoryName: string | null;
+};
+export type FlowProfessional = { id: string; name: string; photoUrl: string | null; serviceIds: string[] };
+
+type Props = {
+  slug: string;
+  businessName: string;
+  timezone: string;
+  allowMultiple: boolean;
+  services: FlowService[];
+  professionals: FlowProfessional[];
+  /** Remarcação: serviços fixos, termina chamando a API do link do cliente. */
+  reschedule?: { token: string; serviceIds: string[]; professionalId: string };
+};
+
+type DayStatus = "free" | "short_only" | "full" | "closed";
+type Slot = { minute: number; startsAt: string; professionalIds: string[] };
+type Done = {
+  status: "pending" | "confirmed";
+  startsAt: string;
+  endsAt: string;
+  professionalName: string;
+  services: { name: string; priceCents: number }[];
+  totalCents: number;
+  manageUrl: string | null;
+};
+
+const STEPS = ["date", "service", "time", "confirm"] as const;
+
+function todayIn(tz: string) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const longDate = (date: string) =>
+  new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+
+async function getJson<T>(url: string): Promise<T> {
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json() as Promise<T>;
+}
+
+export function BookingFlow(props: Props) {
+  const { slug, timezone, services, professionals, reschedule } = props;
+  const today = useMemo(() => todayIn(timezone), [timezone]);
+  const [step, setStep] = useState(0);
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [calendar, setCalendar] = useState<Record<string, DayStatus>>({});
+  const [date, setDate] = useState<string | null>(null);
+  const [serviceIds, setServiceIds] = useState<string[]>(reschedule?.serviceIds ?? []);
+  const [pro, setPro] = useState<string>(reschedule?.professionalId ?? "any");
+  const [dayServices, setDayServices] = useState<Record<string, boolean>>({});
+  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [minute, setMinute] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [suggestions, setSuggestions] = useState<Slot[]>([]);
+  const [done, setDone] = useState<Done | null>(null);
+  const idem = useRef<string>("");
+  const top = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    idem.current = crypto.randomUUID();
+  }, []);
+
+  /** Preenche nome e WhatsApp usados da última vez neste aparelho. */
+  function prefill() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("agd-cliente") ?? "null") as { name?: string; phone?: string } | null;
+      if (saved?.name && !name) setName(saved.name);
+      if (saved?.phone && !phone) setPhone(saved.phone);
+    } catch {}
+  }
+
+  const svcQuery = reschedule ? `&services=${reschedule.serviceIds.join(",")}` : "";
+  const proQuery = reschedule ? `&pro=${reschedule.professionalId}` : "";
+
+  // Passo 1: situação dos dias do mês
+  useEffect(() => {
+    const [y, m] = month.split("-").map(Number);
+    const first = `${month}-01`;
+    const from = first < today ? today : first;
+    const days = daysInMonth(y, m) - Number(from.slice(8)) + 1;
+    let alive = true;
+    getJson<{ days: { date: string; status: DayStatus }[] }>(`/api/v1/public/${slug}/calendar?from=${from}&days=${days}${svcQuery}${proQuery}`)
+      .then((r) => alive && setCalendar((c) => ({ ...c, ...Object.fromEntries(r.days.map((d) => [d.date, d.status])) })))
+      .catch(() => alive && setError(t("booking.error")));
+    return () => {
+      alive = false;
+    };
+  }, [month, slug, today, svcQuery, proQuery]);
+
+  // Passo 2: quais serviços têm horário no dia
+  useEffect(() => {
+    if (!date || reschedule) return;
+    let alive = true;
+    getJson<{ services: { id: string; available: boolean }[] }>(`/api/v1/public/${slug}/day?date=${date}&pro=${pro}`)
+      .then((r) => alive && setDayServices(Object.fromEntries(r.services.map((s) => [s.id, s.available]))))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [date, pro, slug, reschedule]);
+
+  const loadSlots = useCallback(async () => {
+    if (!date || serviceIds.length === 0) return;
+    setSlots(null);
+    try {
+      const r = await getJson<{ slots: Slot[] }>(`/api/v1/public/${slug}/slots?date=${date}&services=${serviceIds.join(",")}&pro=${pro}`);
+      setSlots(r.slots);
+    } catch {
+      setSlots([]);
+      setError(t("booking.error"));
+    }
+  }, [date, serviceIds, pro, slug]);
+
+  const go = (n: number) => {
+    setError(null);
+    setStep(n);
+    if (n === 2) void loadSlots();
+    if (n === 3) prefill();
+    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const chosen = services.filter((s) => serviceIds.includes(s.id));
+  const total = chosen.reduce((s, x) => s + x.priceCents, 0);
+  const duration = chosen.reduce((s, x) => s + x.durationMinutes, 0);
+  const prosForChoice = professionals.filter((p) => serviceIds.every((id) => p.serviceIds.includes(id)));
+
+  function toggleService(id: string) {
+    setMinute(null);
+    setServiceIds((cur) => {
+      if (cur.includes(id)) return cur.filter((x) => x !== id);
+      return props.allowMultiple ? [...cur, id] : [id];
+    });
+  }
+
+  async function submit() {
+    if (!date || minute === null) return;
+    setBusy(true);
+    setError(null);
+    setFieldErrors({});
+    setSuggestions([]);
+    try {
+      const url = reschedule ? `/api/v1/public/${slug}/manage/${reschedule.token}` : `/api/v1/public/${slug}/bookings`;
+      const body = reschedule
+        ? { action: "reschedule", date, minute }
+        : { serviceIds, professionalId: pro === "any" ? null : pro, date, minute, name, phone, consent, notes: notes || null, idempotencyKey: idem.current };
+      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const json = await r.json();
+      if (!r.ok) {
+        const e = json.error ?? {};
+        if (e.code === "validation_error" && Array.isArray(e.details)) {
+          const fe: Record<string, string> = {};
+          for (const i of e.details as { path: string[]; message: string }[]) fe[i.path[0]] = i.message;
+          setFieldErrors(fe);
+          setError(t("common.checkFields"));
+        } else if (e.code === "slot_unavailable") {
+          setError(t("booking.taken"));
+          setSuggestions(e.details?.suggestions ?? []);
+          void loadSlots();
+        } else setError(e.message ?? t("booking.error"));
+        return;
+      }
+      if (reschedule) {
+        router.push(`/${slug}/meu-horario/${reschedule.token}?remarcado=1`);
+        router.refresh();
+        return;
+      }
+      localStorage.setItem("agd-cliente", JSON.stringify({ name, phone }));
+      rememberBooking({ slug, business: props.businessName, url: json.manageUrl, startsAt: json.startsAt, services: json.services.map((s: { name: string }) => s.name) });
+      setDone(json);
+      top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch {
+      setError(t("booking.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    const when = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: timezone }).format(new Date(done.startsAt));
+    return (
+      <div ref={top} className="scroll-mt-4 space-y-4" data-testid="booking-done">
+        <Card className="space-y-3 text-center">
+          <p aria-hidden className="mx-auto grid size-14 place-items-center rounded-full bg-accent text-2xl text-accent-contrast">✓</p>
+          <h2 className="font-display text-2xl font-semibold">{done.status === "pending" ? t("booking.pendingTitle") : t("booking.successTitle")}</h2>
+          <p className="font-medium capitalize">{when}</p>
+          <p className="text-sm text-muted">
+            {done.services.map((s) => s.name).join(" + ")} · {t("booking.with", { nome: done.professionalName })} · {formatMoney(done.totalCents)}
+          </p>
+          <p className="text-sm text-muted">{done.status === "pending" ? t("booking.pendingText") : t("booking.successText")}</p>
+        </Card>
+        <div className="grid gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => downloadIcs({ title: `${done.services.map((s) => s.name).join(" + ")} · ${props.businessName}`, start: done.startsAt, end: done.endsAt, url: done.manageUrl ? location.origin + done.manageUrl : undefined })}
+          >
+            {t("booking.addCalendar")}
+          </Button>
+          {done.manageUrl ? (
+            <a href={done.manageUrl} className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-contrast" data-testid="manage-link">
+              {t("booking.manage")}
+            </a>
+          ) : null}
+          <Button variant="ghost" onClick={() => location.reload()}>
+            {t("booking.bookAnother")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const [y, m] = month.split("-").map(Number);
+  const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 15)));
+  const shiftMonth = (d: number) => {
+    const nd = new Date(Date.UTC(y, m - 1 + d, 1));
+    setMonth(nd.toISOString().slice(0, 7));
+  };
+  const flowSteps = reschedule ? [0, 2, 3] : [0, 1, 2, 3];
+  const nextAfterDate = reschedule ? 2 : 1;
+
+  return (
+    <section ref={top} className="scroll-mt-4 space-y-4" aria-live="polite">
+      <div>
+        <p className="text-sm text-muted">{t("public.step", { n: flowSteps.indexOf(step) + 1, total: flowSteps.length, nome: t(`public.steps.${STEPS[step]}`) })}</p>
+        <div className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${flowSteps.length}, 1fr)` }} aria-hidden>
+          {flowSteps.map((i) => (
+            <span key={i} className={cx("h-1.5 rounded-full", i <= step ? "bg-accent" : "bg-line")} />
+          ))}
+        </div>
+      </div>
+
+      {error ? (
+        <p role="status" className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger" data-testid="booking-error">
+          {error}
+        </p>
+      ) : null}
+
+      {step === 0 ? (
+        <Card className="space-y-3 p-4">
+          <div className="flex items-center justify-between">
+            <button type="button" className="grid size-11 place-items-center rounded-full hover:bg-accent-soft disabled:opacity-30" onClick={() => shiftMonth(-1)} disabled={month <= today.slice(0, 7)} aria-label={t("booking.prevMonth")}>
+              ‹
+            </button>
+            <h2 className="font-display text-lg font-semibold capitalize">{monthLabel}</h2>
+            <button type="button" className="grid size-11 place-items-center rounded-full hover:bg-accent-soft" onClick={() => shiftMonth(1)} aria-label={t("booking.nextMonth")}>
+              ›
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted" aria-hidden>
+            {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
+              <span key={i}>{d}</span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1" data-testid="calendar">
+            {Array.from({ length: firstWeekday }, (_, i) => (
+              <span key={`b${i}`} />
+            ))}
+            {Array.from({ length: daysInMonth(y, m) }, (_, i) => {
+              const d = `${month}-${String(i + 1).padStart(2, "0")}`;
+              const st = d < today ? "closed" : calendar[d];
+              const enabled = st === "free" || st === "short_only";
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  disabled={!enabled}
+                  data-date={d}
+                  data-status={st ?? "loading"}
+                  onClick={() => {
+                    setDate(d);
+                    setMinute(null);
+                    go(nextAfterDate);
+                  }}
+                  aria-label={`${longDate(d)}: ${st === "free" ? t("booking.legendFree") : st === "short_only" ? t("booking.legendShort") : st === "full" ? t("booking.legendFull") : t("booking.legendClosed")}`}
+                  className={cx(
+                    "relative grid aspect-square min-h-10 place-items-center rounded-xl text-sm font-medium transition",
+                    st === "free" && "bg-accent-soft text-foreground hover:bg-accent hover:text-accent-contrast",
+                    st === "short_only" && "border border-dashed border-accent text-foreground hover:bg-accent-soft",
+                    st === "full" && "text-muted line-through",
+                    (st === "closed" || !st) && "text-muted/50",
+                    date === d && "!bg-accent !text-accent-contrast",
+                  )}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            <li className="flex items-center gap-1.5"><span className="size-3 rounded bg-accent-soft" />{t("booking.legendFree")}</li>
+            <li className="flex items-center gap-1.5"><span className="size-3 rounded border border-dashed border-accent" />{t("booking.legendShort")}</li>
+            <li className="flex items-center gap-1.5"><span className="text-[10px] line-through">00</span>{t("booking.legendFull")}</li>
+          </ul>
+        </Card>
+      ) : null}
+
+      {step === 1 && date ? (
+        <div className="space-y-4">
+          <p className="text-sm">
+            <span className="font-medium capitalize">{longDate(date)}</span> ·{" "}
+            <button type="button" className="text-accent-ink underline" onClick={() => go(0)}>
+              {t("booking.changeDay")}
+            </button>
+          </p>
+          <h2 className="font-display text-xl font-semibold">{props.allowMultiple ? t("booking.chooseServicesMulti") : t("booking.chooseServices")}</h2>
+          <ul className="space-y-2" data-testid="flow-services">
+            {services.map((s) => {
+              const sel = serviceIds.includes(s.id);
+              const none = dayServices[s.id] === false;
+              return (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    disabled={none && !sel}
+                    aria-pressed={sel}
+                    onClick={() => toggleService(s.id)}
+                    className={cx(
+                      "flex w-full items-center gap-3 rounded-3xl border bg-surface p-3 text-left transition",
+                      sel ? "border-accent ring-2 ring-accent/30" : "border-line",
+                      none && !sel && "opacity-50",
+                    )}
+                  >
+                    {s.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={s.photoUrl} alt="" className="size-14 shrink-0 rounded-2xl object-cover" />
+                    ) : (
+                      <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent-soft font-display text-lg text-accent-ink">{s.name.charAt(0)}</span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{s.name}</span>
+                      <span className="block text-sm text-muted">
+                        {formatDuration(s.durationMinutes)} · {formatMoney(s.priceCents)}
+                      </span>
+                      {none ? <span className="block text-xs font-medium text-danger">{t("booking.noSlotsDay")}</span> : null}
+                    </span>
+                    <span aria-hidden className={cx("grid size-6 shrink-0 place-items-center rounded-full border text-xs", sel ? "border-accent bg-accent text-accent-contrast" : "border-line")}>
+                      {sel ? "✓" : ""}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {professionals.length > 1 ? (
+            <div className="space-y-2">
+              <h3 className="font-semibold">{t("booking.professional")}</h3>
+              <div className="flex flex-wrap gap-2" data-testid="flow-pros">
+                {[{ id: "any", name: t("booking.anyProfessional") }, ...prosForChoice].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={pro === p.id}
+                    onClick={() => {
+                      setPro(p.id);
+                      setMinute(null);
+                    }}
+                    className={cx("min-h-11 rounded-full border px-4 text-sm font-medium", pro === p.id ? "border-accent bg-accent text-accent-contrast" : "border-line bg-surface")}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div className="sticky bottom-3 flex gap-2">
+            <Button variant="secondary" onClick={() => go(0)}>{t("booking.back")}</Button>
+            <Button className="flex-1" disabled={serviceIds.length === 0 || (pro !== "any" && !prosForChoice.some((p) => p.id === pro))} onClick={() => go(2)}>
+              {t("booking.next")}
+              {serviceIds.length ? ` · ${formatDuration(duration)} · ${formatMoney(total)}` : ""}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {step === 2 && date ? (
+        <div className="space-y-4">
+          <p className="text-sm">
+            <span className="font-medium capitalize">{longDate(date)}</span> ·{" "}
+            <button type="button" className="text-accent-ink underline" onClick={() => go(0)}>
+              {t("booking.changeDay")}
+            </button>
+          </p>
+          <h2 className="font-display text-xl font-semibold">{t("booking.chooseTime")}</h2>
+          {slots === null ? (
+            <p className="text-sm text-muted">{t("booking.loading")}</p>
+          ) : slots.length === 0 ? (
+            <Card className="text-sm">{t("booking.noTimes")}</Card>
+          ) : (
+            (["morning", "afternoon", "evening"] as const).map((period) => {
+              const list = slots.filter((s) => (period === "morning" ? s.minute < 720 : period === "afternoon" ? s.minute >= 720 && s.minute < 1080 : s.minute >= 1080));
+              if (!list.length) return null;
+              return (
+                <div key={period} className="space-y-2">
+                  <h3 className="text-sm font-semibold text-muted">{t(`booking.${period}`)}</h3>
+                  <div className="grid grid-cols-4 gap-2" data-testid="flow-times">
+                    {list.map((s) => (
+                      <button
+                        key={s.minute}
+                        type="button"
+                        aria-pressed={minute === s.minute}
+                        onClick={() => {
+                          setMinute(s.minute);
+                          go(3);
+                        }}
+                        className={cx("min-h-11 rounded-2xl border text-sm font-semibold", minute === s.minute ? "border-accent bg-accent text-accent-contrast" : "border-line bg-surface hover:border-accent")}
+                      >
+                        {hhmm(s.minute)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })
+          )}
+          <Button variant="secondary" onClick={() => go(reschedule ? 0 : 1)}>{t("booking.back")}</Button>
+        </div>
+      ) : null}
+
+      {step === 3 && date && minute !== null ? (
+        <div className="space-y-4">
+          <Card className="space-y-2">
+            <h2 className="font-display text-xl font-semibold">{t("booking.summary")}</h2>
+            <p className="font-medium capitalize">
+              {longDate(date)} · {hhmm(minute)}
+            </p>
+            <ul className="text-sm">
+              {chosen.map((s) => (
+                <li key={s.id} className="flex justify-between gap-3">
+                  <span>{s.name} · {formatDuration(s.durationMinutes)}</span>
+                  <span>{formatMoney(s.priceCents)}</span>
+                </li>
+              ))}
+            </ul>
+            {pro !== "any" ? <p className="text-sm text-muted">{t("booking.with", { nome: professionals.find((p) => p.id === pro)?.name ?? "" })}</p> : null}
+            <p className="flex justify-between border-t border-line pt-2 font-semibold">
+              <span>{t("booking.total")}</span>
+              <span>{formatMoney(total)}</span>
+            </p>
+          </Card>
+
+          {suggestions.length ? (
+            <div className="flex flex-wrap gap-2" data-testid="suggestions">
+              {suggestions.map((s) => (
+                <Button key={s.minute} variant="secondary" onClick={() => setMinute(s.minute)}>
+                  {hhmm(s.minute)}
+                </Button>
+              ))}
+            </div>
+          ) : null}
+
+          {!reschedule ? (
+            <div className="space-y-3">
+              <Field label={t("booking.yourName")} error={fieldErrors.name}>
+                <Input name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+              </Field>
+              <Field label={t("booking.yourWhatsapp")} hint={t("booking.whatsappHint")} error={fieldErrors.phone}>
+                <Input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 98765-4321" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+              </Field>
+              <Field label={t("booking.notes")}>
+                <Input name="notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
+              </Field>
+              <label className="flex items-start gap-3 text-sm">
+                <input type="checkbox" name="consent" className="mt-1 size-5 accent-[var(--accent-fill)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                <span>{t("booking.consent")}</span>
+              </label>
+            </div>
+          ) : null}
+
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => go(2)}>{t("booking.back")}</Button>
+            <Button className="flex-1" disabled={busy || (!reschedule && (!name.trim() || !phone.trim() || !consent))} onClick={submit} data-testid="confirm-booking">
+              {busy ? t("booking.confirming") : reschedule ? t("manage.reschedule") : t("booking.confirm")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

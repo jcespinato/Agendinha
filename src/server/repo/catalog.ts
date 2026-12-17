@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { withTenant } from "@/db/client";
-import { professionals, professionalServices, serviceCategories, services } from "@/db/schema";
+import { professionals, professionalServices, serviceCategories, services, workingHours } from "@/db/schema";
 
 export async function listServices(tenantId: string, opts: { onlyActive?: boolean } = {}) {
   return withTenant(tenantId, (tx) =>
@@ -47,5 +47,20 @@ export async function listProfessionals(tenantId: string, opts: { onlyActive?: b
       ...p,
       serviceIds: links.filter((l) => l.professionalId === p.id).map((l) => l.serviceId),
     }));
+  });
+}
+
+/** Horário de funcionamento por dia da semana (união da jornada da equipe ativa), em minutos locais. */
+export async function businessHours(tenantId: string) {
+  return withTenant(tenantId, async (tx) => {
+    const rows = await tx
+      .select({ weekday: workingHours.weekday, start: workingHours.startMinute, end: workingHours.endMinute })
+      .from(workingHours)
+      .innerJoin(professionals, eq(professionals.id, workingHours.professionalId))
+      .where(and(isNull(workingHours.deletedAt), eq(professionals.active, true), isNull(professionals.deletedAt)));
+    return Array.from({ length: 7 }, (_, wd) => {
+      const day = rows.filter((r) => r.weekday === wd);
+      return day.length ? { weekday: wd, start: Math.min(...day.map((d) => d.start)), end: Math.max(...day.map((d) => d.end)) } : { weekday: wd, start: null, end: null };
+    });
   });
 }

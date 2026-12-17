@@ -9,6 +9,7 @@ import { accentStyle } from "@/lib/color";
 import { waLink } from "@/lib/phone";
 import { formatDuration, formatMoney } from "@/lib/time";
 import { loadPublicPage } from "@/server/public-page";
+import { BookingFlow } from "@/components/booking/BookingFlow";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -42,7 +43,7 @@ export default async function PublicBusinessPage({ params }: Props) {
       </main>
     );
   }
-  const { tenant, services } = data;
+  const { tenant, services, professionals, hours } = data;
 
   // Agrupa por categoria
   const groups = new Map<string, typeof services>();
@@ -50,6 +51,9 @@ export default async function PublicBusinessPage({ params }: Props) {
     const key = s.categoryName ?? t("public.services");
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
+  const address = [tenant.addressLine, tenant.city, tenant.state].filter(Boolean).join(", ");
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const WEEK = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -73,77 +77,116 @@ export default async function PublicBusinessPage({ params }: Props) {
   return (
     <div style={accentStyle(tenant.primaryColor) as CSSProperties} className="min-h-dvh">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <header className="mx-auto flex max-w-xl items-center justify-between px-5 pt-5">
+      {tenant.coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={tenant.coverUrl} alt="" className="h-40 w-full object-cover sm:h-56" />
+      ) : null}
+      <header className="mx-auto flex max-w-xl items-center justify-between gap-3 px-5 pt-5">
         <div className="flex min-w-0 items-center gap-3">
           {tenant.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={tenant.logoUrl} alt="" className="size-11 rounded-full object-cover" />
+            <img src={tenant.logoUrl} alt="" className="size-12 rounded-full object-cover ring-2 ring-surface" />
           ) : (
-            <span aria-hidden className="grid size-11 place-items-center rounded-full bg-accent font-display text-lg text-accent-contrast">
+            <span aria-hidden className="grid size-12 place-items-center rounded-full bg-accent font-display text-lg text-accent-contrast">
               {tenant.name.charAt(0)}
             </span>
           )}
-          <span className="truncate font-semibold">{tenant.name}</span>
+          <span className="truncate font-display text-lg font-semibold">{tenant.name}</span>
         </div>
         <div className="flex items-center gap-2">
-        <ThemeToggle />
-        <button type="button" className="min-h-11 rounded-full border border-line bg-surface px-4 text-sm font-medium" disabled title={t("common.soon")}>
-          {t("public.enter")}
-        </button>
+          <ThemeToggle />
+          <Link href={`/${tenant.slug}/meus-horarios`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-medium" data-testid="my-bookings">
+            {t("public.myBookings")}
+          </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl space-y-5 px-5 pb-28 pt-6">
-        <section>
-          <h1 className="font-display text-3xl font-semibold">{t("public.scheduleTitle")}</h1>
-          <p className="mt-1 text-sm text-muted">{t("public.step", { n: 1, nome: t("public.steps.date") })}</p>
-          <div className="mt-3 grid grid-cols-4 gap-1.5" aria-hidden>
-            {[0, 1, 2, 3].map((i) => (
-              <span key={i} className={i === 0 ? "h-1.5 rounded-full bg-accent" : "h-1.5 rounded-full bg-line"} />
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-muted">{t("public.loginNotice")}</p>
+      <main className="mx-auto max-w-xl space-y-6 px-5 pb-16 pt-5">
+        {tenant.about ? <p className="text-sm text-muted">{tenant.about}</p> : null}
+
+        <section aria-labelledby="agendar">
+          <h1 id="agendar" className="mb-3 font-display text-3xl font-semibold">{t("public.scheduleTitle")}</h1>
+          <BookingFlow
+            slug={tenant.slug}
+            businessName={tenant.name}
+            timezone={tenant.timezone}
+            allowMultiple={tenant.allowMultipleServices}
+            services={services.map((s) => ({ id: s.id, name: s.name, description: s.description, photoUrl: s.photoUrl, durationMinutes: s.durationMinutes, priceCents: s.priceCents, categoryName: s.categoryName }))}
+            professionals={professionals.map((p) => ({ id: p.id, name: p.name, photoUrl: p.photoUrl, serviceIds: p.serviceIds }))}
+          />
         </section>
 
-        <Card className="bg-accent-soft text-sm">{t("public.bookingSoon")}</Card>
+        <section aria-labelledby="servicos" className="space-y-4">
+          <h2 id="servicos" className="font-display text-xl font-semibold">{t("public.pricesTitle")}</h2>
+          {[...groups.entries()].map(([category, list]) => (
+            <div key={category}>
+              <h3 className="mb-2 text-sm font-semibold text-muted">{category}</h3>
+              <ul className="space-y-2" data-testid="service-list">
+                {list.map((s) => (
+                  <li key={s.id}>
+                    <Card className="flex items-center gap-4 p-3">
+                      {s.photoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={s.photoUrl} alt="" className="size-16 shrink-0 rounded-2xl object-cover" />
+                      ) : (
+                        <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-2xl bg-accent-soft font-display text-xl text-accent-ink">
+                          {s.name.charAt(0)}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">{s.name}</p>
+                        {s.description ? <p className="line-clamp-2 text-sm text-muted">{s.description}</p> : null}
+                        <p className="text-sm text-muted">
+                          {formatDuration(s.durationMinutes)} · {formatMoney(s.priceCents)}
+                        </p>
+                      </div>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
 
-        {[...groups.entries()].map(([category, list]) => (
-          <section key={category} aria-labelledby={`cat-${category}`}>
-            <h2 id={`cat-${category}`} className="mb-3 font-display text-xl font-semibold">
-              {category}
-            </h2>
-            <ul className="space-y-3" data-testid="service-list">
-              {list.map((s) => (
-                <li key={s.id}>
-                  <Card className="flex items-center gap-4 p-4">
-                    {s.photoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={s.photoUrl} alt="" className="size-16 shrink-0 rounded-2xl object-cover" />
-                    ) : (
-                      <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-2xl bg-accent-soft font-display text-xl text-accent-ink">
-                        {s.name.charAt(0)}
-                      </span>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold">{s.name}</p>
-                      <p className="text-sm text-muted">
-                        {formatDuration(s.durationMinutes)} · {formatMoney(s.priceCents)}
-                      </p>
-                    </div>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-
-        {tenant.whatsapp ? (
-          <p className="text-center text-sm">
-            <a className="font-medium text-accent-ink underline" href={waLink(tenant.whatsapp)} target="_blank" rel="noopener">
-              {t("public.whatsappQuestion")}
-            </a>
-          </p>
-        ) : null}
+        <section aria-labelledby="info">
+          <Card className="space-y-4 text-sm">
+            <h2 id="info" className="font-display text-xl font-semibold">{t("public.infoTitle")}</h2>
+            {address ? (
+              <p>
+                <span className="block font-semibold">{t("public.address")}</span>
+                <a className="text-accent-ink underline" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noopener">
+                  {address}
+                </a>
+              </p>
+            ) : null}
+            <div>
+              <span className="block font-semibold">{t("public.hours")}</span>
+              <ul className="mt-1 grid grid-cols-2 gap-x-4">
+                {[1, 2, 3, 4, 5, 6, 0].map((wd) => {
+                  const h = hours[wd];
+                  return (
+                    <li key={wd} className="flex justify-between">
+                      <span className="text-muted">{WEEK[wd]}</span>
+                      <span>{h.start === null || h.end === null ? t("public.closed") : `${hhmm(h.start)}–${hhmm(h.end)}`}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {tenant.whatsapp ? (
+                <a className="inline-flex min-h-11 items-center rounded-full bg-[#25D366] px-4 font-semibold text-[#0b2e17]" href={waLink(tenant.whatsapp)} target="_blank" rel="noopener">
+                  {t("public.whatsappQuestion")}
+                </a>
+              ) : null}
+              {tenant.instagram ? (
+                <a className="inline-flex min-h-11 items-center rounded-full border border-line px-4 font-medium" href={`https://instagram.com/${tenant.instagram.replace(/^@/, "")}`} target="_blank" rel="noopener">
+                  Instagram
+                </a>
+              ) : null}
+            </div>
+          </Card>
+        </section>
       </main>
 
       <footer className="border-t border-line bg-surface px-5 py-8 text-center text-sm text-muted">
