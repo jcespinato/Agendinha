@@ -168,7 +168,7 @@ const LUCIA: BusinessSeed = {
   seed: 2026,
 };
 
-const DEFAULT_PASSWORD = process.env.SEED_PASSWORD ?? "senha12345";
+const DEFAULT_PASSWORD = process.env.SEED_PASSWORD || "senha12345";
 
 async function ensureUser(name: string, email: string, opts: { admin?: boolean; password?: string } = {}) {
   const db = platformDb();
@@ -363,7 +363,7 @@ async function seedBusiness(b: BusinessSeed) {
 
 async function main() {
   const adminEmail = (process.env.ADMIN_EMAIL ?? "admin@exemplo.com.br").toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD ?? "admin12345";
+  const adminPassword = process.env.ADMIN_PASSWORD || "admin12345";
   await ensureUser("Dono da plataforma", adminEmail, { admin: true, password: adminPassword });
   console.log(`✓ super-admin: ${adminEmail} / ${adminPassword}`);
   await seedBusiness(BARBEARIA);
