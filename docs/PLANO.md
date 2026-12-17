@@ -43,7 +43,7 @@ Critério do SDD: *reserva ponta a ponta sem conflito sob teste de concorrência
 | 1.2 | Disponibilidade por dia para o calendário (livre p/ qualquer serviço · só curtos · cheio · sem expediente) e por serviço (“Sem horário neste dia”) | RF-36, RF-37 | ⬜ |
 | 1.3 | Página pública completa: cabeçalho (logo, capa, nome, Entrar), endereço/mapa, horário, redes, “Fale no WhatsApp”, serviços por categoria com foto, SEO/OG/LocalBusiness | RF-01, RF-02, RNF-12 | ⬜ |
 | 1.4 | Fluxo de 4 passos numa página com barra de progresso: data → serviço(s) + profissional/“qualquer” → horário → confirmação | RF-03, §5.1 | ⬜ |
-| 1.5 | Identificação do cliente por WhatsApp com código de 6 dígitos (sem senha); cadastro com nome; consentimento LGPD | RF-06, RF-40, RNF-07 | ⬜ |
+| 1.5 | Identificação do cliente ao marcar pelo link do negócio: **nome e WhatsApp obrigatórios** (pedido do João, 17/12); sem senha; o código de 6 dígitos pelo WhatsApp entra quando o WhatsApp estiver ligado (Fase 2); consentimento LGPD | RF-06, RF-40, RNF-07 | ⬜ |
 | 1.6 | Criação da reserva em transação, idempotência, conflito → sugestão dos próximos horários; rate limit por IP/telefone | §9, RF-04 | ⬜ |
 | 1.7 | Tela de sucesso com `.ics` e link `/<slug>/meu-horario/<token>` (token 128 bits) para cancelar/remarcar respeitando antecedência | RF-07, RF-08 | ⬜ |
 | 1.8 | Área do cliente (“Entrar”): próximos horários, histórico, cancelar/remarcar | RF-40 | ⬜ |
