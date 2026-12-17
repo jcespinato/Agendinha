@@ -11,6 +11,8 @@ const ROUTING_TABLES = new Set([
   "tenant_slug_history",
   // Tokens OAuth do conector MCP: lidos pelo hash antes de saber o negócio, como sessions (D-32).
   "oauth_grants",
+  "subscriptions",
+  "invoices",
 ]);
 
 describe("cobertura de RLS", () => {

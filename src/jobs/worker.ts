@@ -8,6 +8,7 @@ import { closeDb, platformDb } from "../db/client";
 import { sessions } from "../db/schema";
 import { pruneRateLimits } from "../server/auth/rate-limit";
 import { activeTenants, runScheduledAutomations, sendDueMessages } from "../server/messaging";
+import { runBillingCycle } from "../server/billing";
 import { QUEUES, getBoss } from "./queue";
 
 const log = (msg: string, extra: object = {}) => console.log(JSON.stringify({ level: "info", msg, ...extra, at: new Date().toISOString() }));
@@ -48,6 +49,11 @@ async function main() {
   await boss.work(QUEUES.messaging, async () => {
     const result = await runMessagingTick();
     if (result.created || result.sent || result.failed) log("mensagens", result);
+  });
+  // Todo dia às 6h: faturas da mensalidade, inadimplência, bloqueio e exclusões vencidas.
+  await boss.schedule(QUEUES.billing, "0 6 * * *", {}, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUES.billing, async () => {
+    log("cobrança da plataforma", await runBillingCycle());
   });
   log("worker iniciado", { queues: Object.values(QUEUES) });
 

@@ -1,10 +1,10 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
-import { Alert, Button, Field, Input } from "@/components/ui";
+import { startTransition, useActionState, useTransition } from "react";
+import { Alert, Button, Field, Input, buttonClass } from "@/components/ui";
 import { t } from "@/i18n";
 import type { FormState } from "@/server/actions/auth";
-import { importCustomersAction, updateCustomerAction } from "@/server/actions/customers";
+import { exportCustomerDataAction, importCustomersAction, updateCustomerAction } from "@/server/actions/customers";
 
 const keep = (action: (fd: FormData) => void) => (e: React.FormEvent<HTMLFormElement>) => {
   e.preventDefault();
@@ -43,5 +43,29 @@ export function ImportForm() {
       <input name="file" type="file" accept=".csv,text/csv" className="block text-sm" />
       <Button type="submit" variant="secondary" disabled={pending}>{t("customers.import")}</Button>
     </form>
+  );
+}
+
+export function ExportCustomerButton({ id, name }: { id: string; name: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className={buttonClass("secondary")}
+      disabled={pending}
+      onClick={() =>
+        start(async () => {
+          const json = await exportCustomerDataAction(id);
+          if (!json) return;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+          a.download = `dados-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+        })
+      }
+    >
+      {t("lgpd.export")}
+    </button>
   );
 }

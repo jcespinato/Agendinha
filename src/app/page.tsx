@@ -196,6 +196,10 @@ export default function Home() {
         <a href="https://mozzatech.com.br" target="_blank" rel="noopener" className="underline">
           {L.madeBy}
         </a>
+        <span className="mx-2">·</span>
+        <Link href="/termos" className="underline">{t("legal.terms")}</Link>
+        <span className="mx-2">·</span>
+        <Link href="/privacidade" className="underline">{t("legal.privacy")}</Link>
       </footer>
     </div>
   );

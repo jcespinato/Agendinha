@@ -7,7 +7,7 @@ export const loadPublicPage = cache(async (slug: string) => {
   const res = await resolveSlug(slug);
   if (res.kind !== "tenant") return res;
   const tenant = res.tenant;
-  if (tenant.status === "suspended") return { kind: "unavailable" as const, tenant };
+  if (tenant.status === "suspended" || tenant.deletionRequestedAt) return { kind: "unavailable" as const, tenant };
   const [services, professionals, hours] = await Promise.all([
     listServices(tenant.id, { onlyActive: true }),
     listProfessionals(tenant.id, { onlyActive: true }),

@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { t } from "@/i18n";
 import { normalizePhone } from "@/lib/phone";
-import { requirePanel } from "../context";
-import { importCustomers, parseCustomersCsv, setCustomerBlocked, updateCustomer } from "../repo/customers";
+import { requireManagerPanel, requirePanel } from "../context";
+import { redirect } from "next/navigation";
+import { anonymizeCustomer, exportCustomerData, importCustomers, parseCustomersCsv, setCustomerBlocked, updateCustomer } from "../repo/customers";
 import type { FormState } from "./auth";
 
 export async function updateCustomerAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -45,4 +46,24 @@ export async function importCustomersAction(_prev: FormState, form: FormData): P
   return {
     ok: t("customers.importDone", { criados: r.created, pulados: r.skipped, invalidos: r.invalid.length }),
   };
+}
+
+export async function exportCustomerDataAction(id: string): Promise<string | null> {
+  const { tenant, session } = await requireManagerPanel();
+  const cid = z.uuid().parse(id);
+  const data = await exportCustomerData(tenant.id, cid);
+  if (!data) return null;
+  const { withTenant } = await import("@/db/client");
+  const { audit } = await import("../audit");
+  await withTenant(tenant.id, (tx) => audit(tx, { tenantId: tenant.id, userId: session.user.id, action: "customer.export", entity: "customer", entityId: cid }));
+  return JSON.stringify(data, null, 2);
+}
+
+export async function anonymizeCustomerAction(form: FormData): Promise<void> {
+  const { tenant, session } = await requireManagerPanel();
+  const id = z.uuid().parse(form.get("id"));
+  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "ANONIMIZAR") redirect(`/app/clientes/${id}?lgpd=confirmar`);
+  await anonymizeCustomer(tenant.id, id, session.user.id);
+  revalidatePath("/app/clientes", "layout");
+  redirect("/app/clientes?anonimizado=1");
 }

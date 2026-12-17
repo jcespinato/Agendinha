@@ -16,7 +16,7 @@ export async function publicTenant(slug: string): Promise<Tenant> {
 }
 
 function checkOpen(t: Tenant) {
-  if (t.status === "suspended") throw new ApiError(410, "unavailable", "Página indisponível.");
+  if (t.status === "suspended" || t.deletionRequestedAt) throw new ApiError(410, "unavailable", "Página indisponível.");
   return t;
 }
 
@@ -34,6 +34,8 @@ export const proParam = z
   .pipe(z.uuid().nullable());
 
 export const bookingBody = z.object({
+  // Anti-robô: campo invisível. Gente de verdade não preenche (D-39).
+  site: z.string().max(0, "Dados inválidos.").optional(),
   serviceIds: z.array(z.uuid()).min(1).max(5),
   professionalId: z.uuid().nullable().optional(),
   date: dateParam,

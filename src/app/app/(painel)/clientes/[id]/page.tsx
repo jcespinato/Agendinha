@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { CustomerEditForm } from "@/components/panel/CustomerForms";
+import { CustomerEditForm, ExportCustomerButton } from "@/components/panel/CustomerForms";
 import { Badge, Button, Card, buttonClass } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatPhone, waLink } from "@/lib/phone";
 import { formatInZone, formatMoney } from "@/lib/time";
-import { toggleBlockedAction } from "@/server/actions/customers";
+import { anonymizeCustomerAction, toggleBlockedAction } from "@/server/actions/customers";
 import { requireManagerPanel } from "@/server/context";
 import { ChargeButton, ChargesOffToggle } from "@/components/panel/Finance";
 import { customerBalance } from "@/server/finance";
@@ -14,7 +14,7 @@ import { NO_SHOW_ATTENTION, customerHistory, getCustomer } from "@/server/repo/c
 
 export const metadata = { title: "Cliente" };
 
-export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lgpd?: string }> }) {
   const { tenant } = await requireManagerPanel();
   const id = z.uuid().safeParse((await params).id);
   const c = id.success ? await getCustomer(tenant.id, id.data) : null;
@@ -26,6 +26,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const spent = done.reduce((s, h) => s + h.totalCents, 0);
   const tz = tenant.timezone;
   const balance = await customerBalance(tenant, c.id);
+  const lgpdError = (await searchParams).lgpd === "confirmar";
   return (
     <div className="space-y-4">
       <Link href="/app/clientes" className="text-sm text-accent-ink underline">← {t("panel.nav.customers")}</Link>
@@ -88,6 +89,20 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             </li>
           ))}
         </ul>
+      </Card>
+      <Card className="space-y-3">
+        <h2 className="font-display text-lg font-semibold">{t("lgpd.title")}</h2>
+        <p className="text-sm text-muted">{t("lgpd.hint")}</p>
+        <ExportCustomerButton id={c.id} name={c.name} />
+        <form action={anonymizeCustomerAction} className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="id" value={c.id} />
+          <label className="space-y-1 text-sm">
+            <span className="block">{t("lgpd.confirm")}</span>
+            <input name="confirm" className="min-h-11 rounded-2xl border border-line bg-surface px-3" autoComplete="off" />
+          </label>
+          <button className={buttonClass("danger")}>{t("lgpd.anonymize")}</button>
+        </form>
+        {lgpdError ? <p className="text-sm text-danger">{t("lgpd.confirm")}</p> : null}
       </Card>
     </div>
   );

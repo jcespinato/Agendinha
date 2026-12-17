@@ -21,7 +21,7 @@ export async function requireAdmin(): Promise<SessionUser> {
   return session;
 }
 
-export type PanelContext = { session: SessionUser; tenant: Tenant; role: Role };
+export type PanelContext = { session: SessionUser; tenant: Tenant; role: Role; support?: boolean };
 
 /**
  * Contexto do painel: usuário logado + negócio ativo da sessão, validando o vínculo.
@@ -29,6 +29,11 @@ export type PanelContext = { session: SessionUser; tenant: Tenant; role: Role };
  */
 export async function requirePanel(): Promise<PanelContext> {
   const session = await requireUser("/app");
+  // Modo suporte (RF-34): só o dono da plataforma; entra como dono, e tudo fica no histórico com o id dele.
+  if (session.supportTenantId && session.user.isPlatformAdmin) {
+    const tenant = await getTenantById(session.supportTenantId);
+    if (tenant) return { session, tenant, role: "owner", support: true };
+  }
   const list = await listUserMemberships(session.user.id);
   let membership = list.find((m) => m.tenantId === session.activeTenantId);
   if (!membership) {

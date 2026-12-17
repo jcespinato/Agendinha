@@ -70,6 +70,7 @@ export function BookingFlow(props: Props) {
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [minute, setMinute] = useState<number | null>(null);
   const [name, setName] = useState("");
+  const site = useRef<HTMLInputElement>(null);
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [consent, setConsent] = useState(false);
@@ -183,7 +184,7 @@ export function BookingFlow(props: Props) {
       const url = reschedule ? `/api/v1/public/${slug}/manage/${reschedule.token}` : `/api/v1/public/${slug}/bookings`;
       const body = reschedule
         ? { action: "reschedule", date, minute }
-        : { serviceIds, professionalId: pro === "any" ? null : pro, date, minute, name, phone, consent, notes: notes || null, idempotencyKey: idem.current };
+        : { serviceIds, professionalId: pro === "any" ? null : pro, date, minute, name, phone, consent, notes: notes || null, idempotencyKey: idem.current, ...(site.current?.value ? { site: site.current.value } : {}) };
       const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const json = await r.json();
       if (!r.ok) {
@@ -507,6 +508,7 @@ export function BookingFlow(props: Props) {
             <div className="space-y-3">
               <Field label={t("booking.yourName")} error={fieldErrors.name}>
                 <Input name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+                <input ref={site} name="site" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] size-px opacity-0" />
               </Field>
               <Field label={t("booking.yourWhatsapp")} hint={t("booking.whatsappHint")} error={fieldErrors.phone}>
                 <Input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 98765-4321" value={phone} onChange={(e) => setPhone(e.target.value)} required />

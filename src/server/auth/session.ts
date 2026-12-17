@@ -16,6 +16,8 @@ export function newToken(bytes = 32): string {
 export type SessionUser = {
   sessionId: string;
   activeTenantId: string | null;
+  /** Modo suporte: o dono da plataforma vendo o painel deste negócio. */
+  supportTenantId: string | null;
   user: { id: string; name: string; email: string; isPlatformAdmin: boolean };
 };
 
@@ -50,6 +52,7 @@ export async function loadSession(token: string | undefined | null): Promise<Ses
     .select({
       sessionId: sessions.id,
       activeTenantId: sessions.activeTenantId,
+      supportTenantId: sessions.supportTenantId,
       userId: users.id,
       name: users.name,
       email: users.email,
@@ -65,6 +68,7 @@ export async function loadSession(token: string | undefined | null): Promise<Ses
   return {
     sessionId: row.sessionId,
     activeTenantId: row.activeTenantId,
+    supportTenantId: row.supportTenantId,
     user: { id: row.userId, name: row.name, email: row.email, isPlatformAdmin: row.isPlatformAdmin },
   };
 }
@@ -86,4 +90,8 @@ export function tokenFromRequest(req: Request): string | null {
     if (k === SESSION_COOKIE) return decodeURIComponent(v.join("="));
   }
   return null;
+}
+
+export async function setSupportTenant(sessionId: string, tenantId: string | null): Promise<void> {
+  await platformDb().update(sessions).set({ supportTenantId: tenantId }).where(eq(sessions.id, sessionId));
 }

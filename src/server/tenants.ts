@@ -153,7 +153,7 @@ export async function changeSlug(tenantId: string, newSlug: string, actorUserId:
 export async function setTenantStatus(
   tenantId: string,
   status: Tenant["status"],
-  actorUserId: string,
+  actorUserId: string | null,
 ): Promise<void> {
   const current = await getTenantById(tenantId);
   if (!current) throw new Error("Negócio não encontrado");
@@ -165,7 +165,7 @@ export async function setTenantStatus(
     audit(tx, {
       tenantId,
       userId: actorUserId,
-      origin: "admin",
+      origin: actorUserId ? "admin" : "system",
       action: "tenant.status",
       entity: "tenant",
       entityId: tenantId,

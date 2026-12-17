@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { withTenant } from "@/db/client";
-import { appointmentItems, appointments, customers, professionals } from "@/db/schema";
+import { appointmentItems, appointments, customers, messages, professionals } from "@/db/schema";
 import { audit } from "../audit";
 
 export type Customer = typeof customers.$inferSelect;
@@ -226,4 +227,37 @@ export async function importCustomers(tenantId: string, rows: ReturnType<typeof 
     await audit(tx, { tenantId, userId: actorUserId, action: "customer.import", entity: "customer", after: { created, skipped, invalid: invalid.length } });
   });
   return { created, skipped, invalid };
+}
+
+/** LGPD: tudo o que o negócio guarda sobre o cliente, para entregar a ele (RNF-07). */
+export async function exportCustomerData(tenantId: string, id: string) {
+  return withTenant(tenantId, async (tx) => {
+    const [c] = await tx.select().from(customers).where(eq(customers.id, id));
+    if (!c) return null;
+    const appts = await tx.select().from(appointments).where(eq(appointments.customerId, id));
+    const msgs = await tx.select({ kind: messages.kind, body: messages.body, status: messages.status, direction: messages.direction, createdAt: messages.createdAt }).from(messages).where(eq(messages.customerId, id));
+    return {
+      geradoEm: new Date().toISOString(),
+      cliente: { nome: c.name, telefone: c.phone, email: c.email, nascimento: c.birthDate, observacoes: c.notes, etiquetas: c.tags, aceitaMensagens: c.messagesConsent, saiuEm: c.optedOutAt, criadoEm: c.createdAt },
+      agendamentos: appts.map((a) => ({ inicio: a.startsAt, situacao: a.status, totalCentavos: a.totalCents, pagamento: a.paymentStatus })),
+      mensagens: msgs,
+    };
+  });
+}
+
+/**
+ * LGPD: anonimiza o cliente. Nome, telefone, e-mail, nascimento, observações e textos das
+ * mensagens somem; ficam só os números (agendamentos e valores) para o financeiro do negócio.
+ */
+export async function anonymizeCustomer(tenantId: string, id: string, actorUserId: string) {
+  await withTenant(tenantId, async (tx) => {
+    const placeholder = `+999${randomUUID().replace(/\D/g, "").slice(0, 11)}`;
+    await tx
+      .update(customers)
+      .set({ name: "Cliente anonimizado", phone: placeholder, email: null, birthDate: null, notes: null, tags: [], messagesConsent: false, optedOutAt: new Date(), chargesOff: true, deletedAt: new Date() })
+      .where(eq(customers.id, id));
+    await tx.update(messages).set({ body: "[apagado]", toPhone: placeholder }).where(eq(messages.customerId, id));
+    await tx.update(appointments).set({ notes: null }).where(eq(appointments.customerId, id));
+    await audit(tx, { tenantId, userId: actorUserId, action: "customer.anonymize", entity: "customer", entityId: id });
+  });
 }

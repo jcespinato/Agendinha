@@ -75,7 +75,20 @@ Se o cliente tem várias dívidas, sai uma única mensagem com o total, escolhen
 
 Nenhum dinheiro passa pelo sistema, então a Loja é uma vitrine: o botão "Quero este" abre o WhatsApp do negócio com o produto e o preço. A venda entra na comanda quando o cliente retira, e o estoque baixa nessa hora.
 
+## D-38 Mensalidade em tabelas da plataforma, sem RLS
+
+`subscriptions` e `invoices` são dados da plataforma (o /admin soma todos os negócios para o MRR), como `tenants`. O empreendedor só vê as faturas do negócio dele porque a tela filtra pelo negócio da sessão, conferido no vínculo. Ciclo: fatura 5 dias antes do fim do período, "inadimplente" no dia seguinte ao vencimento, bloqueio depois de 7 dias de carência, reativação na hora da baixa. A tela Mensalidade fica fora do painel para abrir mesmo com a conta bloqueada.
+
+## D-39 Anti-robô simples
+
+Além dos limites por IP e telefone, o agendamento tem um campo invisível ("site"): robôs que preenchem todos os campos são recusados. Sem CAPTCHA para não atrapalhar o cliente no celular; se aparecer abuso de verdade, entra o Cloudflare Turnstile.
+
+## D-40 Modo suporte
+
+O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guarda o negócio do suporte, aparece uma faixa amarela o tempo todo, e o início e o fim ficam no histórico do negócio com o id dele (as ações feitas também).
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).
-- **2FA opcional** (SDD §10) ficou para a Fase 4, junto com o restante de segurança (RNF-06).
+- **2FA opcional** (SDD §10): não entrou. Com login por e-mail e senha forte e limite de tentativas, fica para depois do lançamento.
+- **Gateway de cobrança** (Asaas/Mercado Pago): a interface `BillingProvider` está pronta; falta criar a conta e as credenciais.

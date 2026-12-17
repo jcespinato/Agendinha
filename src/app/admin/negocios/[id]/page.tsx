@@ -8,6 +8,10 @@ import { Alert, Badge, Card } from "@/components/ui";
 import { t } from "@/i18n";
 import { getBusinessForAdmin } from "@/server/admin-business";
 import { requireAdmin } from "@/server/context";
+import { cancelDeletionAction, markInvoicePaidAction, requestDeletionAction } from "@/server/actions/billing";
+import { ensureSubscription, listInvoices } from "@/server/billing";
+import { formatInZone, formatMoney } from "@/lib/time";
+import { buttonClass } from "@/components/ui";
 
 export const metadata = { title: "Gerenciar empreendimento" };
 
@@ -22,6 +26,8 @@ export default async function ManageBusinessPage({ params, searchParams }: Props
   const created = (await searchParams).criado === "1";
   const base = process.env.APP_URL ?? "http://localhost:3000";
   const url = `${base}/${tenant.slug}`;
+  const sub = await ensureSubscription(tenant);
+  const invs = await listInvoices(tenant.id);
 
   return (
     <AdminShell title={tenant.name} back>
@@ -83,6 +89,36 @@ export default async function ManageBusinessPage({ params, searchParams }: Props
       </Card>
 
       <AddServiceForm tenantId={tenant.id} />
+      <Card className="space-y-3" >
+        <h2 className="font-display text-xl font-semibold">{t("adminOps.invoices")}</h2>
+        <p className="text-sm text-muted">
+          {formatMoney(sub.priceCents)} · {t("adminOps.paidUntil", { data: formatInZone(sub.currentPeriodEnd, "dd/MM/yyyy") })} · {t(`tenantStatus.${tenant.status}`)}
+        </p>
+        {invs.length === 0 ? <p className="text-sm text-muted">{t("billing.none")}</p> : null}
+        <ul className="divide-y divide-line text-sm" data-testid="admin-invoices">
+          {invs.map((i) => (
+            <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span>
+                {i.dueDate.split("-").reverse().join("/")} · {formatMoney(i.amountCents)} · {t(`billing.status.${i.status as "open"}`)}
+              </span>
+              {i.status === "open" ? (
+                <form action={markInvoicePaidAction}>
+                  <input type="hidden" name="invoiceId" value={i.id} />
+                  <button className={buttonClass("secondary")}>{t("adminOps.markPaid")}</button>
+                </form>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card className="space-y-3" >
+        <h2 className="font-display text-xl font-semibold">{t("adminOps.delete")}</h2>
+        <p className="text-sm text-muted">{t("adminOps.deleteHint")}</p>
+        <form action={tenant.deletionRequestedAt ? cancelDeletionAction : requestDeletionAction}>
+          <input type="hidden" name="tenantId" value={tenant.id} />
+          <button className={buttonClass(tenant.deletionRequestedAt ? "secondary" : "danger")}>{tenant.deletionRequestedAt ? t("adminOps.cancelDelete") : t("adminOps.delete")}</button>
+        </form>
+      </Card>
     </AdminShell>
   );
 }

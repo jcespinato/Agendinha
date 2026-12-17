@@ -8,6 +8,7 @@ import { PgBoss } from "pg-boss";
 export const QUEUES = {
   maintenance: "system.maintenance",
   messaging: "messaging.tick",
+  billing: "billing.daily",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

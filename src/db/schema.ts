@@ -105,6 +105,8 @@ export const tenants = pgTable(
     pixHolder: text("pix_holder"),
     trialEndsAt: ts("trial_ends_at"),
     suspendedAt: ts("suspended_at"),
+    /** Exclusão pedida: o negócio fica fora do ar e os dados são apagados 90 dias depois. */
+    deletionRequestedAt: ts("deletion_requested_at"),
     ...timestamps,
   },
   (t) => [uniqueIndex("tenants_slug_key").on(t.slug)],
@@ -149,6 +151,8 @@ export const sessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     activeTenantId: uuid("active_tenant_id").references(() => tenants.id, { onDelete: "set null" }),
+    /** Modo suporte (Fase 4): o dono da plataforma entra no painel deste negócio. */
+    supportTenantId: uuid("support_tenant_id").references(() => tenants.id, { onDelete: "set null" }),
     expiresAt: ts("expires_at").notNull(),
     createdAt: ts("created_at").notNull().defaultNow(),
     ip: text("ip"),
@@ -696,4 +700,48 @@ export const expenses = pgTable(
     ...timestamps,
   },
   (t) => [index("expenses_spent_on_idx").on(t.tenantId, t.spentOn)],
+);
+
+// ---------------------------------------------------------------------------
+// Fase 4: mensalidade da plataforma (dados da plataforma, sem RLS; D-38)
+// ---------------------------------------------------------------------------
+
+export const subscriptions = pgTable("subscriptions", {
+  id: id(),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .unique()
+    .references(() => tenants.id, { onDelete: "cascade" }),
+  priceCents: integer("price_cents").notNull(),
+  /** Até quando a mensalidade está paga (ou o fim do teste grátis). */
+  currentPeriodEnd: ts("current_period_end").notNull(),
+  provider: text("provider").notNull().default("manual"),
+  providerRef: text("provider_ref"),
+  cancelledAt: ts("cancelled_at"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    amountCents: integer("amount_cents").notNull(),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    /** open | paid | void */
+    status: text("status").notNull().default("open"),
+    periodStart: ts("period_start").notNull(),
+    periodEnd: ts("period_end").notNull(),
+    paidAt: ts("paid_at"),
+    provider: text("provider").notNull().default("manual"),
+    providerRef: text("provider_ref"),
+    paymentUrl: text("payment_url"),
+    note: text("note"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+  (t) => [index("invoices_tenant_idx").on(t.tenantId, t.dueDate), uniqueIndex("invoices_tenant_period_key").on(t.tenantId, t.periodStart)],
 );
