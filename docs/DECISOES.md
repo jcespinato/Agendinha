@@ -25,7 +25,6 @@ Regra usada: a opção mais simples que atende aos requisitos.
 | D-18 | Worker e scripts rodam com **tsx** (TypeScript direto, sem etapa de compilação) na imagem `tools`. | Simples; se o consumo de memória pesar, trocar por um bundle. | 0 |
 | D-19 | Seed usa senhas de desenvolvimento fixas (`senha12345`, `admin12345`), sobrescrevíveis por `SEED_PASSWORD`/`ADMIN_PASSWORD`. Sem fotos reais: a página mostra a inicial do serviço. Em produção, use `pnpm admin:create` em vez do seed. | Testes locais previsíveis; upload de fotos entra na Fase 1. | 0 |
 | D-20 | **Paleta da plataforma tirada de mozzatech.com.br** (pedido do João): fundo `#14151c`, superfície `#1c1d26`, destaque azul `#2f80ff`, títulos em **Space Grotesk** e texto em **Inter** (via `@fontsource`, sem buscar no Google no build). Tem **tema claro e escuro**: segue o celular por padrão e o botão sol/lua alterna e lembra a escolha (`localStorage`). O painel, o login, o admin e a página de venda usam o azul da plataforma; a página pública de cada negócio usa a cor do negócio. | Identidade do João; SDD §10 pede tema claro/escuro. | 0 |
-
 | D-21 | **Contraste automático da cor de destaque** (`src/lib/color.ts`): a partir da cor escolhida, o sistema deriva o tom do botão (texto branco ≥ 4,5:1) e o tom de texto para o tema claro e para o escuro. Coberto por testes com cores difíceis (amarelo, verde-limão, branco, preto). | RNF-08 sem depender da cor que o negócio escolher. | 0 |
 
 ## Pendências conhecidas (para revisar nas próximas fases)
