@@ -17,6 +17,8 @@ export type ServiceInput = {
   durationMinutes: number;
   priceCents: number;
   photo?: File | null;
+  /** Nulo = segue a jornada; lista = só nesses dias e faixas. */
+  hours?: { weekday: number; start: number; end: number }[] | null;
 };
 
 export type BusinessProfile = {
@@ -82,6 +84,7 @@ async function insertService(tx: Tx, tenantId: string, svc: ServiceInput, sortOr
       durationMinutes: svc.durationMinutes,
       priceCents: svc.priceCents,
       photoUrl,
+      hours: svc.hours?.length ? svc.hours : null,
       sortOrder,
     })
     .returning();
@@ -213,6 +216,7 @@ export async function updateService(
         priceCents: svc.priceCents,
         active: svc.active,
         photoUrl,
+        hours: svc.hours?.length ? svc.hours : null,
       })
       .where(eq(services.id, serviceId))
       .returning();

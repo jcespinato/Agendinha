@@ -33,6 +33,30 @@ export type SlotRules = {
   tz: string;
 };
 
+/** Janela em que um serviço pode ser feito, por dia da semana (minutos locais). */
+export type ServiceWindow = { weekday: number; start: number; end: number };
+
+/**
+ * Restringe a jornada às janelas de cada serviço escolhido (interseção de todas).
+ * Serviço sem janelas (nulo ou vazio) não restringe nada.
+ */
+export function restrictIntervals(intervals: Interval[], windowsPerService: (ServiceWindow[] | null | undefined)[], weekday: number): Interval[] {
+  let out = intervals;
+  for (const windows of windowsPerService) {
+    if (!windows || windows.length === 0) continue;
+    const today = windows.filter((w) => w.weekday === weekday);
+    const next: Interval[] = [];
+    for (const iv of out)
+      for (const w of today) {
+        const start = Math.max(iv.start, w.start);
+        const end = Math.min(iv.end, w.end);
+        if (end > start) next.push({ start, end });
+      }
+    out = next.sort((a, b) => a.start - b.start);
+  }
+  return out;
+}
+
 export type Slot = { minute: number; startsAt: Date; professionalIds: string[] };
 
 const overlaps = (aStart: number, aEnd: number, b: Busy) => aStart < b.end.getTime() && b.start.getTime() < aEnd;

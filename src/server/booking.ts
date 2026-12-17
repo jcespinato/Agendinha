@@ -11,7 +11,7 @@ import {
   timeOff,
   workingHours,
 } from "@/db/schema";
-import { combineServices, dateRange, dayStatus, freeSlots, weekdayOf, type DayStatus, type ProfessionalDay } from "@/lib/slots";
+import { combineServices, dateRange, dayStatus, freeSlots, restrictIntervals, weekdayOf, type DayStatus, type ProfessionalDay, type ServiceWindow } from "@/lib/slots";
 import { localDateKey, zonedDateTimeToUtc } from "@/lib/time";
 import { audit } from "./audit";
 import { bookingDiscount, GrowthError } from "./growth";
@@ -42,7 +42,7 @@ export class BookingError extends Error {
   }
 }
 
-type ServiceRow = { id: string; name: string; durationMinutes: number; priceCents: number; bufferMinutes: number };
+type ServiceRow = { id: string; name: string; durationMinutes: number; priceCents: number; bufferMinutes: number; hours: ServiceWindow[] | null };
 
 export function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -58,6 +58,7 @@ async function loadServices(tx: Tx, ids: string[]): Promise<ServiceRow[]> {
       durationMinutes: services.durationMinutes,
       priceCents: services.priceCents,
       bufferMinutes: services.bufferMinutes,
+      hours: services.hours,
     })
     .from(services)
     .where(and(inArray(services.id, ids), eq(services.active, true), isNull(services.deletedAt)));
@@ -82,7 +83,14 @@ async function eligibleProfessionals(tx: Tx, serviceIds: string[], onlyId?: stri
 }
 
 /** Jornada + ocupação de cada profissional para uma faixa de datas locais. */
-async function loadDays(tx: Tx, tenant: Tenant, proIds: string[], dates: string[], ignoreAppointmentId?: string) {
+async function loadDays(
+  tx: Tx,
+  tenant: Tenant,
+  proIds: string[],
+  dates: string[],
+  ignoreAppointmentId?: string,
+  windows: (ServiceWindow[] | null | undefined)[] = [],
+) {
   if (proIds.length === 0 || dates.length === 0) return new Map<string, ProfessionalDay[]>();
   const tz = tenant.timezone;
   const from = zonedDateTimeToUtc(dates[0], 0, tz);
@@ -127,10 +135,14 @@ async function loadDays(tx: Tx, tenant: Tenant, proIds: string[], dates: string[
       date,
       proIds.map((id) => ({
         id,
-        intervals: hours
-          .filter((h) => h.professionalId === id && h.weekday === wd)
-          .map((h) => ({ start: h.start, end: h.end }))
-          .sort((a, b) => a.start - b.start),
+        intervals: restrictIntervals(
+          hours
+            .filter((h) => h.professionalId === id && h.weekday === wd)
+            .map((h) => ({ start: h.start, end: h.end }))
+            .sort((a, b) => a.start - b.start),
+          windows,
+          wd,
+        ),
         busy: [
           ...appts.filter((a) => a.professionalId === id && a.id !== ignoreAppointmentId),
           ...offs.filter((o) => o.professionalId === null || o.professionalId === id),
@@ -170,7 +182,7 @@ export async function getAvailability(
     const pros = await eligibleProfessionals(tx, q.serviceIds, q.professionalId);
     if (q.professionalId && pros.length === 0) throw new BookingError("invalid_professional");
     const combo = combineServices(list);
-    const days = await loadDays(tx, tenant, pros.map((p) => p.id), [q.date], opts.ignoreAppointmentId);
+    const days = await loadDays(tx, tenant, pros.map((p) => p.id), [q.date], opts.ignoreAppointmentId, list.map((x) => x.hours));
     const rules = opts.panel ? panelRules(tenant, opts.now) : rulesFor(tenant, opts.now);
     const slots = freeSlots(q.date, days.get(q.date) ?? [], { ...rules, ...combo });
     return { slots, combo, services: list, professionals: pros };
@@ -181,7 +193,7 @@ export async function getAvailability(
 export async function getServicesForDay(tenant: Tenant, date: string, professionalId: string | null = null, now = new Date()) {
   return withTenant(tenant.id, async (tx) => {
     const svc = await tx
-      .select({ id: services.id, durationMinutes: services.durationMinutes, bufferMinutes: services.bufferMinutes })
+      .select({ id: services.id, durationMinutes: services.durationMinutes, bufferMinutes: services.bufferMinutes, hours: services.hours })
       .from(services)
       .where(and(eq(services.active, true), isNull(services.deletedAt)));
     const pros = await eligibleProfessionals(tx, [], professionalId);
@@ -191,7 +203,10 @@ export async function getServicesForDay(tenant: Tenant, date: string, profession
     const days = (await loadDays(tx, tenant, pros.map((p) => p.id), [date])).get(date) ?? [];
     const rules = rulesFor(tenant, now);
     return svc.map((s) => {
-      const able = days.filter((d) => links.some((l) => l.professionalId === d.id && l.serviceId === s.id));
+      const wd = weekdayOf(date);
+      const able = days
+        .filter((d) => links.some((l) => l.professionalId === d.id && l.serviceId === s.id))
+        .map((d) => ({ ...d, intervals: restrictIntervals(d.intervals, [s.hours], wd) }));
       return { id: s.id, available: freeSlots(date, able, { ...rules, durationMinutes: s.durationMinutes, bufferMinutes: s.bufferMinutes }).length > 0 };
     });
   });
@@ -212,14 +227,15 @@ export async function getCalendar(
     const serviceIds = q.serviceIds ?? [];
     const dates = dateRange(q.from, Math.min(Math.max(q.days, 1), 62));
     const pros = await eligibleProfessionals(tx, serviceIds, q.professionalId);
-    const days = await loadDays(tx, tenant, pros.map((p) => p.id), dates);
     const rules = rulesFor(tenant, now);
     let shortest: { durationMinutes: number; bufferMinutes: number };
     let longest: { durationMinutes: number; bufferMinutes: number };
+    let windows: (ServiceWindow[] | null)[] = [];
     if (serviceIds.length) {
       const list = await loadServices(tx, serviceIds);
       if (list.length === 0) throw new BookingError("invalid_services");
       shortest = longest = combineServices(list);
+      windows = list.map((x) => x.hours);
     } else {
       const all = await tx
         .select({ d: services.durationMinutes, b: services.bufferMinutes })
@@ -231,6 +247,7 @@ export async function getCalendar(
       const l = sorted[sorted.length - 1];
       longest = { durationMinutes: l.d, bufferMinutes: l.b };
     }
+    const days = await loadDays(tx, tenant, pros.map((p) => p.id), dates, undefined, windows);
     const today = localDateKey(now, tenant.timezone);
     return dates.map((date) => {
       const ds = days.get(date) ?? [];
@@ -319,7 +336,7 @@ export async function createBooking(tenant: Tenant, input: BookingInput, now = n
 
       // Painel pode marcar fora das regras de antecedência (mas não por cima de outro horário).
       const rules = manual ? panelRules(tenant, now) : rulesFor(tenant, now);
-      const days = await loadDays(tx, tenant, pros.map((p) => p.id), [input.date]);
+      const days = await loadDays(tx, tenant, pros.map((p) => p.id), [input.date], undefined, list.map((x) => x.hours));
       const free = freeSlots(input.date, days.get(input.date) ?? [], { ...rules, ...combo });
       const fit = manual && input.fit && input.professionalId;
       const slot = fit ? { minute: input.minute, professionalIds: [input.professionalId!] } : free.find((s) => s.minute === input.minute);
@@ -519,7 +536,7 @@ export async function rescheduleAppointment(
         .where(eq(appointmentItems.appointmentId, a.id))
         .orderBy(asc(appointmentItems.sortOrder));
       const svc = await tx
-        .select({ id: services.id, bufferMinutes: services.bufferMinutes })
+        .select({ id: services.id, bufferMinutes: services.bufferMinutes, hours: services.hours })
         .from(services)
         .where(inArray(services.id, itemRows.map((i) => i.serviceId)));
       const combo = combineServices(
@@ -529,7 +546,7 @@ export async function rescheduleAppointment(
       const pros = await eligibleProfessionals(tx, serviceIds, to.professionalId ?? (actor.origin === "customer" ? a.professionalId : null));
       if (pros.length === 0) throw new BookingError("invalid_professional");
       const rules = actor.origin === "customer" ? rulesFor(tenant, now) : panelRules(tenant, now);
-      const days = await loadDays(tx, tenant, pros.map((p) => p.id), [to.date], a.id);
+      const days = await loadDays(tx, tenant, pros.map((p) => p.id), [to.date], a.id, svc.map((x) => x.hours));
       const slot = freeSlots(to.date, days.get(to.date) ?? [], { ...rules, ...combo }).find((s) => s.minute === to.minute);
       if (!slot) throw new BookingError("slot_unavailable");
       const proId = slot.professionalIds.includes(a.professionalId) ? a.professionalId : slot.professionalIds[0];
@@ -571,5 +588,25 @@ export async function cancelAppointment(tenant: Tenant, appointmentId: string, r
     if (a.status === "cancelled") throw new BookingError("already_cancelled");
     await tx.update(appointments).set({ status: "cancelled", cancelledAt: new Date(), cancelReason: reason }).where(eq(appointments.id, appointmentId));
     await audit(tx, { tenantId: tenant.id, userId: actor.userId, origin: actor.origin, action: "appointment.cancel", entity: "appointment", entityId: appointmentId, after: { reason } });
+  });
+}
+
+/**
+ * Cadastro do cliente antes de agendar (primeira tela da página pública): cria o cliente
+ * pelo WhatsApp ou atualiza o consentimento. Não altera o nome de quem já existe.
+ */
+export async function registerCustomer(tenant: Tenant, input: { name: string; phone: string; consent: boolean }) {
+  return withTenant(tenant.id, async (tx) => {
+    const [existing] = await tx
+      .select({ id: customers.id })
+      .from(customers)
+      .where(and(eq(customers.phone, input.phone), isNull(customers.deletedAt)))
+      .limit(1);
+    if (existing) {
+      if (input.consent) await tx.update(customers).set({ messagesConsent: true }).where(eq(customers.id, existing.id));
+      return { created: false };
+    }
+    await tx.insert(customers).values({ tenantId: tenant.id, name: input.name.trim(), phone: input.phone, messagesConsent: input.consent, source: "online" });
+    return { created: true };
   });
 }

@@ -287,6 +287,11 @@ export const services = pgTable(
     commissionBps: integer("commission_bps"),
     /** Dias para considerar o cliente “sumido” neste serviço (RF-43). */
     returnAfterDays: integer("return_after_days"),
+    /**
+     * Janelas em que o serviço pode ser feito (minutos locais por dia da semana).
+     * Nulo = segue a jornada do profissional. O horário final é a jornada ∩ estas janelas.
+     */
+    hours: jsonb("hours").$type<{ weekday: number; start: number; end: number }[]>(),
     active: boolean("active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     ...timestamps,

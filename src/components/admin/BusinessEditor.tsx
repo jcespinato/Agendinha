@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, Field, Input } from "@/components/ui";
 import { t } from "@/i18n";
 import { centsToInput } from "@/lib/money";
@@ -18,6 +18,7 @@ type Svc = {
   priceCents: number;
   photoUrl: string | null;
   active: boolean;
+  hours?: { weekday: number; start: number; end: number }[] | null;
 };
 
 type Biz = {
@@ -84,7 +85,52 @@ function ServiceFields({ svc, fe = {} }: { svc?: Svc; fe?: Record<string, string
         </Field>
       </div>
       <PhotoInput name="photo" label={t("adminBiz.servicePhoto")} current={svc?.photoUrl} />
+      <div className="sm:col-span-2">
+        <ServiceHoursFields hours={svc?.hours ?? null} error={fe.hours} />
+      </div>
     </div>
+  );
+}
+
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/** Dias e faixa de horário em que o serviço pode ser marcado (vazio = segue a jornada). */
+export function ServiceHoursFields({ hours, error }: { hours: { weekday: number; start: number; end: number }[] | null; error?: string }) {
+  const [custom, setCustom] = useState(!!hours?.length);
+  const names = t("adminBiz.weekdaysLong").split(",");
+  return (
+    <fieldset className="space-y-3 rounded-2xl border border-line p-4" data-testid="service-hours">
+      <legend className="px-1 text-sm font-semibold">{t("adminBiz.serviceHoursTitle")}</legend>
+      <label className="flex items-center gap-3 text-sm">
+        <input type="radio" name="hoursMode" value="all" checked={!custom} onChange={() => setCustom(false)} className="size-5 accent-[var(--accent-fill)]" />
+        {t("adminBiz.serviceHoursAll")}
+      </label>
+      <label className="flex items-center gap-3 text-sm">
+        <input type="radio" name="hoursMode" value="custom" checked={custom} onChange={() => setCustom(true)} className="size-5 accent-[var(--accent-fill)]" />
+        {t("adminBiz.serviceHoursCustom")}
+      </label>
+      {custom ? (
+        <div className="space-y-2">
+          <p className="text-xs text-muted">{t("adminBiz.serviceHoursHint")}</p>
+          {[1, 2, 3, 4, 5, 6, 0].map((wd) => {
+            const h = hours?.find((x) => x.weekday === wd);
+            return (
+              <div key={wd} className="flex flex-wrap items-center gap-2 text-sm">
+                <label className="flex w-28 items-center gap-2">
+                  <input type="checkbox" name={`h_${wd}_on`} defaultChecked={!!h || (!hours?.length && wd !== 0)} className="size-5 accent-[var(--accent-fill)]" />
+                  {names[wd]}
+                </label>
+                <span className="text-muted">{t("adminBiz.serviceHoursFrom")}</span>
+                <input type="time" name={`h_${wd}_start`} defaultValue={hhmm(h?.start ?? 480)} step={900} aria-label={`${names[wd]} ${t("adminBiz.serviceHoursFrom")}`} className="min-h-10 rounded-xl border border-line bg-surface px-2" />
+                <span className="text-muted">{t("adminBiz.serviceHoursTo")}</span>
+                <input type="time" name={`h_${wd}_end`} defaultValue={hhmm(h?.end ?? 1080)} step={900} aria-label={`${names[wd]} ${t("adminBiz.serviceHoursTo")}`} className="min-h-10 rounded-xl border border-line bg-surface px-2" />
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      {error ? <p className="text-sm text-danger">{error}</p> : null}
+    </fieldset>
   );
 }
 

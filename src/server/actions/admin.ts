@@ -61,7 +61,30 @@ function readService(form: FormData, fieldErrors: Record<string, string>, prefix
     durationMinutes: Number.isInteger(duration) && duration >= 5 && duration <= 720 ? duration : 30,
     priceCents: price ?? 0,
     photo: fileOf(form.get(`${prefix}photo`)),
+    hours: readServiceHours(form, fieldErrors),
   };
+}
+
+/** Lê os campos h_{dia}_on/start/end; "all" (ou nada marcado no modo todo) = segue a jornada. */
+function readServiceHours(form: FormData, fieldErrors: Record<string, string>) {
+  if (form.get("hoursMode") !== "custom") return null;
+  const toMin = (v: string) => {
+    const m = /^(\d{2}):(\d{2})$/.exec(v);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+  };
+  const out: { weekday: number; start: number; end: number }[] = [];
+  for (let wd = 0; wd < 7; wd++) {
+    if (form.get(`h_${wd}_on`) !== "on") continue;
+    const start = toMin(str(form, `h_${wd}_start`));
+    const end = toMin(str(form, `h_${wd}_end`));
+    if (!(start >= 0 && end <= 24 * 60 && start < end)) {
+      fieldErrors.hours = t("adminBiz.serviceHoursInvalid");
+      continue;
+    }
+    out.push({ weekday: wd, start, end });
+  }
+  if (out.length === 0 && !fieldErrors.hours) fieldErrors.hours = t("adminBiz.serviceHoursNone");
+  return out;
 }
 
 function imageMessage(err: unknown): string | null {

@@ -47,7 +47,7 @@ function rng(seed: number) {
 
 const H = (h: number, m = 0) => h * 60 + m;
 
-type ServiceSeed = { name: string; category: string; duration: number; price: number; buffer?: number; description?: string; returnAfterDays?: number };
+type ServiceSeed = { name: string; category: string; duration: number; price: number; buffer?: number; description?: string; returnAfterDays?: number; hours?: { weekday: number; start: number; end: number }[] };
 type ProSeed = {
   name: string;
   commissionPct: number;
@@ -148,7 +148,7 @@ const LUCIA: BusinessSeed = {
     { name: "Mão", category: "Mãos e pés", duration: 60, price: 3500, buffer: 15, returnAfterDays: 14 },
     { name: "Pé", category: "Mãos e pés", duration: 60, price: 4000, buffer: 15, returnAfterDays: 21 },
     { name: "Esmaltação em gel", category: "Mãos e pés", duration: 60, price: 6000, buffer: 15, returnAfterDays: 21 },
-    { name: "Alongamento em gel", category: "Alongamento", duration: 180, price: 18000, buffer: 15, description: "Molde F1, formato à escolha.", returnAfterDays: 21 },
+    { name: "Alongamento em gel", category: "Alongamento", duration: 180, price: 18000, buffer: 15, description: "Molde F1, formato à escolha.", returnAfterDays: 21, hours: [2, 3, 4, 5].map((weekday) => ({ weekday, start: H(9), end: H(16) })) },
     { name: "Manutenção de alongamento", category: "Alongamento", duration: 90, price: 10000, buffer: 15, returnAfterDays: 21 },
   ],
   pros: [
@@ -237,6 +237,7 @@ async function seedBusiness(b: BusinessSeed) {
           priceCents: s.price,
           bufferMinutes: s.buffer ?? 0,
           returnAfterDays: s.returnAfterDays ?? null,
+          hours: s.hours ?? null,
           sortOrder: i,
         })),
       )

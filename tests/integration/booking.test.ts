@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { platformDb, withTenant } from "@/db/client";
-import { appointments, customers, professionalServices, professionals, tenants, timeOff, workingHours } from "@/db/schema";
-import { BookingError, cancelByToken, createBooking, findByToken, getAvailability, getCalendar, getServicesForDay, rescheduleAppointment } from "@/server/booking";
+import { appointments, customers, professionalServices, professionals, services, tenants, timeOff, workingHours } from "@/db/schema";
+import { BookingError, cancelByToken, registerCustomer, createBooking, findByToken, getAvailability, getCalendar, getServicesForDay, rescheduleAppointment } from "@/server/booking";
 import { getTenantById, type Tenant } from "@/server/tenants";
 import { createTenantFixture, type TenantFixture } from "./fixtures";
 
@@ -169,5 +169,35 @@ describe("link do cliente", () => {
     const r = await createBooking(tenant, base({ minute: 13 * 60 }), NOW);
     expect(await findByToken(otherTenant, r.manageToken!)).toBeNull();
     expect(await findByToken(tenant, "curto")).toBeNull();
+  });
+});
+
+describe("horários próprios do serviço", () => {
+  it("o serviço só aparece e só agenda dentro das janelas dele", async () => {
+    const G = await createTenantFixture("svchours");
+    const t = (await getTenantById(G.tenantId))!;
+    await withTenant(G.tenantId, (tx) => tx.update(services).set({ hours: [{ weekday: 1, start: 14 * 60, end: 16 * 60 }] }).where(eq(services.id, G.serviceId)));
+    const r = await getAvailability(t, { serviceIds: [G.serviceId], date: MONDAY }, { now: NOW });
+    expect(r.slots[0].minute).toBe(840);
+    expect(r.slots.at(-1)!.minute).toBe(930);
+    await expect(createBooking(t, { ...base(), serviceIds: [G.serviceId], minute: 10 * 60 }, NOW)).rejects.toMatchObject({ code: "slot_unavailable" });
+    const ok = await createBooking(t, { ...base(), serviceIds: [G.serviceId], minute: 14 * 60 }, NOW);
+    expect(ok.status).toBe("confirmed");
+    const cal = await getCalendar(t, { from: MONDAY, days: 2, serviceIds: [G.serviceId] }, NOW);
+    expect(cal.map((d) => d.status)).toEqual(["free", "closed"]);
+    const day = await getServicesForDay(t, MONDAY, null, NOW);
+    expect(day.find((s) => s.id === G.serviceId)?.available).toBe(true);
+  });
+});
+
+describe("cadastro antes de agendar", () => {
+  it("cria o cliente uma vez só e guarda o consentimento", async () => {
+    const p = phone();
+    expect(await registerCustomer(tenant, { name: "Cadastro Primeiro", phone: p, consent: true })).toEqual({ created: true });
+    expect(await registerCustomer(tenant, { name: "Outro Nome", phone: p, consent: true })).toEqual({ created: false });
+    const rows = await withTenant(F.tenantId, (tx) => tx.select().from(customers).where(eq(customers.phone, p)));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].name).toBe("Cadastro Primeiro");
+    expect(rows[0].messagesConsent).toBe(true);
   });
 });

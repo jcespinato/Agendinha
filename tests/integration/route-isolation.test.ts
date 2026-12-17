@@ -20,6 +20,7 @@ import * as bookingsRoute from "@/app/api/v1/public/[slug]/bookings/route";
 import * as exportRoute from "@/app/api/v1/customers/export/route";
 import * as waWebhookRoute from "@/app/api/v1/webhooks/whatsapp/[tenantId]/[secret]/route";
 import * as waitlistRoute from "@/app/api/v1/public/[slug]/waitlist/route";
+import * as signupRoute from "@/app/api/v1/public/[slug]/cadastro/route";
 import * as manageRoute from "@/app/api/v1/public/[slug]/manage/[token]/route";
 import * as mcpRoute from "@/app/api/mcp/route";
 import * as oauthMetaRoute from "@/app/api/oauth/metadata/route";
@@ -56,6 +57,7 @@ const MATRIX: Record<string, Entry> = {
   "api/v1/public/[slug]/bookings/route.ts": { kind: "public-tenant", module: bookingsRoute, methods: ["POST"] },
   "api/v1/webhooks/whatsapp/[tenantId]/[secret]/route.ts": { kind: "public-tenant", module: waWebhookRoute, methods: ["POST"] },
   "api/v1/public/[slug]/waitlist/route.ts": { kind: "public-tenant", module: waitlistRoute, methods: ["POST"] },
+  "api/v1/public/[slug]/cadastro/route.ts": { kind: "public-tenant", module: signupRoute, methods: ["POST"] },
   "api/v1/customers/export/route.ts": { kind: "tenant", module: exportRoute, methods: ["GET"] },
   "api/v1/public/[slug]/manage/[token]/route.ts": { kind: "public-tenant", module: manageRoute, methods: ["POST"] },
   // Assistente (MCP + OAuth). O isolamento do /mcp é testado em tests/integration/mcp.test.ts.
@@ -321,5 +323,22 @@ describe("POST /api/v1/public/{slug}/waitlist", () => {
     expect(noConsent.status).toBe(400);
     const cross = await call(waitlistRoute, "POST", `/api/v1/public/${A.slug}/waitlist`, { params: { slug: A.slug }, body: { ...body, serviceIds: [B.serviceId] } });
     expect(cross.status).toBe(400);
+  });
+});
+
+describe("POST /api/v1/public/{slug}/cadastro", () => {
+  it("cadastra o cliente só no negócio do slug e exige consentimento", async () => {
+    const { listCustomers } = await import("@/server/repo/customers");
+    const body = { name: "Cadastro Rota", phone: "(11) 95555-4321", consent: true };
+    const ok = await call(signupRoute, "POST", `/api/v1/public/${A.slug}/cadastro`, { params: { slug: A.slug }, body });
+    expect(ok.status).toBe(201);
+    const again = await call(signupRoute, "POST", `/api/v1/public/${A.slug}/cadastro`, { params: { slug: A.slug }, body });
+    expect(again.status).toBe(201);
+    const noConsent = await call(signupRoute, "POST", `/api/v1/public/${A.slug}/cadastro`, { params: { slug: A.slug }, body: { ...body, consent: false } });
+    expect(noConsent.status).toBe(400);
+    const badPhone = await call(signupRoute, "POST", `/api/v1/public/${A.slug}/cadastro`, { params: { slug: A.slug }, body: { ...body, phone: "123" } });
+    expect(badPhone.status).toBe(400);
+    expect((await listCustomers(A.tenantId, { q: "Cadastro Rota" })).length).toBe(1);
+    expect((await listCustomers(B.tenantId, { q: "Cadastro Rota" })).length).toBe(0);
   });
 });

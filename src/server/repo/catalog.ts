@@ -60,7 +60,21 @@ export async function businessHours(tenantId: string) {
       .where(and(isNull(workingHours.deletedAt), eq(professionals.active, true), isNull(professionals.deletedAt)));
     return Array.from({ length: 7 }, (_, wd) => {
       const day = rows.filter((r) => r.weekday === wd);
-      return day.length ? { weekday: wd, start: Math.min(...day.map((d) => d.start)), end: Math.max(...day.map((d) => d.end)) } : { weekday: wd, start: null, end: null };
+      return day.length
+        ? { weekday: wd, start: Math.min(...day.map((d) => d.start)), end: Math.max(...day.map((d) => d.end)), intervals: mergeIntervals(day) }
+        : { weekday: wd, start: null, end: null, intervals: [] };
     });
   });
+}
+
+/** Junta intervalos sobrepostos ou encostados (jornadas de vários profissionais no mesmo dia). */
+export function mergeIntervals(list: { start: number; end: number }[]) {
+  const sorted = [...list].sort((a, b) => a.start - b.start);
+  const out: { start: number; end: number }[] = [];
+  for (const iv of sorted) {
+    const last = out[out.length - 1];
+    if (last && iv.start <= last.end) last.end = Math.max(last.end, iv.end);
+    else out.push({ start: iv.start, end: iv.end });
+  }
+  return out;
 }

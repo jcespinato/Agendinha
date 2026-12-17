@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { login } from "./helpers";
+import { login, passGate } from "./helpers";
 
 async function png(color: string) {
   return {
@@ -64,13 +64,14 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
 
     // Página pública mostra os serviços com foto e preço
     await page.goto(`/ana-unhas-${id}`);
+    await passGate(page);
     await expect(page.getByText("Esmaltação em gel")).toBeVisible();
     await expect(page.getByText("1h · R$ 60,00")).toBeVisible();
     await expect(page.getByText("1h30min · R$ 85,00")).toBeVisible();
     const loaded = await page.locator("img[src*='/api/v1/media/']").evaluateAll((imgs) =>
       imgs.map((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0),
     );
-    expect(loaded.length).toBe(2); // logo + foto do serviço
+    expect(loaded.length).toBe(3); // logo no topo e no destaque + foto do serviço
     expect(loaded.every(Boolean)).toBe(true);
 
     // O dono entra no painel do novo negócio
@@ -88,10 +89,12 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
     await item.getByRole("link", { name: "Gerenciar" }).click();
     const editor = page.getByTestId("service-editor").filter({ has: page.locator("summary span.font-medium", { hasText: /^Mão$/ }) });
     await editor.locator("summary").click();
+    await expect(editor.getByTestId("service-hours")).toBeVisible();
     await editor.getByLabel("Preço (R$)").fill("38,00");
     await editor.getByRole("button", { name: "Salvar serviço" }).click();
     await expect(editor.getByText("Alterações salvas.")).toBeVisible();
     await page.goto("/luciaranails");
+    await passGate(page);
     await expect(page.getByText("1h · R$ 38,00")).toBeVisible();
   });
 
@@ -110,6 +113,7 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
     await item.getByRole("button", { name: "Reativar" }).click();
     await expect(item.getByText("Ativo")).toBeVisible();
     await page.goto("/luciaranails");
+    await passGate(page);
     await expect(page.getByText("Pé e Mão Tradicional")).toBeVisible();
   });
 });

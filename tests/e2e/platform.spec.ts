@@ -24,9 +24,9 @@ test.describe("plataforma (celular)", () => {
 });
 
 test.describe("crescimento (celular)", () => {
-  test("página pública mostra avaliações e a promoção; painel de crescimento abre", async ({ page }) => {
+  test("página pública abre no cadastro; painel de crescimento mostra cupom e promoção", async ({ page }) => {
     await page.goto("/barbeariajoao");
-    await expect(page.getByTestId("reviews")).toBeVisible();
+    await expect(page.getByTestId("customer-gate")).toBeVisible();
     await login(page, "joao");
     await page.goto("/app/crescimento");
     await expect(page.getByTestId("coupons")).toContainText("PRIMEIRA10");

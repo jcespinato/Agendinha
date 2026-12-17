@@ -96,6 +96,15 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Encaixe**: só no painel, com profissional escolhido; ignora jornada e regras, mas a restrição do banco continua impedindo dois clientes no mesmo horário.
 - **Envio em massa**: no máximo 300 por vez, só para quem aceitou e não saiu; a fila de sempre aplica silêncio noturno e limite por hora.
 
+## D-42 Página pública mais fiel às referências (pedido do João)
+
+- **Cadastro primeiro**: a primeira tela do link do negócio pede nome e WhatsApp (com consentimento). O cliente é criado na hora (`POST /api/v1/public/{slug}/cadastro`) e o cadastro fica lembrado no aparelho, por negócio. Na confirmação aparece "Agendando como …" com opção de trocar.
+- **Topo da página**: foto grande do negócio, selo "Agenda aberta", nome, descrição, horário mais comum ("08:00–12:00 e 13:00–18:00"), dias de atendimento ("Segunda a Sábado"), endereço e Instagram.
+- **Saíram da página pública**: avaliações, galeria de trabalhos e a lista de preços repetida. Os dados continuam no painel; só não aparecem para o cliente.
+- **Ordem do agendamento**: serviço → dia → horário → confirmação. O calendário já mostra só os dias em que aquele serviço tem horário.
+- **Horário por serviço**: cada serviço pode seguir a jornada do negócio ou ter dias e faixas próprios (uma faixa por dia). O horário final é a jornada do profissional ∩ as faixas do serviço; com vários serviços, vale a interseção de todos.
+- **Agenda do dono**: além da grade, o dia escolhido (pelo seletor de data ou pelo mês) mostra a lista de atendimentos com hora, cliente, serviços e valor.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

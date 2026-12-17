@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type DragEvent } from "react";
-import { Badge, Button, Field, Input, buttonClass, cx } from "@/components/ui";
+import { Badge, Button, Card, Field, Input, buttonClass, cx } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatPhone, waLink } from "@/lib/phone";
 import { formatDuration, formatMoney } from "@/lib/time";
@@ -117,12 +117,25 @@ export function AgendaView(p: Props) {
                 : label(p.date, { weekday: "long", day: "numeric", month: "long" })}
           </h1>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <span className="sr-only">{t("agenda.pickDate")}</span>
+          <input
+            type="date"
+            value={p.date}
+            onChange={(e) => e.target.value && router.push(href(e.target.value, "dia"))}
+            className="min-h-11 rounded-full border border-line bg-surface px-3 text-foreground"
+            data-testid="agenda-date"
+            aria-label={t("agenda.pickDate")}
+          />
+        </label>
         <div className="flex gap-1 rounded-full border border-line bg-surface p-1" role="tablist">
           {(["dia", "semana", "mes"] as const).map((v) => (
             <Link key={v} role="tab" aria-selected={p.view === v} href={href(p.date, v)} className={cx("rounded-full px-3 py-1.5 text-sm font-medium", p.view === v ? "bg-accent text-accent-contrast" : "hover:bg-accent-soft")}>
               {t(`agenda.views.${v}`)}
             </Link>
           ))}
+        </div>
         </div>
       </div>
 
@@ -136,6 +149,8 @@ export function AgendaView(p: Props) {
 
       {toast ? <p role="status" className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{toast}</p> : null}
       {pending ? <p className="text-sm text-muted">{t("agenda.saving")}</p> : null}
+
+      {p.view === "dia" ? <DayList appointments={visible.filter((a) => a.date === p.date)} pros={p.professionals} onOpen={setOpen} /> : null}
 
       {p.view === "dia" ? (
         <DayGrid {...p} appointments={visible} onOpen={setOpen} onMove={(id, minute, proId) => run(() => rescheduleAppointmentAction(id, p.date, minute, proId))} onRemoveBlock={(id) => run(() => removeBlockAction(id))} />
@@ -246,6 +261,43 @@ function DayGrid(p: Props & { onOpen: (a: AgendaAppt) => void; onMove: (id: stri
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Lista simples do dia escolhido: hora, cliente e serviços (além da grade). */
+function DayList({ appointments, pros, onOpen }: { appointments: AgendaAppt[]; pros: Props["professionals"]; onOpen: (a: AgendaAppt) => void }) {
+  const list = [...appointments].sort((a, b) => a.startMinute - b.startMinute);
+  const total = list.filter((a) => a.status !== "cancelled").reduce((s, a) => s + a.totalCents, 0);
+  return (
+    <div data-testid="day-list">
+    <Card className="space-y-2 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-lg font-semibold">{t("agenda.dayListTitle")}</h2>
+        {list.length ? <p className="text-sm text-muted">{t("agenda.dayListCount", { n: list.length, total: formatMoney(total) })}</p> : null}
+      </div>
+      {list.length === 0 ? (
+        <p className="text-sm text-muted">{t("agenda.dayListEmpty")}</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {list.map((a) => (
+            <li key={a.id}>
+              <button type="button" onClick={() => onOpen(a)} className={cx("flex w-full items-center gap-3 py-2 text-left", a.status === "cancelled" && "opacity-50 line-through")}>
+                <span className="w-14 shrink-0 font-semibold tabular-nums">{hhmm(a.startMinute)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{a.customerName}</span>
+                  <span className="block truncate text-sm text-muted">
+                    {a.services.join(" + ")}
+                    {pros.length > 1 ? ` · ${pros.find((x) => x.id === a.professionalId)?.name ?? ""}` : ""}
+                  </span>
+                </span>
+                <span className="shrink-0 text-sm tabular-nums">{formatMoney(a.totalCents)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { combineServices, dateRange, dayStatus, freeSlots, weekdayOf, type ProfessionalDay } from "@/lib/slots";
+import { combineServices, dateRange, dayStatus, freeSlots, restrictIntervals, weekdayOf, type ProfessionalDay } from "@/lib/slots";
 import { zonedDateTimeToUtc } from "@/lib/time";
 
 const TZ = "America/Sao_Paulo";
@@ -132,5 +132,22 @@ describe("datas", () => {
   it("dia da semana e intervalo de datas", () => {
     expect(weekdayOf(DAY)).toBe(3);
     expect(dateRange("2027-02-27", 3)).toEqual(["2027-02-27", "2027-02-28", "2027-03-01"]);
+  });
+});
+
+describe("horários próprios do serviço", () => {
+  const jornada = [{ start: 480, end: 720 }, { start: 780, end: 1080 }];
+  it("sem janelas não muda a jornada", () => {
+    expect(restrictIntervals(jornada, [null, []], 2)).toEqual(jornada);
+  });
+  it("corta a jornada pela janela do dia e some nos dias sem janela", () => {
+    const w = [{ weekday: 2, start: 600, end: 840 }];
+    expect(restrictIntervals(jornada, [w], 2)).toEqual([{ start: 600, end: 720 }, { start: 780, end: 840 }]);
+    expect(restrictIntervals(jornada, [w], 3)).toEqual([]);
+  });
+  it("vários serviços: vale a interseção", () => {
+    const a = [{ weekday: 1, start: 480, end: 1080 }];
+    const b = [{ weekday: 1, start: 900, end: 1200 }];
+    expect(restrictIntervals(jornada, [a, b], 1)).toEqual([{ start: 900, end: 1080 }]);
   });
 });
