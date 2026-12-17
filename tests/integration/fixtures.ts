@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { platformDb, withTenant } from "@/db/client";
-import { appointmentItems, appointments, customers, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
+import { appointmentItems, appointments, customers, media, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
 import { hashPassword } from "@/server/auth/password";
 import { SESSION_COOKIE, createSession } from "@/server/auth/session";
 import { createTenant } from "@/server/tenants";
@@ -72,6 +72,7 @@ export async function createTenantFixture(label: string): Promise<TenantFixture>
       priceCents: 5000,
       durationMinutes: 30,
     });
+    await tx.insert(media).values({ tenantId: tenant.id, contentType: "image/webp", width: 1, height: 1, sizeBytes: 1, data: Buffer.from([0]) });
     return { professionalId: pro.id, serviceId: svc.id, customerId: cust.id, appointmentId: appt.id };
   });
 

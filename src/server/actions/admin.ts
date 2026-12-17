@@ -1,74 +1,186 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
-import { platformDb } from "@/db/client";
-import { users } from "@/db/schema";
 import { t } from "@/i18n";
+import { parseBRL } from "@/lib/money";
 import { normalizePhone } from "@/lib/phone";
-import { hashPassword } from "../auth/password";
+import {
+  OwnerPasswordRequired,
+  addService,
+  createBusiness,
+  removeService,
+  updateBusinessProfile,
+  updateService,
+  type ServiceInput,
+} from "../admin-business";
 import { requireAdmin } from "../context";
-import { SlugError, createTenant, setTenantStatus } from "../tenants";
+import { ImageError } from "../media";
+import { SlugError, setTenantStatus } from "../tenants";
 import type { FormState } from "./auth";
 
-const schema = z.object({
-  businessName: z.string().trim().min(2).max(80),
-  slug: z.string().trim().toLowerCase(),
-  ownerName: z.string().trim().min(2).max(80),
-  ownerEmail: z.string().trim().toLowerCase().email(),
-  ownerPassword: z.string().min(8).optional().or(z.literal("")),
-  phone: z.string().trim().optional(),
+const str = (form: FormData, k: string) => String(form.get(k) ?? "").trim();
+const opt = (form: FormData, k: string) => str(form, k) || null;
+const fileOf = (v: FormDataEntryValue | null | undefined) => (v && typeof v !== "string" && v.size > 0 ? v : null);
+
+const profileSchema = z.object({
+  name: z.string().min(2).max(80),
+  primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  whatsapp: z.string().min(8),
 });
 
-/** /admin: cria um negócio e, se preciso, o usuário dono (RF-31). */
-export async function adminCreateTenantAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
-  const raw = Object.fromEntries(
-    ["businessName", "slug", "ownerName", "ownerEmail", "ownerPassword", "phone"].map((k) => [k, String(form.get(k) ?? "")]),
-  );
-  const values = { ...raw, ownerPassword: "" };
-  const parsed = schema.safeParse(raw);
-  if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {};
-    for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] ??= t("common.required");
-    return { fieldErrors, values };
-  }
-  const d = parsed.data;
-  const phone = d.phone ? normalizePhone(d.phone) : null;
-  if (d.phone && !phone) return { fieldErrors: { phone: t("auth.invalidPhone") }, values };
+function readProfile(form: FormData, fieldErrors: Record<string, string>) {
+  const raw = { name: str(form, "name"), primaryColor: str(form, "primaryColor") || "#2f80ff", whatsapp: str(form, "whatsapp") };
+  const parsed = profileSchema.safeParse(raw);
+  if (!parsed.success) for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] ??= t("common.required");
+  const whatsapp = raw.whatsapp ? normalizePhone(raw.whatsapp) : null;
+  if (raw.whatsapp && !whatsapp) fieldErrors.whatsapp = t("auth.invalidPhone");
+  return {
+    name: raw.name,
+    primaryColor: raw.primaryColor,
+    whatsapp,
+    about: opt(form, "about"),
+    addressLine: opt(form, "addressLine"),
+    city: opt(form, "city"),
+    state: opt(form, "state")?.toUpperCase().slice(0, 2) ?? null,
+    instagram: opt(form, "instagram")?.replace(/^@/, "") ?? null,
+  };
+}
 
-  const db = platformDb();
-  let [owner] = await db.select().from(users).where(eq(users.email, d.ownerEmail)).limit(1);
-  let createdOwner = false;
-  if (!owner) {
-    if (!d.ownerPassword) return { fieldErrors: { ownerPassword: t("auth.passwordTooShort") }, values };
-    [owner] = await db
-      .insert(users)
-      .values({ name: d.ownerName, email: d.ownerEmail, phone, passwordHash: await hashPassword(d.ownerPassword) })
-      .returning();
-    createdOwner = true;
-  }
-  try {
-    await createTenant({
-      name: d.businessName,
-      slug: d.slug,
-      ownerUserId: owner.id,
-      phone,
-      actor: { userId: admin.user.id, origin: "admin" },
+function readService(form: FormData, fieldErrors: Record<string, string>, prefix = ""): ServiceInput {
+  const name = str(form, `${prefix}name`);
+  const price = parseBRL(str(form, `${prefix}price`));
+  const duration = Number(str(form, `${prefix}duration`));
+  if (!name) fieldErrors[`${prefix}name`] = t("common.required");
+  if (price === null) fieldErrors[`${prefix}price`] = t("adminBiz.invalidPrice");
+  return {
+    name,
+    category: opt(form, `${prefix}category`),
+    description: opt(form, `${prefix}description`),
+    durationMinutes: Number.isInteger(duration) && duration >= 5 && duration <= 720 ? duration : 30,
+    priceCents: price ?? 0,
+    photo: fileOf(form.get(`${prefix}photo`)),
+  };
+}
+
+function imageMessage(err: unknown): string | null {
+  if (err instanceof ImageError) return err.reason === "too_big" ? t("adminBiz.photoTooBig") : t("adminBiz.invalidPhoto");
+  return null;
+}
+
+/** Cria o empreendimento completo: negócio, dono, logo e serviços com fotos. */
+export async function createBusinessAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const fieldErrors: Record<string, string> = {};
+  const profile = readProfile(form, fieldErrors);
+  const slug = str(form, "slug").toLowerCase();
+  const owner = { name: str(form, "ownerName"), email: str(form, "ownerEmail").toLowerCase(), password: str(form, "ownerPassword") || null };
+  if (!owner.name) fieldErrors.ownerName = t("common.required");
+  if (!z.string().email().safeParse(owner.email).success) fieldErrors.ownerEmail = t("auth.invalidEmail");
+
+  // Serviços: campos repetidos svc_name, svc_price… na ordem das linhas.
+  const names = form.getAll("svc_name").map(String);
+  const services: ServiceInput[] = [];
+  names.forEach((name, i) => {
+    if (!name.trim()) return;
+    const price = parseBRL(String(form.getAll("svc_price")[i] ?? ""));
+    if (price === null) fieldErrors[`svc_price_${i}`] = t("adminBiz.invalidPrice");
+    services.push({
+      name: name.trim(),
+      category: String(form.getAll("svc_category")[i] ?? "").trim() || null,
+      description: String(form.getAll("svc_description")[i] ?? "").trim() || null,
+      durationMinutes: Number(form.getAll("svc_duration")[i] ?? 30) || 30,
+      priceCents: price ?? 0,
+      photo: fileOf(form.getAll("svc_photo")[i]),
     });
+  });
+  if (services.length === 0) fieldErrors.services = t("adminBiz.needOneService");
+  if (Object.keys(fieldErrors).length) return { fieldErrors, error: t("common.checkFields") };
+
+  let tenantId: string;
+  try {
+    const tenant = await createBusiness(
+      { ...profile, slug, owner, logo: fileOf(form.get("logo")), services },
+      admin.user.id,
+    );
+    tenantId = tenant.id;
   } catch (err) {
-    if (createdOwner) await db.delete(users).where(eq(users.id, owner.id));
-    if (err instanceof SlugError) return { fieldErrors: { slug: t(`slugErrors.${err.problem}`) }, values };
+    if (err instanceof SlugError) return { fieldErrors: { slug: t(`slugErrors.${err.problem}`) }, error: t("common.checkFields") };
+    if (err instanceof OwnerPasswordRequired) return { fieldErrors: { ownerPassword: t("auth.passwordTooShort") }, error: t("common.checkFields") };
+    const msg = imageMessage(err);
+    if (msg) return { error: msg };
     throw err;
   }
   revalidatePath("/admin");
-  return { ok: t("admin.created"), values: {} };
+  redirect(`/admin/negocios/${tenantId}?criado=1`);
+}
+
+const uuid = z.string().uuid();
+
+export async function updateBusinessAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const tenantId = uuid.parse(form.get("tenantId"));
+  const fieldErrors: Record<string, string> = {};
+  const profile = readProfile(form, fieldErrors);
+  if (Object.keys(fieldErrors).length) return { fieldErrors, error: t("common.checkFields") };
+  try {
+    await updateBusinessProfile(tenantId, profile, fileOf(form.get("logo")), admin.user.id);
+  } catch (err) {
+    const msg = imageMessage(err);
+    if (msg) return { error: msg };
+    throw err;
+  }
+  revalidatePath(`/admin/negocios/${tenantId}`);
+  return { ok: t("adminBiz.saved") };
+}
+
+export async function addServiceAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const tenantId = uuid.parse(form.get("tenantId"));
+  const fieldErrors: Record<string, string> = {};
+  const svc = readService(form, fieldErrors);
+  if (Object.keys(fieldErrors).length) return { fieldErrors, error: t("common.checkFields") };
+  try {
+    await addService(tenantId, svc, admin.user.id);
+  } catch (err) {
+    const msg = imageMessage(err);
+    if (msg) return { error: msg };
+    throw err;
+  }
+  revalidatePath(`/admin/negocios/${tenantId}`);
+  return { ok: t("adminBiz.serviceAdded") };
+}
+
+export async function updateServiceAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const tenantId = uuid.parse(form.get("tenantId"));
+  const serviceId = uuid.parse(form.get("serviceId"));
+  const fieldErrors: Record<string, string> = {};
+  const svc = readService(form, fieldErrors);
+  if (Object.keys(fieldErrors).length) return { fieldErrors, error: t("common.checkFields") };
+  try {
+    await updateService(tenantId, serviceId, { ...svc, active: form.get("active") === "on" }, admin.user.id);
+  } catch (err) {
+    const msg = imageMessage(err);
+    if (msg) return { error: msg };
+    throw err;
+  }
+  revalidatePath(`/admin/negocios/${tenantId}`);
+  return { ok: t("adminBiz.saved") };
+}
+
+export async function removeServiceAction(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const tenantId = uuid.parse(form.get("tenantId"));
+  const serviceId = uuid.parse(form.get("serviceId"));
+  await removeService(tenantId, serviceId, admin.user.id);
+  revalidatePath(`/admin/negocios/${tenantId}`);
 }
 
 export async function adminSetStatusAction(form: FormData): Promise<void> {
   const admin = await requireAdmin();
-  const tenantId = z.string().uuid().parse(form.get("tenantId"));
+  const tenantId = uuid.parse(form.get("tenantId"));
   const status = z.enum(["trial", "active", "past_due", "suspended"]).parse(form.get("status"));
   await setTenantStatus(tenantId, status, admin.user.id);
   revalidatePath("/admin");

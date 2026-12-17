@@ -149,7 +149,7 @@ export default async function PublicBusinessPage({ params }: Props) {
       <footer className="border-t border-line bg-surface px-5 py-8 text-center text-sm text-muted">
         <p>
           {t("public.footerCta")}{" "}
-          <Link href="/cadastro" className="font-semibold text-accent-ink underline">
+          <Link href="/" className="font-semibold text-accent-ink underline">
             {t("public.footerCtaLink")}
           </Link>
         </p>

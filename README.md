@@ -14,7 +14,7 @@ Um único sistema e um único domínio atendem todos os negócios, separados pel
 - Plano por fase e status: [docs/PLANO.md](docs/PLANO.md).
 - Decisões tomadas durante a implementação: [docs/DECISOES.md](docs/DECISOES.md).
 
-> **Status:** Fase 0 (Fundação) concluída. Página pública ainda sem o fluxo de agendamento (Fase 1), WhatsApp e conector MCP ainda não implementados (Fase 2).
+> **Status:** Fase 0 (Fundação) concluída, com a página inicial de apresentação e o cadastro de empreendimentos pelo /admin. Página pública ainda sem o fluxo de agendamento (Fase 1), WhatsApp e conector MCP ainda não implementados (Fase 2).
 
 ---
 
@@ -72,6 +72,14 @@ Pré-requisitos: Node 22+, pnpm 10 (`corepack enable`), PostgreSQL 16.
 | <http://localhost:3000/admin> | Dono da plataforma | `admin@exemplo.com.br` / `admin12345` |
 
 As senhas podem ser trocadas com `SEED_PASSWORD` e `ADMIN_PASSWORD` no `.env`.
+
+## Cadastrar um empreendimento (dono da plataforma)
+
+1. Entre em `/admin` com a conta de dono da plataforma.
+2. **+ Novo empreendimento**: nome, WhatsApp, cor, logo, endereço da página (`/slug`), os serviços (nome, categoria, duração, preço e foto) e o acesso do dono ao painel.
+3. Ao salvar, a página `/<slug>` já fica no ar. Em **Gerenciar** dá para editar os dados, trocar fotos, mudar preços, ocultar ou excluir serviços e copiar o link para mandar ao cliente.
+
+O auto-cadastro público fica fechado enquanto `SIGNUP_OPEN=false`; a página inicial é só a apresentação, com botões para o WhatsApp comercial (`CONTACT_WHATSAPP`).
 
 ## Testes
 

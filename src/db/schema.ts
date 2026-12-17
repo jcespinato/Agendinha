@@ -13,6 +13,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  customType,
   boolean,
   date,
   foreignKey,
@@ -428,4 +429,28 @@ export const auditLog = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [index("audit_log_tenant_idx").on(t.tenantId, t.createdAt)],
+);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
+
+/**
+ * Imagens do negócio (logo, capa, fotos de serviços), já redimensionadas em WebP.
+ * Ficam no próprio banco: entram no backup e não exigem disco/volume extra (DECISOES D-22).
+ */
+export const media = pgTable(
+  "media",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    contentType: text("content_type").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    data: bytea("data").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    deletedAt: ts("deleted_at"),
+  },
+  (t) => [index("media_tenant_idx").on(t.tenantId)],
 );

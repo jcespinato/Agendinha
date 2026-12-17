@@ -8,6 +8,7 @@ import { platformDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { t } from "@/i18n";
 import { normalizePhone } from "@/lib/phone";
+import { signupOpen } from "@/lib/site";
 import { SLUG_RE } from "@/lib/slug";
 import { hashPassword, verifyPassword } from "../auth/password";
 import { clearRateLimit, hitRateLimit } from "../auth/rate-limit";
@@ -75,6 +76,7 @@ const signupSchema = z.object({
 });
 
 export async function signupAction(_prev: FormState, form: FormData): Promise<FormState> {
+  if (!signupOpen()) return { error: t("signupClosed.text") };
   const raw = Object.fromEntries(["name", "email", "password", "businessName", "slug", "phone", "terms"].map((k) => [k, String(form.get(k) ?? "")]));
   const values = { ...raw, password: "" };
   const ip = (await clientIp()) ?? "local";

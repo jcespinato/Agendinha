@@ -12,6 +12,8 @@ import * as publicRoute from "@/app/api/v1/public/[slug]/route";
 import * as servicesRoute from "@/app/api/v1/services/route";
 import * as slugCheckRoute from "@/app/api/v1/slug-check/route";
 import * as healthRoute from "@/app/api/health/route";
+import * as mediaRoute from "@/app/api/v1/media/[tenantId]/[mediaId]/route";
+import { addService } from "@/server/admin-business";
 import { getCustomer } from "@/server/repo/customers";
 import { hashToken } from "@/server/auth/session";
 import { createTenantFixture, type TenantFixture } from "./fixtures";
@@ -33,6 +35,7 @@ const MATRIX: Record<string, Entry> = {
   "api/v1/customers/[id]/route.ts": { kind: "tenant", module: customerByIdRoute, methods: ["GET", "PATCH"] },
   "api/v1/services/route.ts": { kind: "tenant", module: servicesRoute, methods: ["GET"] },
   "api/v1/professionals/route.ts": { kind: "tenant", module: professionalsRoute, methods: ["GET"] },
+  "api/v1/media/[tenantId]/[mediaId]/route.ts": { kind: "public-tenant", module: mediaRoute, methods: ["GET"] },
 };
 
 const HTTP = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -176,5 +179,21 @@ describe("rotas de plataforma", () => {
     const res = await call(slugCheckRoute, "GET", `/api/v1/slug-check?slug=${A.slug}`);
     const body = await res.json();
     expect(body).toEqual({ available: false, problem: "taken" });
+  });
+});
+
+describe("GET /api/v1/media/{tenantId}/{mediaId}", () => {
+  it("serve a foto do negócio certo e recusa pelo endereço de outro", async () => {
+    const sharp = (await import("sharp")).default;
+    const buf = await sharp({ create: { width: 50, height: 50, channels: 3, background: "#000" } }).png().toBuffer();
+    const s = await addService(A.tenantId, { name: "Foto", durationMinutes: 30, priceCents: 1, photo: new File([new Uint8Array(buf)], "a.png", { type: "image/png" }) }, A.userId);
+    const mediaId = s.photoUrl!.split("/").pop()!;
+    const ok = await call(mediaRoute, "GET", s.photoUrl!, { params: { tenantId: A.tenantId, mediaId } });
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toBe("image/webp");
+    const cross = await call(mediaRoute, "GET", `/api/v1/media/${B.tenantId}/${mediaId}`, { params: { tenantId: B.tenantId, mediaId } });
+    expect(cross.status).toBe(404);
+    const junk = await call(mediaRoute, "GET", "/api/v1/media/x/y", { params: { tenantId: "x", mediaId: "y" } });
+    expect(junk.status).toBe(404);
   });
 });

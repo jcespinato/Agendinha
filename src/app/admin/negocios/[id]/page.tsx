@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { AddServiceForm, ProfileEditor, ServiceEditor } from "@/components/admin/BusinessEditor";
+import { CopyLink } from "@/components/admin/CopyLink";
+import { Alert, Badge, Card } from "@/components/ui";
+import { t } from "@/i18n";
+import { getBusinessForAdmin } from "@/server/admin-business";
+import { requireAdmin } from "@/server/context";
+
+export const metadata = { title: "Gerenciar empreendimento" };
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ criado?: string }> };
+
+export default async function ManageBusinessPage({ params, searchParams }: Props) {
+  await requireAdmin();
+  const id = z.string().uuid().safeParse((await params).id);
+  const data = id.success ? await getBusinessForAdmin(id.data) : null;
+  if (!data) notFound();
+  const { tenant, services } = data;
+  const created = (await searchParams).criado === "1";
+  const base = process.env.APP_URL ?? "http://localhost:3000";
+  const url = `${base}/${tenant.slug}`;
+
+  return (
+    <AdminShell title={tenant.name} back>
+      {created ? <Alert tone="ok">{t("adminBiz.created")}</Alert> : null}
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">{t("adminBiz.publicLink")}</p>
+          <Link href={`/${tenant.slug}`} target="_blank" className="break-all font-medium text-accent-ink underline">
+            {url.replace(/^https?:\/\//, "")}
+          </Link>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge>{t(`tenantStatus.${tenant.status}`)}</Badge>
+          <CopyLink url={url} />
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="mb-4 font-display text-xl font-semibold">{t("adminBiz.sectionBusiness")}</h2>
+        <ProfileEditor
+          biz={{
+            id: tenant.id,
+            name: tenant.name,
+            whatsapp: tenant.whatsapp,
+            primaryColor: tenant.primaryColor,
+            about: tenant.about,
+            addressLine: tenant.addressLine,
+            city: tenant.city,
+            state: tenant.state,
+            instagram: tenant.instagram,
+            logoUrl: tenant.logoUrl,
+          }}
+        />
+      </Card>
+
+      <Card>
+        <h2 className="mb-4 font-display text-xl font-semibold">
+          {t("adminBiz.sectionServices")} ({services.length})
+        </h2>
+        {services.length === 0 ? <p className="text-muted">{t("adminBiz.noServices")}</p> : null}
+        <div className="space-y-3">
+          {services.map((s) => (
+            <ServiceEditor
+              key={s.id}
+              tenantId={tenant.id}
+              svc={{
+                id: s.id,
+                name: s.name,
+                category: s.category,
+                description: s.description,
+                durationMinutes: s.durationMinutes,
+                priceCents: s.priceCents,
+                photoUrl: s.photoUrl,
+                active: s.active,
+              }}
+            />
+          ))}
+        </div>
+      </Card>
+
+      <AddServiceForm tenantId={tenant.id} />
+    </AdminShell>
+  );
+}
