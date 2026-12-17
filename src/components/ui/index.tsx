@@ -76,7 +76,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
         tone === "neutral" && "bg-accent-soft text-foreground",
         tone === "ok" && "bg-ok/10 text-ok",
-        tone === "warn" && "bg-amber-100 text-amber-900",
+        tone === "warn" && "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
         tone === "danger" && "bg-danger/10 text-danger",
       )}
     >

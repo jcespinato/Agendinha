@@ -12,7 +12,7 @@ export default async function ChooseTenantPage() {
   const list = await listUserMemberships(session.user.id);
   return (
     <main className="mx-auto max-w-md px-5 py-10">
-      <h1 className="font-serif text-3xl font-semibold">{t("panel.chooseBusiness")}</h1>
+      <h1 className="font-display text-3xl font-semibold">{t("panel.chooseBusiness")}</h1>
       <div className="mt-6 space-y-3">
         {list.length === 0 ? (
           <Card>

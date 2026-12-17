@@ -20,8 +20,8 @@ test.describe("página pública do negócio (celular)", () => {
     await expect(page.getByText("Pé e Mão Tradicional")).toBeVisible();
     await expect(page.getByText("2h · R$ 70,00")).toBeVisible();
     await expect(page.getByText("Corte masculino")).toHaveCount(0);
-    const accent = await page.locator("div[style*='--accent']").first().getAttribute("style");
-    expect(accent).toContain("#B4693E");
+    const style = await page.locator("div[style*='--brand']").first().getAttribute("style");
+    expect(style).toContain("#b4693e");
   });
 
   test("slug inexistente dá 404", async ({ page }) => {

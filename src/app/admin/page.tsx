@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CreateTenantForm } from "@/components/admin/CreateTenantForm";
 import { Badge, Card, buttonClass } from "@/components/ui";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { t } from "@/i18n";
 import { formatInZone } from "@/lib/time";
 import { adminSetStatusAction } from "@/server/actions/admin";
@@ -16,14 +17,17 @@ export default async function AdminPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
       <header className="flex items-center justify-between">
-        <h1 className="font-serif text-3xl font-semibold">{t("admin.title")}</h1>
-        <form action={logoutAction}>
-          <button className={buttonClass("ghost")}>{t("auth.logout")}</button>
-        </form>
+        <h1 className="font-display text-3xl font-semibold">{t("admin.title")}</h1>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <form action={logoutAction}>
+            <button className={buttonClass("ghost")}>{t("auth.logout")}</button>
+          </form>
+        </div>
       </header>
 
       <Card>
-        <h2 className="font-serif text-xl font-semibold">
+        <h2 className="font-display text-xl font-semibold">
           {t("admin.tenants")} ({list.length})
         </h2>
         <div className="mt-4 overflow-x-auto">
@@ -74,7 +78,7 @@ export default async function AdminPage() {
       </Card>
 
       <Card>
-        <h2 className="mb-4 font-serif text-xl font-semibold">{t("admin.newTenant")}</h2>
+        <h2 className="mb-4 font-display text-xl font-semibold">{t("admin.newTenant")}</h2>
         <CreateTenantForm />
       </Card>
     </main>

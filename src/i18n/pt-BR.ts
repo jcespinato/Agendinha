@@ -7,6 +7,10 @@ export const ptBR = {
     name: "Agendinha",
     tagline: "Agenda online com lembretes no WhatsApp para quem atende sozinho ou em equipe.",
   },
+  theme: {
+    toDark: "Mudar para o tema escuro",
+    toLight: "Mudar para o tema claro",
+  },
   common: {
     save: "Salvar",
     cancel: "Cancelar",

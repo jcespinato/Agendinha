@@ -22,13 +22,13 @@ export default async function PanelHome() {
         ].map(([label, value]) => (
           <Card key={String(label)} className="p-4">
             <p className="text-sm text-muted">{label}</p>
-            <p className="mt-1 font-serif text-3xl font-semibold">{value}</p>
+            <p className="mt-1 font-display text-3xl font-semibold">{value}</p>
           </Card>
         ))}
       </div>
 
       <Card>
-        <h2 className="font-serif text-xl font-semibold">
+        <h2 className="font-display text-xl font-semibold">
           {t("panel.home.today")} · {formatInZone(now, "EEEE, d 'de' MMMM", tz)}
         </h2>
         {active.length === 0 ? (
@@ -53,7 +53,7 @@ export default async function PanelHome() {
       </Card>
 
       <Card>
-        <h2 className="font-serif text-xl font-semibold">{t("panel.home.services")}</h2>
+        <h2 className="font-display text-xl font-semibold">{t("panel.home.services")}</h2>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {services.map((s) => (
             <li key={s.id} className="rounded-2xl bg-accent-soft px-4 py-3 text-sm">

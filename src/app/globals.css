@@ -1,20 +1,48 @@
 @import "tailwindcss";
 
 /*
- * Visual base (SDD §3 e §10): fundo claro creme, uma cor de destaque por negócio
- * (--accent, definida no layout do negócio), títulos em serifada, cartões arredondados.
+ * Paleta da plataforma tirada de mozzatech.com.br (fundo #14151c, superfície #1c1d26,
+ * destaque azul #2f80ff, Space Grotesk nos títulos e Inter no texto), com versão clara.
+ * O tema é escolhido em <html data-theme="light|dark"> (ThemeToggle + script no layout).
+ * Na página pública, a cor de destaque é a do negócio (accentStyle em src/lib/color.ts).
  */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
-  --background: #faf6f0;
+  color-scheme: light;
+  --background: #f5f6fa;
   --surface: #ffffff;
-  --foreground: #2b2522;
-  --muted: #7a6f68;
-  --line: #e9e1d6;
-  --accent: #b4693e;
-  --accent-contrast: #ffffff;
-  --accent-soft: color-mix(in srgb, var(--accent) 12%, white);
-  --danger: #b3261e;
-  --ok: #2e7d4f;
+  --foreground: #14151c;
+  --muted: #5d6070;
+  --line: #14151c1a;
+  --danger: #c62828;
+  --ok: #1e7d4a;
+  /* Destaque padrão (azul Mozza); o layout do negócio sobrescreve estas variáveis. */
+  --brand: #2f80ff;
+  --accent-fill: #2971e0;
+  --accent-ink-light: #2971e0;
+  --accent-ink-dark: #2f80ff;
+  --accent-ink: var(--accent-ink-light);
+  --accent-soft: color-mix(in srgb, var(--brand) 10%, var(--surface));
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #14151c;
+  --surface: #1c1d26;
+  --foreground: #ffffff;
+  --muted: #ffffffa6;
+  --line: #ffffff14;
+  --danger: #ff6568;
+  --ok: #4ade80;
+}
+
+/* As variáveis de cor do negócio podem vir num elemento; o tema decide qual tom de texto usar. */
+* {
+  --accent-ink: var(--accent-ink-light);
+}
+[data-theme="dark"] * {
+  --accent-ink: var(--accent-ink-dark);
 }
 
 @theme inline {
@@ -23,13 +51,15 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-accent-contrast: var(--accent-contrast);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent-fill);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-contrast: #ffffff;
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
@@ -40,6 +70,6 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--brand) 70%, transparent);
   outline-offset: 2px;
 }

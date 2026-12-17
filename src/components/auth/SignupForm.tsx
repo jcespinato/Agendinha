@@ -87,7 +87,7 @@ export function SignupForm({ baseUrl }: { baseUrl: string }) {
         <Input name="password" type="password" autoComplete="new-password" minLength={8} required />
       </Field>
       <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="terms" required className="mt-1 size-5 accent-[var(--accent)]" />
+        <input type="checkbox" name="terms" required className="mt-1 size-5 accent-[var(--accent-fill)]" />
         <span>{t("auth.termsAccept")}</span>
       </label>
       {fe.terms ? <Alert>{fe.terms}</Alert> : null}
