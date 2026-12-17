@@ -17,7 +17,12 @@ export default async function TeamPage() {
       {team.map((p) => (
         <details key={p.id} className="rounded-3xl border border-line bg-surface" data-testid="team-member">
           <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-5 py-3">
-            <span className="grid size-10 place-items-center rounded-full bg-accent-soft font-semibold">{p.name.charAt(0)}</span>
+            {p.photoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.photoUrl} alt="" className="size-10 rounded-full object-cover" />
+            ) : (
+              <span className="grid size-10 place-items-center rounded-full bg-accent-soft font-semibold">{p.name.charAt(0)}</span>
+            )}
             <span className="flex-1 font-semibold">{p.name}</span>
             {p.active ? null : <Badge tone="warn">{t("team.inactive")}</Badge>}
             {p.commissionBps ? <span className="text-sm text-muted">{(p.commissionBps / 100).toLocaleString("pt-BR")}%</span> : null}

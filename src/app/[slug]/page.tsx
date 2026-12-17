@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { accentStyle } from "@/lib/color";
 import { waLink } from "@/lib/phone";
-import { daysLabel, hoursLabel } from "@/lib/hours-summary";
+import { daysLabel, hoursLabel, weekLines } from "@/lib/hours-summary";
 import { loadPublicPage } from "@/server/public-page";
 import { listProducts } from "@/server/finance";
 import { BookingFlow } from "@/components/booking/BookingFlow";
@@ -51,7 +51,7 @@ export default async function PublicBusinessPage({ params }: Props) {
       </main>
     );
   }
-  const { tenant, services, professionals, hours } = data;
+  const { tenant, services, professionals, hours, proHours } = data;
   const hasShop = (await listProducts(tenant.id, { shopOnly: true })).length > 0;
   const address = [tenant.addressLine, tenant.city, tenant.state].filter(Boolean).join(", ");
   const hoursText = hoursLabel(hours);
@@ -184,7 +184,7 @@ export default async function PublicBusinessPage({ params }: Props) {
                 timezone={tenant.timezone}
                 allowMultiple={tenant.allowMultipleServices}
                 services={services.map((s) => ({ id: s.id, name: s.name, description: s.description, photoUrl: s.photoUrl, durationMinutes: s.durationMinutes, priceCents: s.priceCents, categoryName: s.categoryName }))}
-                professionals={professionals.map((p) => ({ id: p.id, name: p.name, photoUrl: p.photoUrl, serviceIds: p.serviceIds }))}
+                professionals={professionals.map((p) => ({ id: p.id, name: p.name, photoUrl: p.photoUrl, serviceIds: p.serviceIds, hours: weekLines(proHours[p.id] ?? []) }))}
               />
             </section>
             <div className="flex flex-wrap items-center justify-center gap-2 text-sm">

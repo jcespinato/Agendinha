@@ -58,6 +58,7 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
     const pro = page.getByTestId("pro-row").first();
     await pro.getByLabel("Nome do profissional").fill("Bia Manicure");
     await pro.getByLabel("Das", { exact: true }).fill("10:00");
+    await pro.getByLabel("Foto (aparece para o cliente escolher)").setInputFiles(await png("#9c27b0"));
 
     await page.getByLabel("Nome do dono").fill("Ana Teste");
     await page.getByLabel("E-mail do dono").fill(`ana-${id}@teste.dev`);
@@ -71,6 +72,13 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
     // Página pública mostra os serviços com foto e preço
     await page.goto(`/ana-unhas-${id}`);
     await passGate(page);
+    // Duas profissionais (dona + Bia): primeiro a escolha pela foto
+    const bia = page.getByTestId("pro-card").filter({ hasText: "Bia Manicure" });
+    await expect(page.getByTestId("pro-card")).toHaveCount(2);
+    await expect(bia.locator("img[src*='/api/v1/media/']")).toBeVisible();
+    await bia.click();
+    await expect(page.getByTestId("pro-hours")).toContainText("10:00");
+    await page.getByTestId("pro-continue").click();
     await expect(page.getByText("Esmaltação em gel")).toBeVisible();
     await expect(page.getByText("1h · R$ 60,00")).toBeVisible();
     await expect(page.getByText("1h30min · R$ 85,00")).toBeVisible();

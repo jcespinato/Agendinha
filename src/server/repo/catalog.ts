@@ -67,6 +67,23 @@ export async function businessHours(tenantId: string) {
   });
 }
 
+/** Jornada de cada profissional ativo por dia da semana (para mostrar ao cliente ao tocar na foto). */
+export async function professionalHours(tenantId: string) {
+  return withTenant(tenantId, async (tx) => {
+    const rows = await tx
+      .select({ pro: workingHours.professionalId, weekday: workingHours.weekday, start: workingHours.startMinute, end: workingHours.endMinute })
+      .from(workingHours)
+      .where(isNull(workingHours.deletedAt));
+    const out: Record<string, { weekday: number; intervals: { start: number; end: number }[] }[]> = {};
+    for (const r of rows) {
+      const days = (out[r.pro] ??= Array.from({ length: 7 }, (_, wd) => ({ weekday: wd, intervals: [] as { start: number; end: number }[] })));
+      days[r.weekday].intervals.push({ start: r.start, end: r.end });
+    }
+    for (const days of Object.values(out)) for (const d of days) d.intervals = mergeIntervals(d.intervals);
+    return out;
+  });
+}
+
 /** Junta intervalos sobrepostos ou encostados (jornadas de vários profissionais no mesmo dia). */
 export function mergeIntervals(list: { start: number; end: number }[]) {
   const sorted = [...list].sort((a, b) => a.start - b.start);

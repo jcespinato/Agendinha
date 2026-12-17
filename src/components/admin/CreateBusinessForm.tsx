@@ -112,6 +112,7 @@ export function CreateBusinessForm() {
             <li key={key} className="space-y-3 rounded-2xl border border-line p-4" data-testid="pro-row">
               <input type="hidden" name="pro_keys" value={key} />
               {fe[`pro_${key}`] ? <Alert>{fe[`pro_${key}`]}</Alert> : null}
+              <PhotoInput name={`pro_${key}_photo`} label={t("team.photo")} round />
               <Field label={t("adminBiz.proName")}>
                 <Input name={`pro_${key}_name`} required />
               </Field>

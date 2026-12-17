@@ -33,7 +33,7 @@ export type BusinessProfile = {
 };
 
 /** Profissional cadastrado junto com o negócio: nome e jornada (dia, início, fim em minutos). */
-export type ProfessionalInput = { name: string; hours: Array<[number, number, number]> };
+export type ProfessionalInput = { name: string; hours: Array<[number, number, number]>; photo?: File | null };
 
 export type CreateBusinessInput = BusinessProfile & {
   slug: string;
@@ -144,9 +144,10 @@ export async function createBusiness(input: CreateBusinessInput, actorUserId: st
       }
       // Demais profissionais (manicures, barbeiros…), cada um com a própria jornada.
       for (const [i, p] of (input.professionals ?? []).entries()) {
+        const photoUrl = p.photo && !isEmptyFile(p.photo) ? await storeImage(tx, tenant.id, p.photo, "logo") : null;
         const [row] = await tx
           .insert(professionals)
-          .values({ tenantId: tenant.id, name: p.name.trim(), sortOrder: i + 1 })
+          .values({ tenantId: tenant.id, name: p.name.trim(), sortOrder: i + 1, photoUrl })
           .returning({ id: professionals.id });
         if (p.hours.length) {
           await tx.insert(workingHours).values(p.hours.map(([weekday, startMinute, endMinute]) => ({ tenantId: tenant.id, professionalId: row.id, weekday, startMinute, endMinute })));

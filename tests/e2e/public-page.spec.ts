@@ -13,8 +13,17 @@ test.describe("página pública do negócio (celular)", () => {
     await expect(page.getByRole("heading", { name: "Antes de agendar, seu cadastro" })).toBeVisible();
     await passGate(page);
     await expect(page.getByRole("heading", { name: "Agende seu horário" })).toBeVisible();
-    await expect(page.getByText("Passo 1 de 4 · Serviço")).toBeVisible();
+    // Logo depois do cadastro: escolher o profissional pela foto; tocar mostra os dias e horários.
+    await expect(page.getByText("Passo 1 de 5 · Profissional")).toBeVisible();
+    await expect(page.getByTestId("pro-card")).toHaveCount(3);
+    await expect(page.getByTestId("flow-pros")).toHaveCount(0);
+    await page.getByTestId("pro-card").filter({ hasText: "Pedro Alves" }).click();
+    await expect(page.getByTestId("pro-hours")).toContainText("Seg a Sex · 10:00–14:00 e 15:00–20:00");
+    await page.getByTestId("pro-continue").click();
+    await expect(page.getByText("Passo 2 de 5 · Serviço")).toBeVisible();
+    await expect(page.getByTestId("pro-chosen")).toContainText("Pedro Alves");
     await expect(page.getByText("Corte masculino")).toBeVisible();
+    await expect(page.getByText("Platinado")).toHaveCount(0); // só o que o Pedro faz
     await expect(page.getByTestId("reviews")).toHaveCount(0);
     await expect(page.getByTestId("gallery")).toHaveCount(0);
     await expect(page.getByText("30min · R$ 45,00")).toBeVisible();

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { platformDb, withTenant } from "@/db/client";
 import { memberships, professionals, professionalServices, users, workingHours } from "@/db/schema";
 import { audit } from "./audit";
+import { isEmptyFile, storeImage } from "./media";
 import { hashPassword } from "./auth/password";
 
 /** Equipe (RF-19): profissionais, jornada com pausas, serviços que fazem, comissão e acesso. */
@@ -25,6 +26,7 @@ export async function listTeam(tenantId: string) {
     return pros.map((p) => ({
       id: p.id,
       name: p.name,
+      photoUrl: p.photoUrl,
       active: p.active,
       commissionBps: p.commissionBps,
       email: accounts.find((a) => a.id === p.userId)?.email ?? null,
@@ -64,23 +66,27 @@ export type ProfessionalInput = {
   commissionBps: number;
   serviceIds: string[];
   hours: DayHours[];
+  /** Foto nova (opcional); sem arquivo, mantém a atual. */
+  photo?: File | null;
 };
 
 export async function saveProfessional(tenantId: string, input: ProfessionalInput, actorUserId: string) {
   validateHours(input.hours);
+  const { photo, ...data } = input;
   return withTenant(tenantId, async (tx) => {
+    const photoUrl = photo && !isEmptyFile(photo) ? await storeImage(tx, tenantId, photo, "logo") : undefined;
     let id = input.id ?? null;
     if (id) {
       const [row] = await tx
         .update(professionals)
-        .set({ name: input.name, active: input.active, commissionBps: input.commissionBps })
+        .set({ name: input.name, active: input.active, commissionBps: input.commissionBps, ...(photoUrl ? { photoUrl } : {}) })
         .where(and(eq(professionals.id, id), isNull(professionals.deletedAt)))
         .returning({ id: professionals.id });
       if (!row) throw new TeamError("not_found");
     } else {
       const [row] = await tx
         .insert(professionals)
-        .values({ tenantId, name: input.name, active: input.active, commissionBps: input.commissionBps })
+        .values({ tenantId, name: input.name, active: input.active, commissionBps: input.commissionBps, photoUrl: photoUrl ?? null })
         .returning({ id: professionals.id });
       id = row.id;
     }
@@ -91,7 +97,7 @@ export async function saveProfessional(tenantId: string, input: ProfessionalInpu
     if (input.serviceIds.length) {
       await tx.insert(professionalServices).values(input.serviceIds.map((serviceId) => ({ tenantId, professionalId: id!, serviceId })));
     }
-    await audit(tx, { tenantId, userId: actorUserId, action: input.id ? "professional.update" : "professional.create", entity: "professional", entityId: id, after: input });
+    await audit(tx, { tenantId, userId: actorUserId, action: input.id ? "professional.update" : "professional.create", entity: "professional", entityId: id, after: { ...data, photoUrl } });
     return id;
   });
 }

@@ -93,7 +93,7 @@ function readProfessionals(form: FormData, fieldErrors: Record<string, string>) 
     const m = /^(\d{2}):(\d{2})$/.exec(v);
     return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
   };
-  const out: { name: string; hours: Array<[number, number, number]> }[] = [];
+  const out: { name: string; hours: Array<[number, number, number]>; photo: File | null }[] = [];
   for (const key of form.getAll("pro_keys").map(String)) {
     const name = str(form, `pro_${key}_name`);
     if (!name) continue;
@@ -112,7 +112,7 @@ function readProfessionals(form: FormData, fieldErrors: Record<string, string>) 
       continue;
     }
     const ranges: Array<[number, number]> = ls !== null && le !== null ? [[start, ls], [le, end]] : [[start, end]];
-    out.push({ name, hours: days.flatMap((d) => ranges.map(([a, b]) => [d, a, b] as [number, number, number])) });
+    out.push({ name, photo: fileOf(form.get(`pro_${key}_photo`)), hours: days.flatMap((d) => ranges.map(([a, b]) => [d, a, b] as [number, number, number])) });
   }
   return out;
 }

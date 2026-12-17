@@ -17,7 +17,7 @@ export type FlowService = {
   priceCents: number;
   categoryName: string | null;
 };
-export type FlowProfessional = { id: string; name: string; photoUrl: string | null; serviceIds: string[] };
+export type FlowProfessional = { id: string; name: string; photoUrl: string | null; serviceIds: string[]; hours?: string[] };
 
 type Props = {
   slug: string;
@@ -70,6 +70,10 @@ export function BookingFlow(props: Props) {
   const [date, setDate] = useState<string | null>(null);
   const [serviceIds, setServiceIds] = useState<string[]>(reschedule?.serviceIds ?? []);
   const [pro, setPro] = useState<string>(reschedule?.professionalId ?? "any");
+  /** Com mais de um profissional, o primeiro passo depois do cadastro é escolher pela foto. */
+  const hasPicker = professionals.length > 1 && !reschedule;
+  const [picking, setPicking] = useState(hasPicker);
+  const [peek, setPeek] = useState<string | null>(null);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [minute, setMinute] = useState<number | null>(null);
   const [name, setName] = useState(who?.name ?? "");
@@ -143,7 +147,21 @@ export function BookingFlow(props: Props) {
   const chosen = services.filter((s) => serviceIds.includes(s.id));
   const total = chosen.reduce((s, x) => s + x.priceCents, 0);
   const duration = chosen.reduce((s, x) => s + x.durationMinutes, 0);
-  const prosForChoice = professionals.filter((p) => serviceIds.every((id) => p.serviceIds.includes(id)));
+  const chosenPro = professionals.find((p) => p.id === pro);
+  const peekPro = professionals.find((p) => p.id === peek);
+  const visibleServices = chosenPro ? services.filter((s) => chosenPro.serviceIds.includes(s.id)) : services;
+
+  function pickPro(id: string) {
+    setPro(id);
+    setPicking(false);
+    setMinute(null);
+    // Mantém só os serviços que esse profissional faz.
+    const p = professionals.find((x) => x.id === id);
+    if (p) setServiceIds((cur) => cur.filter((sid) => p.serviceIds.includes(sid)));
+    setError(null);
+    setStep(0);
+    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function toggleService(id: string) {
     setMinute(null);
@@ -253,14 +271,17 @@ export function BookingFlow(props: Props) {
     setMonth(nd.toISOString().slice(0, 7));
   };
   const flowSteps = reschedule ? [1, 2, 3] : [0, 1, 2, 3];
+  const totalSteps = flowSteps.length + (hasPicker ? 1 : 0);
+  const stepNo = picking ? 1 : flowSteps.indexOf(step) + 1 + (hasPicker ? 1 : 0);
+  const stepName = picking ? t("public.steps.pro") : t(`public.steps.${STEPS[step]}`);
 
   return (
     <section ref={top} className="scroll-mt-4 space-y-4" aria-live="polite">
       <div>
-        <p className="text-sm text-muted">{t("public.step", { n: flowSteps.indexOf(step) + 1, total: flowSteps.length, nome: t(`public.steps.${STEPS[step]}`) })}</p>
-        <div className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${flowSteps.length}, 1fr)` }} aria-hidden>
-          {flowSteps.map((i) => (
-            <span key={i} className={cx("h-1.5 rounded-full", i <= step ? "bg-accent" : "bg-line")} />
+        <p className="text-sm text-muted">{t("public.step", { n: stepNo, total: totalSteps, nome: stepName })}</p>
+        <div className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${totalSteps}, 1fr)` }} aria-hidden>
+          {Array.from({ length: totalSteps }, (_, i) => (
+            <span key={i} className={cx("h-1.5 rounded-full", i < stepNo ? "bg-accent" : "bg-line")} />
           ))}
         </div>
       </div>
@@ -271,11 +292,76 @@ export function BookingFlow(props: Props) {
         </p>
       ) : null}
 
-      {step === 0 ? (
+      {picking ? (
+        <div className="space-y-4" data-testid="pro-picker">
+          <div>
+            <h2 className="font-display text-xl font-semibold">{t("booking.choosePro")}</h2>
+            <p className="text-sm text-muted">{t("booking.choosePro2")}</p>
+          </div>
+          <ul className="grid grid-cols-3 gap-2">
+            {professionals.map((p) => {
+              const open = peek === p.id;
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    data-testid="pro-card"
+                    onClick={() => setPeek(open ? null : p.id)}
+                    className={cx("flex w-full flex-col items-center gap-2 rounded-3xl border bg-surface p-2.5 text-center transition", open ? "border-accent ring-2 ring-accent/30" : "border-line")}
+                  >
+                    {p.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.photoUrl} alt="" className="aspect-square w-full max-w-28 rounded-full object-cover" />
+                    ) : (
+                      <span aria-hidden className="grid aspect-square w-full max-w-28 place-items-center rounded-full bg-accent-soft font-display text-2xl text-accent-ink">
+                        {p.name.split(" ").map((w) => w.charAt(0)).slice(0, 2).join("")}
+                      </span>
+                    )}
+                    <span className="text-sm font-semibold leading-tight">{p.name}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {peekPro ? (
+            <div data-testid="pro-hours">
+              <Card className="space-y-3">
+                <h3 className="font-semibold">{t("booking.proHours", { nome: peekPro.name })}</h3>
+                {peekPro.hours?.length ? (
+                  <ul className="space-y-1 text-sm">
+                    {peekPro.hours.map((l) => (
+                      <li key={l}>{l}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted">{t("booking.proNoHours")}</p>
+                )}
+                <Button className="w-full" onClick={() => pickPro(peekPro.id)} data-testid="pro-continue">
+                  {t("booking.continueWith", { nome: peekPro.name.split(" ")[0] })}
+                </Button>
+              </Card>
+            </div>
+          ) : null}
+          <button type="button" className="w-full text-center text-sm text-accent-ink underline" onClick={() => pickPro("any")} data-testid="pro-any">
+            {t("booking.anyProfessionalHint")}
+          </button>
+        </div>
+      ) : null}
+
+      {!picking && step === 0 ? (
         <div className="space-y-4">
+          {hasPicker ? (
+            <p className="text-sm" data-testid="pro-chosen">
+              <span className="font-medium">{chosenPro ? chosenPro.name : t("booking.anyProfessional")}</span> ·{" "}
+              <button type="button" className="text-accent-ink underline" onClick={() => setPicking(true)}>
+                {t("booking.changePro")}
+              </button>
+            </p>
+          ) : null}
           <h2 className="font-display text-xl font-semibold">{props.allowMultiple ? t("booking.chooseServicesMulti") : t("booking.chooseServices")}</h2>
           <ul className="space-y-2" data-testid="flow-services">
-            {services.map((s) => {
+            {visibleServices.map((s) => {
               const sel = serviceIds.includes(s.id);
               return (
                 <li key={s.id}>
@@ -308,29 +394,11 @@ export function BookingFlow(props: Props) {
               );
             })}
           </ul>
-          {professionals.length > 1 ? (
-            <div className="space-y-2">
-              <h3 className="font-semibold">{t("booking.professional")}</h3>
-              <div className="flex flex-wrap gap-2" data-testid="flow-pros">
-                {[{ id: "any", name: t("booking.anyProfessional") }, ...prosForChoice].map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={pro === p.id}
-                    onClick={() => {
-                      setPro(p.id);
-                      setMinute(null);
-                    }}
-                    className={cx("min-h-11 rounded-full border px-4 text-sm font-medium", pro === p.id ? "border-accent bg-accent text-accent-contrast" : "border-line bg-surface")}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
           <div className="sticky bottom-3 flex gap-2">
-            <Button className="flex-1" disabled={serviceIds.length === 0 || (pro !== "any" && !prosForChoice.some((p) => p.id === pro))} onClick={() => {
+            {hasPicker ? (
+              <Button variant="secondary" onClick={() => setPicking(true)}>{t("booking.back")}</Button>
+            ) : null}
+            <Button className="flex-1" disabled={serviceIds.length === 0} onClick={() => {
               setDate(null);
               setMinute(null);
               go(1);

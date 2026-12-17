@@ -30,3 +30,26 @@ export function daysLabel(days: Day[]): string | null {
   if (contiguous) return `${LONG[open[0]]} a ${LONG[open[open.length - 1]]}`;
   return open.map((wd) => SHORT[wd]).join(", ");
 }
+
+/**
+ * Semana de um profissional em linhas curtas, juntando dias com o mesmo horário:
+ * ["Seg a Sex · 08:00–12:00 e 13:00–18:00", "Sáb · 08:00–13:00"].
+ */
+export function weekLines(days: Day[]): string[] {
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const groups: { label: string; wds: number[] }[] = [];
+  for (const wd of order) {
+    const ivs = days.find((d) => d.weekday === wd)?.intervals ?? [];
+    if (!ivs.length) continue;
+    const l = label(ivs);
+    const g = groups.find((x) => x.label === l);
+    if (g) g.wds.push(wd);
+    else groups.push({ label: l, wds: [wd] });
+  }
+  return groups.map((g) => {
+    const idx = g.wds.map((wd) => order.indexOf(wd));
+    const contiguous = idx.every((v, i) => i === 0 || v === idx[i - 1] + 1);
+    const daysText = g.wds.length === 1 ? SHORT[g.wds[0]] : contiguous && g.wds.length > 2 ? `${SHORT[g.wds[0]]} a ${SHORT[g.wds[g.wds.length - 1]]}` : g.wds.map((wd) => SHORT[wd]).join(", ");
+    return `${daysText} · ${g.label}`;
+  });
+}

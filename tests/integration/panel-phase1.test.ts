@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTenant } from "@/db/client";
 import { appointments, customers } from "@/db/schema";
@@ -36,6 +37,15 @@ describe("equipe", () => {
     const tenant = (await getTenantById(F.tenantId))!;
     const r = await getAvailability(tenant, { serviceIds: [F.serviceId], professionalId: id, date: "2030-01-08" }, { now: NOW });
     expect(r.slots.map((s) => s.minute)).toEqual([600, 615, 630, 645, 660, 675, 690, 840, 855, 870]);
+  });
+  it("foto do profissional: grava na criação e mantém ao salvar sem arquivo", async () => {
+    const buf = await sharp({ create: { width: 900, height: 900, channels: 3, background: "#7a4b9c" } }).jpeg().toBuffer();
+    const base = { name: "Com foto", active: true, commissionBps: 0, serviceIds: [F.serviceId], hours: [] };
+    const id = await saveProfessional(F.tenantId, { ...base, photo: new File([new Uint8Array(buf)], "p.jpg", { type: "image/jpeg" }) }, F.userId);
+    const url = (await listTeam(F.tenantId)).find((p) => p.id === id)!.photoUrl;
+    expect(url).toMatch(new RegExp(`^/api/v1/media/${F.tenantId}/`));
+    await saveProfessional(F.tenantId, { ...base, id, name: "Com foto 2", photo: null }, F.userId);
+    expect((await listTeam(F.tenantId)).find((p) => p.id === id)!.photoUrl).toBe(url);
   });
   it("recusa períodos sobrepostos ou invertidos", () => {
     expect(() => validateHours([{ weekday: 1, intervals: [{ start: 600, end: 700 }, { start: 650, end: 800 }] }])).toThrow(TeamError);

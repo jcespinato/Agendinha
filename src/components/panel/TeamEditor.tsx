@@ -3,12 +3,14 @@
 import { startTransition, useActionState } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { t } from "@/i18n";
+import { PhotoInput } from "@/components/admin/PhotoInput";
 import type { FormState } from "@/server/actions/auth";
 import { grantAccessAction, removeProfessionalAction, saveProfessionalAction } from "@/server/actions/team";
 
 type Pro = {
   id: string;
   name: string;
+  photoUrl?: string | null;
   active: boolean;
   commissionBps: number;
   email: string | null;
@@ -43,6 +45,7 @@ export function ProfessionalForm({ pro, services }: { pro?: Pro; services: Svc[]
     <form onSubmit={keep(action)} className="space-y-4" data-testid="pro-form">
       {pro ? <input type="hidden" name="id" value={pro.id} /> : null}
       <Feedback state={state} />
+      <PhotoInput name="photo" label={t("team.photo")} current={pro?.photoUrl} round />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("team.name")} error={state.fieldErrors?.name}>
           <Input name="name" defaultValue={pro?.name} required />

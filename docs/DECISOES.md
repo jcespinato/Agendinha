@@ -115,6 +115,15 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Saíram**: promoção por horário e cartão fidelidade (telas, regras e desconto). As tabelas ficam no banco, sem uso, para não apagar histórico. A mensagem pós-atendimento deixou de pedir avaliação.
 - **Crescimento**: tabela de clientes com vezes que marcou e valor gasto, envio em massa e, por último, os cupons (código e porcentagem).
 
+## D-44 Escolha do profissional pela foto
+
+- **Logo depois do cadastro** (nome e WhatsApp), quando o negócio tem mais de um profissional, o primeiro passo é escolher pela foto. Tocar na foto mostra os dias e horários daquela pessoa; "Continuar com…" segue para serviço → dia → horário.
+- **Tanto faz**: um link discreto deixa o cliente seguir sem escolher (o sistema pega o primeiro profissional livre, como antes).
+- **Serviços filtrados**: depois de escolher, só aparecem os serviços que aquele profissional faz.
+- **Saiu** a fileira de botões de profissional embaixo dos serviços.
+- **Um profissional só**: o passo é pulado.
+- **Foto**: enviada na criação do negócio (em cada profissional) e em Equipe. Sem foto, aparecem as iniciais.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

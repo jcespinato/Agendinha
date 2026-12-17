@@ -5,6 +5,7 @@ import { z } from "zod";
 import { t } from "@/i18n";
 import { requirePanel } from "../context";
 import { TeamError, grantAccess, removeProfessional, saveProfessional, type DayHours } from "../team";
+import { ImageError } from "../media";
 import type { FormState } from "./auth";
 
 const toMin = (v: FormDataEntryValue | null) => {
@@ -54,14 +55,17 @@ export async function saveProfessionalAction(_prev: FormState, form: FormData): 
         commissionBps: Number.isFinite(commission) ? Math.round(Math.min(Math.max(commission, 0), 100) * 100) : 0,
         serviceIds: form.getAll("services").map(String).filter((s) => z.uuid().safeParse(s).success),
         hours: readHours(form),
+        photo: form.get("photo") instanceof File ? (form.get("photo") as File) : null,
       },
       session.user.id,
     );
   } catch (err) {
     if (err instanceof TeamError) return { error: t(TEAM_ERRORS[err.code]) };
+    if (err instanceof ImageError) return { error: err.reason === "too_big" ? t("adminBiz.photoTooBig") : t("adminBiz.invalidPhoto") };
     throw err;
   }
   revalidatePath("/app", "layout");
+  revalidatePath("/[slug]", "page");
   return { ok: t("team.saved") };
 }
 
