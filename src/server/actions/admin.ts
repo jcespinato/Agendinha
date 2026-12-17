@@ -15,7 +15,7 @@ import {
   updateService,
   type ServiceInput,
 } from "../admin-business";
-import { requireAdmin } from "../context";
+import { requireAdmin, requireTenantEditor } from "../context";
 import { ImageError } from "../media";
 import { SlugError, setTenantStatus } from "../tenants";
 import type { FormState } from "./auth";
@@ -118,9 +118,14 @@ export async function createBusinessAction(_prev: FormState, form: FormData): Pr
 
 const uuid = z.string().uuid();
 
+function revalidateBiz(tenantId: string) {
+  revalidatePath(`/admin/negocios/${tenantId}`);
+  revalidatePath("/app", "layout");
+}
+
 export async function updateBusinessAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
   const tenantId = uuid.parse(form.get("tenantId"));
+  const admin = await requireTenantEditor(tenantId);
   const fieldErrors: Record<string, string> = {};
   const profile = readProfile(form, fieldErrors);
   if (Object.keys(fieldErrors).length) return { fieldErrors, error: t("common.checkFields") };
@@ -131,13 +136,13 @@ export async function updateBusinessAction(_prev: FormState, form: FormData): Pr
     if (msg) return { error: msg };
     throw err;
   }
-  revalidatePath(`/admin/negocios/${tenantId}`);
+  revalidateBiz(tenantId);
   return { ok: t("adminBiz.saved") };
 }
 
 export async function addServiceAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
   const tenantId = uuid.parse(form.get("tenantId"));
+  const admin = await requireTenantEditor(tenantId);
   const fieldErrors: Record<string, string> = {};
   const svc = readService(form, fieldErrors);
   if (Object.keys(fieldErrors).length) return { fieldErrors, error: t("common.checkFields") };
@@ -148,13 +153,13 @@ export async function addServiceAction(_prev: FormState, form: FormData): Promis
     if (msg) return { error: msg };
     throw err;
   }
-  revalidatePath(`/admin/negocios/${tenantId}`);
+  revalidateBiz(tenantId);
   return { ok: t("adminBiz.serviceAdded") };
 }
 
 export async function updateServiceAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
   const tenantId = uuid.parse(form.get("tenantId"));
+  const admin = await requireTenantEditor(tenantId);
   const serviceId = uuid.parse(form.get("serviceId"));
   const fieldErrors: Record<string, string> = {};
   const svc = readService(form, fieldErrors);
@@ -166,16 +171,16 @@ export async function updateServiceAction(_prev: FormState, form: FormData): Pro
     if (msg) return { error: msg };
     throw err;
   }
-  revalidatePath(`/admin/negocios/${tenantId}`);
+  revalidateBiz(tenantId);
   return { ok: t("adminBiz.saved") };
 }
 
 export async function removeServiceAction(form: FormData): Promise<void> {
-  const admin = await requireAdmin();
   const tenantId = uuid.parse(form.get("tenantId"));
+  const admin = await requireTenantEditor(tenantId);
   const serviceId = uuid.parse(form.get("serviceId"));
   await removeService(tenantId, serviceId, admin.user.id);
-  revalidatePath(`/admin/negocios/${tenantId}`);
+  revalidateBiz(tenantId);
 }
 
 export async function adminSetStatusAction(form: FormData): Promise<void> {

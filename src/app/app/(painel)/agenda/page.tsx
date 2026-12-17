@@ -18,7 +18,7 @@ const parseDate = (d: string) => {
 };
 
 export default async function AgendaPage({ searchParams }: Props) {
-  const { tenant } = await requirePanel();
+  const { tenant, role, session } = await requirePanel();
   const sp = await searchParams;
   const tz = tenant.timezone;
   const today = localDateKey(new Date(), tz);
@@ -30,6 +30,12 @@ export default async function AgendaPage({ searchParams }: Props) {
   const to = view === "dia" ? addDays(base, 1) : view === "semana" ? addDays(from, 7) : addDays(from, 42);
   const [data, services] = await Promise.all([loadAgenda(tenant, localDate(from), localDate(to)), listServices(tenant.id, { onlyActive: true })]);
 
+  // Profissional sem gestão vê só a própria coluna.
+  if (role === "professional") {
+    data.professionals = data.professionals.filter((x) => x.userId === session.user.id);
+    const mine = new Set(data.professionals.map((x) => x.id));
+    data.appointments = data.appointments.filter((a) => mine.has(a.professionalId));
+  }
   const pos = (d: Date) => {
     const z = inZone(d, tz);
     return { date: localDateKey(d, tz), minute: z.getHours() * 60 + z.getMinutes() };

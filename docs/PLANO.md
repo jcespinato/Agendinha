@@ -39,20 +39,20 @@ Critério do SDD: *reserva ponta a ponta sem conflito sob teste de concorrência
 
 | # | Tarefa | Requisitos | Status |
 |---|--------|------------|--------|
-| 1.1 | Motor de horários livres: jornada, pausas, folgas/bloqueios, buffer, vários serviços somados, passo de 15 min, antecedência mínima e janela máxima, fuso/horário de verão; < 200 ms | RF-04, RF-05, RNF-01 | ⬜ |
-| 1.2 | Disponibilidade por dia para o calendário (livre p/ qualquer serviço · só curtos · cheio · sem expediente) e por serviço (“Sem horário neste dia”) | RF-36, RF-37 | ⬜ |
-| 1.3 | Página pública completa: cabeçalho (logo, capa, nome, Entrar), endereço/mapa, horário, redes, “Fale no WhatsApp”, serviços por categoria com foto, SEO/OG/LocalBusiness | RF-01, RF-02, RNF-12 | ⬜ |
-| 1.4 | Fluxo de 4 passos numa página com barra de progresso: data → serviço(s) + profissional/“qualquer” → horário → confirmação | RF-03, §5.1 | ⬜ |
-| 1.5 | Identificação do cliente ao marcar pelo link do negócio: **nome e WhatsApp obrigatórios** (pedido do João, 17/12); sem senha; o código de 6 dígitos pelo WhatsApp entra quando o WhatsApp estiver ligado (Fase 2); consentimento LGPD | RF-06, RF-40, RNF-07 | ⬜ |
-| 1.6 | Criação da reserva em transação, idempotência, conflito → sugestão dos próximos horários; rate limit por IP/telefone | §9, RF-04 | ⬜ |
-| 1.7 | Tela de sucesso com `.ics` e link `/<slug>/meu-horario/<token>` (token 128 bits) para cancelar/remarcar respeitando antecedência | RF-07, RF-08 | ⬜ |
-| 1.8 | Área do cliente (“Entrar”): próximos horários, histórico, cancelar/remarcar | RF-40 | ⬜ |
-| 1.9 | PWA (manifest por negócio, service worker, botão “Instalar app”), botão “Loja” (vitrine simples), rodapé “Quer uma agenda como esta? Crie a sua” | RNF-04, RF-38, RF-39 | ⬜ |
-| 1.10 | Painel: Início, Agenda dia/semana/mês por profissional com arrastar e soltar, criar manual, mudar status, bloquear horários | RF-12–RF-15, §5.2 | ⬜ |
-| 1.11 | Painel: Agendamentos (lista filtrável), cadastros de serviços, categorias, equipe (jornada, pausas, comissão, acesso), regras de agendamento, aparência da página com prévia | RF-18, RF-19, §5.5 | ⬜ |
-| 1.12 | Clientes: ficha, histórico, faltas, etiquetas, 3 faltas → “atenção”, importar/exportar CSV | RF-20 | ⬜ |
-| 1.13 | Assistente de onboarding de 5 passos com modelos de serviços (barbearia/manicure), QR code e texto para a bio | RF-35 | ⬜ |
-| 1.14 | Testes: horários livres (todos os casos), concorrência (2 clientes no mesmo horário → 1 confirma), isolamento por rota, E2E mobile do fluxo do cliente e do painel | §11 | ⬜ |
+| 1.1 | Motor de horários livres: jornada, pausas, folgas/bloqueios, buffer, vários serviços somados, passo de 15 min, antecedência mínima e janela máxima, fuso/horário de verão; < 200 ms | RF-04, RF-05, RNF-01 | ✅ |
+| 1.2 | Disponibilidade por dia para o calendário (livre p/ qualquer serviço · só curtos · cheio · sem expediente) e por serviço (“Sem horário neste dia”) | RF-36, RF-37 | ✅ |
+| 1.3 | Página pública completa: cabeçalho (logo, capa, nome, Entrar), endereço/mapa, horário, redes, “Fale no WhatsApp”, serviços por categoria com foto, SEO/OG/LocalBusiness | RF-01, RF-02, RNF-12 | ✅ |
+| 1.4 | Fluxo de 4 passos numa página com barra de progresso: data → serviço(s) + profissional/“qualquer” → horário → confirmação | RF-03, §5.1 | ✅ |
+| 1.5 | Identificação do cliente ao marcar pelo link do negócio: **nome e WhatsApp obrigatórios** (pedido do João, 17/12); sem senha; o código de 6 dígitos pelo WhatsApp entra quando o WhatsApp estiver ligado (Fase 2); consentimento LGPD | RF-06, RF-40, RNF-07 | ✅ |
+| 1.6 | Criação da reserva em transação, idempotência, conflito → sugestão dos próximos horários; rate limit por IP/telefone | §9, RF-04 | ✅ |
+| 1.7 | Tela de sucesso com `.ics` e link `/<slug>/meu-horario/<token>` (token 128 bits) para cancelar/remarcar respeitando antecedência | RF-07, RF-08 | ✅ |
+| 1.8 | Área do cliente (“Entrar”): próximos horários, histórico, cancelar/remarcar | RF-40 | ✅ |
+| 1.9 | PWA (manifest por negócio, service worker, botão “Instalar app”), botão “Loja” (vitrine simples), rodapé “Quer uma agenda como esta? Crie a sua” | RNF-04, RF-38, RF-39 | ✅ (Loja na Fase 3, D-30) |
+| 1.10 | Painel: Início, Agenda dia/semana/mês por profissional com arrastar e soltar, criar manual, mudar status, bloquear horários | RF-12–RF-15, §5.2 | ✅ |
+| 1.11 | Painel: Agendamentos (lista filtrável), cadastros de serviços, categorias, equipe (jornada, pausas, comissão, acesso), regras de agendamento, aparência da página com prévia | RF-18, RF-19, §5.5 | ✅ |
+| 1.12 | Clientes: ficha, histórico, faltas, etiquetas, 3 faltas → “atenção”, importar/exportar CSV | RF-20 | ✅ |
+| 1.13 | Assistente de onboarding de 5 passos com modelos de serviços (barbearia/manicure), QR code e texto para a bio | RF-35 | ✅ |
+| 1.14 | Testes: horários livres (todos os casos), concorrência (2 clientes no mesmo horário → 1 confirma), isolamento por rota, E2E mobile do fluxo do cliente e do painel | §11 | ✅ |
 
 ## Fase 2 — Relacionamento, WhatsApp e MCP
 

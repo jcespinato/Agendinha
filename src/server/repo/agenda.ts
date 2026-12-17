@@ -10,7 +10,7 @@ export async function loadAgenda(tenant: Tenant, from: string, toExclusive: stri
   const end = zonedDateTimeToUtc(toExclusive, 0, tenant.timezone);
   return withTenant(tenant.id, async (tx) => {
     const pros = await tx
-      .select({ id: professionals.id, name: professionals.name, photoUrl: professionals.photoUrl })
+      .select({ id: professionals.id, name: professionals.name, photoUrl: professionals.photoUrl, userId: professionals.userId })
       .from(professionals)
       .where(and(eq(professionals.active, true), isNull(professionals.deletedAt)))
       .orderBy(asc(professionals.sortOrder), asc(professionals.name));

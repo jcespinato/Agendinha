@@ -7,7 +7,6 @@ test.describe("página pública do negócio (celular)", () => {
     await expect(page.getByText("Barbearia do João").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Agende seu horário" })).toBeVisible();
     await expect(page.getByText("Passo 1 de 4 · Data")).toBeVisible();
-    await expect(page.getByText("Ao finalizar, você entra com seu WhatsApp")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Cabelo" })).toBeVisible();
     await expect(page.getByText("Corte masculino")).toBeVisible();
     await expect(page.getByText("30min · R$ 45,00")).toBeVisible();

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -10,6 +10,7 @@ import { waLink } from "@/lib/phone";
 import { formatDuration, formatMoney } from "@/lib/time";
 import { loadPublicPage } from "@/server/public-page";
 import { BookingFlow } from "@/components/booking/BookingFlow";
+import { InstallApp } from "@/components/booking/InstallApp";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -20,6 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = tenant.about ?? `${t("public.scheduleTitle")} · ${tenant.name}`;
   return {
     title: { absolute: tenant.name },
+    manifest: `/${tenant.slug}/manifest.webmanifest`,
     description,
     openGraph: {
       title: tenant.name,
@@ -28,6 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: tenant.coverUrl ? [tenant.coverUrl] : tenant.logoUrl ? [tenant.logoUrl] : [],
     },
   };
+}
+
+export async function generateViewport({ params }: Props): Promise<Viewport> {
+  const data = await loadPublicPage((await params).slug);
+  return data.kind === "page" ? { themeColor: data.tenant.primaryColor } : {};
 }
 
 export default async function PublicBusinessPage({ params }: Props) {
@@ -179,6 +186,7 @@ export default async function PublicBusinessPage({ params }: Props) {
                   {t("public.whatsappQuestion")}
                 </a>
               ) : null}
+              <InstallApp />
               {tenant.instagram ? (
                 <a className="inline-flex min-h-11 items-center rounded-full border border-line px-4 font-medium" href={`https://instagram.com/${tenant.instagram.replace(/^@/, "")}`} target="_blank" rel="noopener">
                   Instagram

@@ -31,6 +31,26 @@ Regra usada: a opção mais simples que atende aos requisitos.
 | D-24 | As páginas dos negócios (`/<slug>`) continuam abrindo pelo link direto, mas não aparecem na página inicial. | Cada empreendedor precisa do link para divulgar; a vitrine pública do site é só a apresentação. | 0+ |
 | D-25 | Negócio criado pelo admin já nasce com o dono como profissional, jornada inicial (seg–sex 9h–12h e 13h–18h, sáb 9h–13h) e todos os serviços ligados a ele. | Para o agendamento da Fase 1 funcionar sem configuração extra; tudo editável depois. | 0+ |
 
+## D-27 Área do cliente sem senha, guardada no aparelho
+
+Sem o WhatsApp ligado (Fase 2) não dá para mandar o código de 6 dígitos, e entrar só com o telefone deixaria qualquer pessoa ver os horários de outra. Até lá, "Meus horários" mostra os agendamentos feitos naquele aparelho (guardados no navegador), e cada agendamento tem o link secreto `/<slug>/meu-horario/<token>` (128 bits) para ver, cancelar e remarcar. Nome e WhatsApp são obrigatórios ao agendar (pedido do João). Quando o WhatsApp entrar, o mesmo link vai na confirmação e o login por código é somado.
+
+## D-28 Arrastar e soltar na agenda só no computador
+
+O arrastar e soltar usa o arrasto nativo do navegador, que funciona com mouse. No celular, o mesmo resultado vem do botão "Remarcar" no detalhe do horário, que só mostra horários livres. Evita uma biblioteca de arrasto por toque.
+
+## D-29 Primeiros passos no lugar do assistente de cadastro
+
+Como os empreendimentos são criados pelo /admin (D-23) já com serviços, valores e fotos, o assistente de 5 passos virou um cartão "Primeiros passos" no Início do painel, com o que falta (serviços, jornada, logo e WhatsApp, divulgar) e a tela de Configurações com QR code e texto pronto para a bio.
+
+## D-30 Botão "Loja" junto com produtos
+
+A vitrine depende do cadastro de produtos e estoque (Fase 3, item 3.7); o botão aparece na página pública quando houver produtos ativos.
+
+## D-31 Profissional com login vê só a própria agenda
+
+Dono e gerente veem tudo. Quem entra como profissional vê Início e a Agenda só com a própria coluna; as telas de gestão redirecionam para a agenda.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

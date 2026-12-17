@@ -48,3 +48,23 @@ export async function clientIp(): Promise<string | null> {
   const h = await headers();
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null;
 }
+
+/**
+ * Quem pode editar o cadastro de um negócio: o dono da plataforma (/admin) ou o dono/gerente
+ * do próprio negócio no painel. O tenantId vem do formulário e é conferido contra o vínculo.
+ */
+export async function requireTenantEditor(tenantId: string): Promise<SessionUser> {
+  const session = await requireUser("/app");
+  if (session.user.isPlatformAdmin) return session;
+  const list = await listUserMemberships(session.user.id);
+  const m = list.find((x) => x.tenantId === tenantId);
+  if (!m || m.role === "professional") redirect("/app");
+  return session;
+}
+
+/** Telas de gestão (serviços, equipe, clientes, configurações): profissional sem gestão vai para a agenda. */
+export async function requireManagerPanel(): Promise<PanelContext> {
+  const ctx = await requirePanel();
+  if (ctx.role === "professional") redirect("/app/agenda");
+  return ctx;
+}

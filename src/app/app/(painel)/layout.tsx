@@ -9,7 +9,7 @@ import { logoutAction } from "@/server/actions/auth";
 import { requirePanel } from "@/server/context";
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
-  const { tenant, session } = await requirePanel();
+  const { tenant, session, role } = await requirePanel();
   return (
     <div className="min-h-dvh">
       <header className="border-b border-line bg-surface">
@@ -31,7 +31,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           </div>
         </div>
         <div className="mx-auto max-w-5xl px-4 pb-3">
-          <PanelNav />
+          <PanelNav role={role} />
         </div>
       </header>
       <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">

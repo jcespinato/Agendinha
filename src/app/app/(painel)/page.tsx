@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Badge, Card } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatInZone, formatMoney } from "@/lib/time";
@@ -9,10 +10,24 @@ export const metadata = { title: "Início" };
 export default async function PanelHome() {
   const { tenant } = await requirePanel();
   const tz = tenant.timezone;
-  const { now, today: active, upcomingCount, services, professionals, customerCount } = await loadDashboard(tenant);
+  const { now, today: active, upcomingCount, services, professionals, customerCount, onboarding } = await loadDashboard(tenant);
+  const pendingSteps = onboarding.filter((o) => !o.done);
 
   return (
     <>
+      {pendingSteps.length ? (
+        <Card className="space-y-3 bg-accent-soft" >
+          <h2 className="font-display text-lg font-semibold">{t("onboarding.title")}</h2>
+          <ol className="space-y-2" data-testid="onboarding">
+            {onboarding.map((o, i) => (
+              <li key={o.key} className="flex items-center gap-3 text-sm">
+                <span className={o.done ? "grid size-7 place-items-center rounded-full bg-ok text-white" : "grid size-7 place-items-center rounded-full border border-line bg-surface"}>{o.done ? "✓" : i + 1}</span>
+                {o.done ? <span className="text-muted line-through">{t(`onboarding.${o.key}`)}</span> : <Link href={o.href} className="font-medium underline">{t(`onboarding.${o.key}`)}</Link>}
+              </li>
+            ))}
+          </ol>
+        </Card>
+      ) : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           [t("panel.home.today"), active.length],

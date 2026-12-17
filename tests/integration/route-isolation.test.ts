@@ -17,6 +17,7 @@ import * as calendarRoute from "@/app/api/v1/public/[slug]/calendar/route";
 import * as slotsRoute from "@/app/api/v1/public/[slug]/slots/route";
 import * as dayRoute from "@/app/api/v1/public/[slug]/day/route";
 import * as bookingsRoute from "@/app/api/v1/public/[slug]/bookings/route";
+import * as exportRoute from "@/app/api/v1/customers/export/route";
 import * as manageRoute from "@/app/api/v1/public/[slug]/manage/[token]/route";
 import { addService } from "@/server/admin-business";
 import { getCustomer } from "@/server/repo/customers";
@@ -45,6 +46,7 @@ const MATRIX: Record<string, Entry> = {
   "api/v1/public/[slug]/slots/route.ts": { kind: "public-tenant", module: slotsRoute, methods: ["GET"] },
   "api/v1/public/[slug]/day/route.ts": { kind: "public-tenant", module: dayRoute, methods: ["GET"] },
   "api/v1/public/[slug]/bookings/route.ts": { kind: "public-tenant", module: bookingsRoute, methods: ["POST"] },
+  "api/v1/customers/export/route.ts": { kind: "tenant", module: exportRoute, methods: ["GET"] },
   "api/v1/public/[slug]/manage/[token]/route.ts": { kind: "public-tenant", module: manageRoute, methods: ["POST"] },
 };
 
@@ -266,5 +268,16 @@ describe("agendamento público por slug", () => {
       body: { serviceIds: [A.serviceId], date, minute: 720, name: "Ana", phone: "(11) 97777-1235", consent: false },
     });
     expect(noConsent.status).toBe(400);
+  });
+});
+
+describe("GET /api/v1/customers/export", () => {
+  it("sem login → 401; A exporta só os próprios clientes", async () => {
+    expect((await call(exportRoute, "GET", "/api/v1/customers/export")).status).toBe(401);
+    const res = await call(exportRoute, "GET", "/api/v1/customers/export", { cookie: A.cookie });
+    expect(res.status).toBe(200);
+    const csv = await res.text();
+    expect(csv).toContain("Cliente ra");
+    expect(csv).not.toContain("Cliente rb");
   });
 });
