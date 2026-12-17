@@ -7,6 +7,7 @@ import { t } from "@/i18n";
 
 const ITEMS = [
   { href: "/app", key: "home" },
+  { href: "/app/agenda", key: "agenda" },
   { href: "/app/clientes", key: "customers" },
 ] as const;
 

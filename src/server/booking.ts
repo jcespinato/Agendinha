@@ -149,10 +149,19 @@ function rulesFor(tenant: Tenant, now = new Date()) {
   };
 }
 
+/** O painel pode marcar no passado recente e longe no futuro (mas nunca por cima de outro horário). */
+function panelRules(tenant: Tenant, now = new Date()) {
+  return { ...rulesFor(tenant, now), minAdvanceMinutes: -100_000, maxAdvanceDays: 3650 };
+}
+
 export type AvailabilityQuery = { serviceIds: string[]; professionalId?: string | null; date: string };
 
 /** Horários livres de um dia para os serviços escolhidos. */
-export async function getAvailability(tenant: Tenant, q: AvailabilityQuery, opts: { ignoreAppointmentId?: string; now?: Date } = {}) {
+export async function getAvailability(
+  tenant: Tenant,
+  q: AvailabilityQuery,
+  opts: { ignoreAppointmentId?: string; now?: Date; panel?: boolean } = {},
+) {
   return withTenant(tenant.id, async (tx) => {
     const list = await loadServices(tx, q.serviceIds);
     if (list.length === 0) throw new BookingError("invalid_services");
@@ -160,7 +169,8 @@ export async function getAvailability(tenant: Tenant, q: AvailabilityQuery, opts
     if (q.professionalId && pros.length === 0) throw new BookingError("invalid_professional");
     const combo = combineServices(list);
     const days = await loadDays(tx, tenant, pros.map((p) => p.id), [q.date], opts.ignoreAppointmentId);
-    const slots = freeSlots(q.date, days.get(q.date) ?? [], { ...rulesFor(tenant, opts.now), ...combo });
+    const rules = opts.panel ? panelRules(tenant, opts.now) : rulesFor(tenant, opts.now);
+    const slots = freeSlots(q.date, days.get(q.date) ?? [], { ...rules, ...combo });
     return { slots, combo, services: list, professionals: pros };
   });
 }
@@ -300,9 +310,7 @@ export async function createBooking(tenant: Tenant, input: BookingInput, now = n
       const startsAt = zonedDateTimeToUtc(input.date, input.minute, tenant.timezone);
 
       // Painel pode marcar fora das regras de antecedência (mas não por cima de outro horário).
-      const rules = manual
-        ? { ...rulesFor(tenant, now), minAdvanceMinutes: -100_000, maxAdvanceDays: 3650 }
-        : rulesFor(tenant, now);
+      const rules = manual ? panelRules(tenant, now) : rulesFor(tenant, now);
       const days = await loadDays(tx, tenant, pros.map((p) => p.id), [input.date]);
       const free = freeSlots(input.date, days.get(input.date) ?? [], { ...rules, ...combo });
       const slot = free.find((s) => s.minute === input.minute);
@@ -501,10 +509,7 @@ export async function rescheduleAppointment(
       const serviceIds = itemRows.map((i) => i.serviceId);
       const pros = await eligibleProfessionals(tx, serviceIds, to.professionalId ?? (actor.origin === "customer" ? a.professionalId : null));
       if (pros.length === 0) throw new BookingError("invalid_professional");
-      const rules =
-        actor.origin === "panel"
-          ? { ...rulesFor(tenant, now), minAdvanceMinutes: -100_000, maxAdvanceDays: 3650 }
-          : rulesFor(tenant, now);
+      const rules = actor.origin === "panel" ? panelRules(tenant, now) : rulesFor(tenant, now);
       const days = await loadDays(tx, tenant, pros.map((p) => p.id), [to.date], a.id);
       const slot = freeSlots(to.date, days.get(to.date) ?? [], { ...rules, ...combo }).find((s) => s.minute === to.minute);
       if (!slot) throw new BookingError("slot_unavailable");

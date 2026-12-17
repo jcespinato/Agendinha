@@ -95,7 +95,7 @@ export default async function PublicBusinessPage({ params }: Props) {
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Link href={`/${tenant.slug}/meus-horarios`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-medium" data-testid="my-bookings">
+          <Link href={`/${tenant.slug}/meus-horarios`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-line bg-surface px-4 text-sm font-medium" data-testid="my-bookings">
             {t("public.myBookings")}
           </Link>
         </div>

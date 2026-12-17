@@ -37,7 +37,7 @@ export function MyBookings({ slug, timezone }: { slug: string; timezone: string 
               {items.map((b) => (
                 <li key={b.url}>
                   <a href={b.url ?? "#"} className="block rounded-3xl border border-line bg-surface p-4 hover:border-accent">
-                    <span className="block font-semibold capitalize">{fmt.format(new Date(b.startsAt))}</span>
+                    <span className="block font-semibold first-letter:uppercase">{fmt.format(new Date(b.startsAt))}</span>
                     <span className="block text-sm text-muted">{b.services.join(" + ")}</span>
                   </a>
                 </li>

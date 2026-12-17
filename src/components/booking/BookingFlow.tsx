@@ -208,7 +208,7 @@ export function BookingFlow(props: Props) {
         <Card className="space-y-3 text-center">
           <p aria-hidden className="mx-auto grid size-14 place-items-center rounded-full bg-accent text-2xl text-accent-contrast">✓</p>
           <h2 className="font-display text-2xl font-semibold">{done.status === "pending" ? t("booking.pendingTitle") : t("booking.successTitle")}</h2>
-          <p className="font-medium capitalize">{when}</p>
+          <p className="font-medium first-letter:uppercase">{when}</p>
           <p className="text-sm text-muted">
             {done.services.map((s) => s.name).join(" + ")} · {t("booking.with", { nome: done.professionalName })} · {formatMoney(done.totalCents)}
           </p>
@@ -267,7 +267,7 @@ export function BookingFlow(props: Props) {
             <button type="button" className="grid size-11 place-items-center rounded-full hover:bg-accent-soft disabled:opacity-30" onClick={() => shiftMonth(-1)} disabled={month <= today.slice(0, 7)} aria-label={t("booking.prevMonth")}>
               ‹
             </button>
-            <h2 className="font-display text-lg font-semibold capitalize">{monthLabel}</h2>
+            <h2 className="font-display text-lg font-semibold first-letter:uppercase">{monthLabel}</h2>
             <button type="button" className="grid size-11 place-items-center rounded-full hover:bg-accent-soft" onClick={() => shiftMonth(1)} aria-label={t("booking.nextMonth")}>
               ›
             </button>
@@ -323,7 +323,7 @@ export function BookingFlow(props: Props) {
       {step === 1 && date ? (
         <div className="space-y-4">
           <p className="text-sm">
-            <span className="font-medium capitalize">{longDate(date)}</span> ·{" "}
+            <span className="font-medium first-letter:uppercase">{longDate(date)}</span> ·{" "}
             <button type="button" className="text-accent-ink underline" onClick={() => go(0)}>
               {t("booking.changeDay")}
             </button>
@@ -401,7 +401,7 @@ export function BookingFlow(props: Props) {
       {step === 2 && date ? (
         <div className="space-y-4">
           <p className="text-sm">
-            <span className="font-medium capitalize">{longDate(date)}</span> ·{" "}
+            <span className="font-medium first-letter:uppercase">{longDate(date)}</span> ·{" "}
             <button type="button" className="text-accent-ink underline" onClick={() => go(0)}>
               {t("booking.changeDay")}
             </button>
@@ -446,7 +446,7 @@ export function BookingFlow(props: Props) {
         <div className="space-y-4">
           <Card className="space-y-2">
             <h2 className="font-display text-xl font-semibold">{t("booking.summary")}</h2>
-            <p className="font-medium capitalize">
+            <p className="font-medium first-letter:uppercase">
               {longDate(date)} · {hhmm(minute)}
             </p>
             <ul className="text-sm">

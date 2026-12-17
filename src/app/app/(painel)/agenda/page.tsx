@@ -1,0 +1,82 @@
+import { addDays, addMonths, startOfMonth, startOfWeek } from "date-fns";
+import { AgendaView, type AgendaAppt, type AgendaBlock } from "@/components/panel/AgendaView";
+import { localDate } from "@/lib/slots";
+import { inZone, localDateKey } from "@/lib/time";
+import { requirePanel } from "@/server/context";
+import { loadAgenda } from "@/server/repo/agenda";
+import { listServices } from "@/server/repo/catalog";
+
+export const metadata = { title: "Agenda" };
+
+type Props = { searchParams: Promise<{ d?: string; v?: string }> };
+const VIEWS = ["dia", "semana", "mes"] as const;
+type View = (typeof VIEWS)[number];
+
+const parseDate = (d: string) => {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(y, m - 1, day);
+};
+
+export default async function AgendaPage({ searchParams }: Props) {
+  const { tenant } = await requirePanel();
+  const sp = await searchParams;
+  const tz = tenant.timezone;
+  const today = localDateKey(new Date(), tz);
+  const date = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
+  const view: View = VIEWS.includes(sp.v as View) ? (sp.v as View) : "dia";
+
+  const base = parseDate(date);
+  const from = view === "dia" ? base : view === "semana" ? startOfWeek(base) : startOfWeek(startOfMonth(base));
+  const to = view === "dia" ? addDays(base, 1) : view === "semana" ? addDays(from, 7) : addDays(from, 42);
+  const [data, services] = await Promise.all([loadAgenda(tenant, localDate(from), localDate(to)), listServices(tenant.id, { onlyActive: true })]);
+
+  const pos = (d: Date) => {
+    const z = inZone(d, tz);
+    return { date: localDateKey(d, tz), minute: z.getHours() * 60 + z.getMinutes() };
+  };
+  const appts: AgendaAppt[] = data.appointments.map((a) => {
+    const s = pos(a.startsAt);
+    const e = pos(a.endsAt);
+    return {
+      id: a.id,
+      date: s.date,
+      startMinute: s.minute,
+      endMinute: e.date === s.date ? e.minute : 1440,
+      status: a.status,
+      origin: a.origin,
+      paymentStatus: a.paymentStatus,
+      totalCents: a.totalCents,
+      notes: a.notes,
+      professionalId: a.professionalId,
+      customerId: a.customerId,
+      customerName: a.customerName,
+      customerPhone: a.customerPhone,
+      services: a.services,
+      serviceIds: a.serviceIds,
+    };
+  });
+  const blocks: AgendaBlock[] = data.blocks.map((b) => {
+    const s = pos(b.startsAt);
+    const e = pos(b.endsAt);
+    return { id: b.id, professionalId: b.professionalId, date: s.date, endDate: e.date, startMinute: s.minute, endMinute: e.minute, reason: b.reason };
+  });
+
+  return (
+    <AgendaView
+      view={view}
+      date={date}
+      today={today}
+      rangeFrom={localDate(from)}
+      days={view === "dia" ? 1 : view === "semana" ? 7 : 42}
+      month={date.slice(0, 7)}
+      prev={localDate(view === "dia" ? addDays(base, -1) : view === "semana" ? addDays(base, -7) : addMonths(base, -1))}
+      next={localDate(view === "dia" ? addDays(base, 1) : view === "semana" ? addDays(base, 7) : addMonths(base, 1))}
+      stepMinutes={tenant.slotStepMinutes}
+      professionals={data.professionals}
+      hours={data.hours}
+      appointments={appts}
+      blocks={blocks}
+      services={services.map((s) => ({ id: s.id, name: s.name, durationMinutes: s.durationMinutes, priceCents: s.priceCents }))}
+    />
+  );
+}

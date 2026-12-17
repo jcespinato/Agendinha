@@ -53,7 +53,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
         {sp.cancelado ? <p role="status" className="rounded-2xl bg-accent-soft px-4 py-3 text-sm">{t("manage.cancelled")}</p> : null}
         <Card className="space-y-2" >
           <div className="flex items-center justify-between gap-2">
-            <p className="font-semibold capitalize" data-testid="manage-when">{formatInZone(a.startsAt, "EEEE, d 'de' MMMM · HH:mm", tz)}</p>
+            <p className="font-semibold first-letter:uppercase" data-testid="manage-when">{formatInZone(a.startsAt, "EEEE, d 'de' MMMM · HH:mm", tz)}</p>
             <Badge tone={a.status === "cancelled" ? "danger" : a.status === "pending" ? "warn" : "ok"}>{t(`status.${a.status}`)}</Badge>
           </div>
           <p className="text-sm text-muted">{a.items.map((i) => i.name).join(" + ")} · {t("booking.with", { nome: a.professionalName })}</p>
