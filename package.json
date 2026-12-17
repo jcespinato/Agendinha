@@ -16,7 +16,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
-    "db:reset": "tsx scripts/reset-db.ts && tsx scripts/migrate.ts && tsx scripts/seed.ts"
+    "db:reset": "tsx scripts/reset-db.ts && tsx scripts/migrate.ts && tsx scripts/seed.ts",
+    "admin:create": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

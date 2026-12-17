@@ -29,8 +29,8 @@ Critério do SDD: *dois tenants de teste sem vazamento de dados*.
 | 0.12 | Fila de jobs (pg-boss) + processo `worker` com job de saúde | §7.5 | ✅ |
 | 0.13 | Seed: Barbearia do João (3 profissionais) e Lúcia Ra Nails (1 profissional), serviços, clientes e agendamentos | prompt | ✅ |
 | 0.14 | Testes: unitários (slug, telefone, datas), integração de RLS (A não lê/altera/insere em B em todas as tabelas), exclusão de horário, isolamento por rota (matriz obrigatória para cada rota da API), E2E mobile de fumaça | RNF-05, §11 | ✅ |
-| 0.15 | Docker: `Dockerfile` + `docker-compose.yml` (postgres, migrate, web, worker); `.env.example` completo | prompt | ✅ |
-| 0.16 | CI (GitHub Actions): lint, typecheck, unit/integração, E2E | §10 | ✅ |
+| 0.15 | Docker: `Dockerfile` + `docker-compose.yml` (postgres, migrate, web, worker); `.env.example` completo. Imagens `web` e `tools` construídas e testadas com migração + seed | prompt | ✅ |
+| 0.16 | CI (GitHub Actions): lint, typecheck, unit/integração, E2E (arquivo pronto; roda quando o repositório estiver no GitHub) | §10 | ✅ |
 | 0.17 | README em português, docs/DECISOES.md | prompt | ✅ |
 
 ## Fase 1 — Núcleo de agendamento
