@@ -19,6 +19,7 @@ import * as dayRoute from "@/app/api/v1/public/[slug]/day/route";
 import * as bookingsRoute from "@/app/api/v1/public/[slug]/bookings/route";
 import * as exportRoute from "@/app/api/v1/customers/export/route";
 import * as waWebhookRoute from "@/app/api/v1/webhooks/whatsapp/[tenantId]/[secret]/route";
+import * as waitlistRoute from "@/app/api/v1/public/[slug]/waitlist/route";
 import * as manageRoute from "@/app/api/v1/public/[slug]/manage/[token]/route";
 import { addService } from "@/server/admin-business";
 import { getCustomer } from "@/server/repo/customers";
@@ -48,6 +49,7 @@ const MATRIX: Record<string, Entry> = {
   "api/v1/public/[slug]/day/route.ts": { kind: "public-tenant", module: dayRoute, methods: ["GET"] },
   "api/v1/public/[slug]/bookings/route.ts": { kind: "public-tenant", module: bookingsRoute, methods: ["POST"] },
   "api/v1/webhooks/whatsapp/[tenantId]/[secret]/route.ts": { kind: "public-tenant", module: waWebhookRoute, methods: ["POST"] },
+  "api/v1/public/[slug]/waitlist/route.ts": { kind: "public-tenant", module: waitlistRoute, methods: ["POST"] },
   "api/v1/customers/export/route.ts": { kind: "tenant", module: exportRoute, methods: ["GET"] },
   "api/v1/public/[slug]/manage/[token]/route.ts": { kind: "public-tenant", module: manageRoute, methods: ["POST"] },
 };
@@ -294,5 +296,17 @@ describe("POST /api/v1/webhooks/whatsapp/{tenantId}/{segredo}", () => {
       const res = await call(waWebhookRoute, "POST", `/api/v1/webhooks/whatsapp/${tenantId}/${secret}`, { params: { tenantId, secret }, body });
       expect(res.status).toBe(404);
     }
+  });
+});
+
+describe("POST /api/v1/public/{slug}/waitlist", () => {
+  it("entra na espera do slug certo; serviço de outro negócio não vale", async () => {
+    const body = { serviceIds: [A.serviceId], date: "2030-01-07", name: "Espera Rota", phone: "(11) 96666-1234", consent: true };
+    const ok = await call(waitlistRoute, "POST", `/api/v1/public/${A.slug}/waitlist`, { params: { slug: A.slug }, body });
+    expect(ok.status).toBe(201);
+    const noConsent = await call(waitlistRoute, "POST", `/api/v1/public/${A.slug}/waitlist`, { params: { slug: A.slug }, body: { ...body, consent: false } });
+    expect(noConsent.status).toBe(400);
+    const cross = await call(waitlistRoute, "POST", `/api/v1/public/${A.slug}/waitlist`, { params: { slug: A.slug }, body: { ...body, serviceIds: [B.serviceId] } });
+    expect(cross.status).toBe(400);
   });
 });

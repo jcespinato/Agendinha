@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { type SQL, and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { platformDb, withTenant } from "@/db/client";
 import { appointments, customers, messages, tenants, whatsappConnections } from "@/db/schema";
@@ -26,7 +26,7 @@ let seq = 0;
 const phone = () => `+5511977${String(100000 + seq++).padStart(6, "0")}`;
 const book = (minute: number, p = phone(), date = "2030-01-07", now = NOW) =>
   createBooking(tenant, { serviceIds: [F.serviceId], date, minute, name: "Ana Cliente", phone: p, consent: true }, now);
-const msgs = (where?: Parameters<typeof and>[0]) => withTenant(F.tenantId, (tx) => tx.select().from(messages).where(where));
+const msgs = (where?: SQL) => withTenant(F.tenantId, (tx) => tx.select().from(messages).where(where));
 
 beforeAll(async () => {
   setWhatsAppProvider(wa);

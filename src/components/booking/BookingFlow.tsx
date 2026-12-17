@@ -158,6 +158,21 @@ export function BookingFlow(props: Props) {
     });
   }
 
+  const [waitDone, setWaitDone] = useState(false);
+  async function joinWait() {
+    if (!date) return;
+    setBusy(true);
+    setError(null);
+    const r = await fetch(`/api/v1/public/${slug}/waitlist`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ serviceIds, professionalId: pro === "any" ? null : pro, date, name, phone, consent: true }),
+    });
+    setBusy(false);
+    if (r.ok) setWaitDone(true);
+    else setError((await r.json()).error?.message ?? t("booking.error"));
+  }
+
   async function submit() {
     if (!date || minute === null) return;
     setBusy(true);
@@ -410,7 +425,21 @@ export function BookingFlow(props: Props) {
           {slots === null ? (
             <p className="text-sm text-muted">{t("booking.loading")}</p>
           ) : slots.length === 0 ? (
-            <Card className="text-sm">{t("booking.noTimes")}</Card>
+            <Card className="space-y-3 text-sm">
+              <p>{t("booking.noTimes")}</p>
+              {!reschedule ? (
+                waitDone ? (
+                  <p className="font-semibold text-ok" data-testid="waitlist-done">{t("booking.waitlistDone")}</p>
+                ) : (
+                  <div className="space-y-2" data-testid="waitlist">
+                    <p className="font-semibold">{t("booking.waitlistTitle")}</p>
+                    <Input aria-label={t("booking.yourName")} placeholder={t("booking.yourName")} value={name} onChange={(e) => setName(e.target.value)} />
+                    <Input aria-label={t("booking.yourWhatsapp")} type="tel" placeholder="(11) 98765-4321" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                    <Button variant="secondary" disabled={busy || !name.trim() || !phone.trim()} onClick={joinWait}>{t("booking.waitlistCta")}</Button>
+                  </div>
+                )
+              ) : null}
+            </Card>
           ) : (
             (["morning", "afternoon", "evening"] as const).map((period) => {
               const list = slots.filter((s) => (period === "morning" ? s.minute < 720 : period === "afternoon" ? s.minute >= 720 && s.minute < 1080 : s.minute >= 1080));

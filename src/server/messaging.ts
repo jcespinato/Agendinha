@@ -8,6 +8,7 @@ import {
   memberships,
   messages,
   professionals,
+  services,
   tenants,
   users,
   waitlist,
@@ -293,6 +294,9 @@ export async function onAppointmentEvent(tenant: Tenant, appointmentId: string, 
 
 export async function joinWaitlist(tenant: Tenant, input: { name: string; phone: string; date: string; serviceIds: string[]; professionalId?: string | null; consent: boolean }) {
   return withTenant(tenant.id, async (tx) => {
+    // Os serviços precisam ser deste negócio (o RLS só mostra os dele).
+    const found = await tx.select({ id: services.id }).from(services).where(and(inArray(services.id, input.serviceIds), isNull(services.deletedAt)));
+    if (found.length !== new Set(input.serviceIds).size) return null;
     let [c] = await tx.select({ id: customers.id }).from(customers).where(and(eq(customers.phone, input.phone), isNull(customers.deletedAt)));
     if (!c) [c] = await tx.insert(customers).values({ tenantId: tenant.id, name: input.name, phone: input.phone, messagesConsent: input.consent }).returning({ id: customers.id });
     const [w] = await tx
