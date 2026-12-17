@@ -11,7 +11,7 @@ export default async function ServicesPage() {
   const biz = await getBusinessForAdmin(tenant.id);
   const list = biz?.services ?? [];
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Card>
         <h1 className="font-display text-2xl font-semibold">{t("panel.nav.services")}</h1>
         <p className="mt-1 text-sm text-muted">{t("panelServices.hint")}</p>

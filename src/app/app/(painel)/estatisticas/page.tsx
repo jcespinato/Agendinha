@@ -71,7 +71,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const cancellers = custs.filter((c) => c.cancels > 0).sort((a, b) => b.cancels - a.cancels).slice(0, 10).map((c) => ({ ...c, n: c.cancels }));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.stats")}</h1>
       <div className="flex flex-wrap items-end gap-2 text-sm">
         {(["7", "30", "90"] as const).map((p) => (

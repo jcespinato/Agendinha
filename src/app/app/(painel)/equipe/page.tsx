@@ -12,7 +12,7 @@ export default async function TeamPage() {
   const [team, services] = await Promise.all([listTeam(tenant.id), listServices(tenant.id)]);
   const svc = services.map((s) => ({ id: s.id, name: s.name }));
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.team")}</h1>
       {team.map((p) => (
         <details key={p.id} className="rounded-3xl border border-line bg-surface" data-testid="team-member">

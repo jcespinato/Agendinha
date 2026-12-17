@@ -26,7 +26,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const to = sp.ate && DATE.test(sp.ate) && sp.ate >= from ? sp.ate : today;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.finance")}</h1>
       <nav className="flex gap-2">
         {TABS.map((x) => (

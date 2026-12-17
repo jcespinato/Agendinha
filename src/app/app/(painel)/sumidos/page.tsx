@@ -19,7 +19,7 @@ export default async function MissingPage({ searchParams }: { searchParams: Prom
   });
   const link = `${env().APP_URL.replace(/\/$/, "")}/${tenant.slug}`;
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.missing")}</h1>
       <Card className="space-y-2 text-sm">
         <p className="text-muted">{t("missing.hint", { dias: days })}</p>

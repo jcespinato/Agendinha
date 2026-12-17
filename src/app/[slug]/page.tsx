@@ -103,7 +103,7 @@ export default async function PublicBusinessPage({ params }: Props) {
   );
 
   const hero = (
-    <section className="mx-auto max-w-xl px-5 pb-8 pt-8 text-center" data-testid="business-hero">
+    <section className="mx-auto max-w-xl px-5 pb-10 pt-10 text-center" data-testid="business-hero">
       <div className="relative mx-auto w-fit">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -175,7 +175,7 @@ export default async function PublicBusinessPage({ params }: Props) {
         {topBar}
         {hero}
         <main className="rounded-t-[2.5rem] border-t border-line bg-surface">
-          <div className="mx-auto max-w-xl space-y-6 px-5 pb-16 pt-8">
+          <div className="mx-auto max-w-xl space-y-10 px-5 pb-16 pt-10">
             <section aria-labelledby="agendar">
               <h2 id="agendar" className="mb-3 font-display text-3xl font-semibold">{t("public.scheduleTitle")}</h2>
               <BookingFlow

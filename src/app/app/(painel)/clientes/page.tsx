@@ -15,7 +15,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const list = await listCustomersWithStats(tenant.id, { q: sp.q, tag: sp.tag, limit: 500 });
   const tags = [...new Set(list.flatMap((c) => c.tags))].sort();
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-2xl font-semibold">{t("panel.nav.customers")} <span className="text-base text-muted">({list.length})</span></h1>
         <a href="/api/v1/customers/export" download className={buttonClass("secondary")}>{t("customers.export")}</a>

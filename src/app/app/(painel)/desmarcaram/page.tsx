@@ -38,7 +38,7 @@ export default async function CancellationsPage() {
   const link = `${env().APP_URL.replace(/\/$/, "")}/${tenant.slug}`;
   const noShows = rows.filter((r) => r.status === "no_show").length;
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.cancellations")}</h1>
       <p className="text-sm text-muted">{t("cancellations.summary", { cancelados: rows.length - noShows, faltas: noShows })}</p>
       <Card className="p-0">

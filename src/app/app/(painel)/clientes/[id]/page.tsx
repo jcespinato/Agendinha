@@ -31,7 +31,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const lgpdError = (await searchParams).lgpd === "confirmar";
   const packages = await listPackages(tenant.id, c.id);
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Link href="/app/clientes" className="text-sm text-accent-ink underline">← {t("panel.nav.customers")}</Link>
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">

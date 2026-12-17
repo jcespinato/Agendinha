@@ -16,7 +16,7 @@ export default async function ComandaPage({ params }: { params: Promise<{ id: st
   if (!c) notFound();
   const tz = tenant.timezone;
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Link href="/app/agenda" className="text-sm text-accent-ink underline">
         ← {t("panel.nav.agenda")}
       </Link>

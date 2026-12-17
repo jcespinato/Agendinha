@@ -46,7 +46,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <PanelNav role={role} />
         </div>
       </header>
-      <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
         {tenant.status === "suspended" ? (
           <Alert>
             {tenant.deletionRequestedAt ? t("billing.deleting") : t("billing.suspended")}{" "}

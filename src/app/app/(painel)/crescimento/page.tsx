@@ -17,7 +17,7 @@ export default async function GrowthPage() {
   const tags = [...new Set(custs.flatMap((c) => c.tags))].sort();
   const ranked = [...custs].sort((a, b) => b.bookings - a.bookings || b.spentCents - a.spentCents);
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.growth")}</h1>
 
       <Card className="space-y-3">

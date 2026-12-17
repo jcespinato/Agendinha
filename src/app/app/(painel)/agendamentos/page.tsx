@@ -36,7 +36,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
   );
   const total = list.filter((a) => a.status !== "cancelled").reduce((s, a) => s + a.totalCents, 0);
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.appointments")}</h1>
       <Card>
         <form className="grid gap-2 sm:grid-cols-6">

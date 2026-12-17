@@ -25,7 +25,7 @@ export default async function AutomationsPage() {
   const tz = tenant.timezone;
   const kinds = Object.keys(AUTOMATIONS) as AutomationKind[];
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.automations")}</h1>
       <Card className="space-y-3">
         <h2 className="font-display text-xl font-semibold">{t("automations.whatsapp")}</h2>
