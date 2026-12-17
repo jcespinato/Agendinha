@@ -9,6 +9,8 @@ import { platformDb } from "@/db/client";
 const ROUTING_TABLES = new Set([
   // Lida antes de saber o negócio (resolve slug antigo → atual); só contém slugs públicos.
   "tenant_slug_history",
+  // Tokens OAuth do conector MCP: lidos pelo hash antes de saber o negócio, como sessions (D-32).
+  "oauth_grants",
 ]);
 
 describe("cobertura de RLS", () => {

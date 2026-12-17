@@ -2,6 +2,8 @@
 
 import { and, asc, eq, ilike, isNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { runAfter } from "../after";
+import { onAppointmentEvent } from "../messaging";
 import { z } from "zod";
 import { withTenant } from "@/db/client";
 import { appointments, customers, timeOff } from "@/db/schema";
@@ -46,6 +48,7 @@ export async function setAppointmentStatusAction(id: string, status: (typeof STA
         .where(eq(appointments.id, id));
       await audit(tx, { tenantId: tenant.id, userId: session.user.id, action: "appointment.status", entity: "appointment", entityId: id, before, after: { status } });
     });
+    if (status === "cancelled" || status === "no_show") runAfter(() => onAppointmentEvent(tenant, id, status === "cancelled" ? "cancelled" : "no_show", { byOwner: true }));
     revalidatePath("/app", "layout");
     return { ok: true };
   } catch (err) {
@@ -62,6 +65,7 @@ export async function rescheduleAppointmentAction(id: string, date: string, minu
     uuid.parse(id);
     DATE.parse(date);
     await rescheduleAppointment(tenant, id, { date, minute, professionalId }, { origin: "panel", userId: session.user.id });
+    runAfter(() => onAppointmentEvent(tenant, id, "rescheduled", { byOwner: true }));
     revalidatePath("/app", "layout");
     return { ok: true };
   } catch (err) {
@@ -110,7 +114,7 @@ export async function createManualAppointmentAction(input: z.input<typeof manual
       phone = normalizePhone(d.phone);
       if (!phone) return { ok: false, error: "WhatsApp do cliente inválido." };
     }
-    await createBooking(tenant, {
+    const created = await createBooking(tenant, {
       serviceIds: d.serviceIds,
       professionalId: d.professionalId,
       date: d.date,
@@ -122,6 +126,7 @@ export async function createManualAppointmentAction(input: z.input<typeof manual
       origin: "manual",
       userId: session.user.id,
     });
+    runAfter(() => onAppointmentEvent(tenant, created.appointmentId, "created", { byOwner: true }));
     revalidatePath("/app", "layout");
     return { ok: true };
   } catch (err) {

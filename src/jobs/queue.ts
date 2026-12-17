@@ -7,6 +7,7 @@ import { PgBoss } from "pg-boss";
  */
 export const QUEUES = {
   maintenance: "system.maintenance",
+  messaging: "messaging.tick",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -24,7 +25,8 @@ export function getBoss(): Promise<PgBoss> {
       });
       boss.on("error", (err) => console.error(JSON.stringify({ level: "error", msg: "pg-boss", err: String(err) })));
       await boss.start();
-      for (const name of Object.values(QUEUES)) await boss.createQueue(name);
+      // "singleton": só um tick de mensagens roda por vez (evita envio duplicado se um demorar).
+      for (const name of Object.values(QUEUES)) await boss.createQueue(name, { policy: name === QUEUES.messaging ? "singleton" : "standard" });
       return boss;
     })();
   }

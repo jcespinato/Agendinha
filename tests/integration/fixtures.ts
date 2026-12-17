@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { platformDb, withTenant } from "@/db/client";
-import { appointmentItems, appointments, customers, media, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
+import { aiCommands, appointmentItems, appointments, automations, customers, media, messages, waitlist, whatsappConnections, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
 import { hashPassword } from "@/server/auth/password";
 import { SESSION_COOKIE, createSession } from "@/server/auth/session";
 import { createTenant } from "@/server/tenants";
@@ -73,6 +73,11 @@ export async function createTenantFixture(label: string): Promise<TenantFixture>
       durationMinutes: 30,
     });
     await tx.insert(media).values({ tenantId: tenant.id, contentType: "image/webp", width: 1, height: 1, sizeBytes: 1, data: Buffer.from([0]) });
+    await tx.insert(whatsappConnections).values({ tenantId: tenant.id, instanceName: `t-${id}`, webhookSecretHash: `h-${id}` });
+    await tx.insert(messages).values({ tenantId: tenant.id, toPhone: cust.phone, kind: "test", body: "oi", status: "sent", customerId: cust.id });
+    await tx.insert(automations).values({ tenantId: tenant.id, kind: "test", template: "oi" });
+    await tx.insert(waitlist).values({ tenantId: tenant.id, customerId: cust.id, date: "2030-01-07", serviceIds: [svc.id] });
+    await tx.insert(aiCommands).values({ tenantId: tenant.id, tool: "test", args: {} });
     return { professionalId: pro.id, serviceId: svc.id, customerId: cust.id, appointmentId: appt.id };
   });
 

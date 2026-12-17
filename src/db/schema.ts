@@ -454,3 +454,152 @@ export const media = pgTable(
   },
   (t) => [index("media_tenant_idx").on(t.tenantId)],
 );
+
+// ---------------------------------------------------------------------------
+// Fase 2: WhatsApp, automações, lista de espera, MCP/OAuth
+// ---------------------------------------------------------------------------
+
+export const whatsappStatus = pgEnum("whatsapp_status", ["disconnected", "connecting", "connected", "expired"]);
+export const messageStatus = pgEnum("message_status", ["queued", "sent", "failed", "skipped"]);
+export const messageDirection = pgEnum("message_direction", ["out", "in"]);
+
+/** Conexão do WhatsApp do negócio no gateway (uma instância por negócio). */
+export const whatsappConnections = pgTable(
+  "whatsapp_connections",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    provider: text("provider").notNull().default("evolution"),
+    instanceName: text("instance_name").notNull(),
+    /** Segredo do webhook de entrada (sha256 guardado; o valor vai na URL do webhook). */
+    webhookSecretHash: text("webhook_secret_hash").notNull(),
+    status: whatsappStatus("status").notNull().default("disconnected"),
+    phone: text("phone"),
+    lastStatusAt: ts("last_status_at"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("whatsapp_connections_tenant_key").on(t.tenantId)],
+);
+
+/**
+ * Caixa de saída e histórico de mensagens. `dedupe_key` único por negócio impede mandar o
+ * mesmo lembrete duas vezes, mesmo com o worker rodando em paralelo.
+ */
+export const messages = pgTable(
+  "messages",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    direction: messageDirection("direction").notNull().default("out"),
+    customerId: uuid("customer_id"),
+    appointmentId: uuid("appointment_id"),
+    toPhone: text("to_phone").notNull(),
+    kind: text("kind").notNull(),
+    body: text("body").notNull(),
+    status: messageStatus("status").notNull().default("queued"),
+    scheduledFor: ts("scheduled_for").notNull().defaultNow(),
+    sentAt: ts("sent_at"),
+    attempts: integer("attempts").notNull().default(0),
+    error: text("error"),
+    providerMessageId: text("provider_message_id"),
+    dedupeKey: text("dedupe_key"),
+    /** Mensagem para o dono (não respeita silêncio noturno, se configurado). */
+    toOwner: boolean("to_owner").notNull().default(false),
+    costCents: integer("cost_cents").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("messages_dedupe_key").on(t.tenantId, t.dedupeKey),
+    index("messages_due_idx").on(t.status, t.scheduledFor),
+    index("messages_tenant_idx").on(t.tenantId, t.createdAt),
+  ],
+);
+
+/** Configuração de cada automação (RF-46): ligada, texto com variáveis e ajustes. */
+export const automations = pgTable(
+  "automations",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    kind: text("kind").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    template: text("template").notNull(),
+    /** Ajustes da automação (ex.: horas antes, dias sem vir, horário de envio). */
+    config: jsonb("config").notNull().default(sql`'{}'::jsonb`),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("automations_tenant_kind_key").on(t.tenantId, t.kind)],
+);
+
+/** Lista de espera: avisa quando um horário do dia escolhido é liberado (RF-10). */
+export const waitlist = pgTable(
+  "waitlist",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    customerId: uuid("customer_id").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    serviceIds: uuid("service_ids").array().notNull(),
+    professionalId: uuid("professional_id"),
+    notifiedAt: ts("notified_at"),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({ columns: [t.tenantId, t.customerId], foreignColumns: [customers.tenantId, customers.id], name: "waitlist_customer_fk" }).onDelete("cascade"),
+    index("waitlist_date_idx").on(t.tenantId, t.date),
+  ],
+);
+
+/** Clientes OAuth (registro dinâmico, RFC 7591). Da plataforma, sem tenant. */
+export const oauthClients = pgTable("oauth_clients", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  redirectUris: text("redirect_uris").array().notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Códigos e tokens OAuth do conector MCP. Lidos antes de saber o negócio (como sessões), por isso
+ * sem RLS; todo acesso a dados depois disso passa por withTenant com o tenant preso ao token.
+ */
+export const oauthGrants = pgTable(
+  "oauth_grants",
+  {
+    id: id(),
+    kind: text("kind").notNull(), // code | access | refresh
+    tokenHash: text("token_hash").notNull(),
+    clientId: text("client_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    scope: text("scope").notNull().default("agenda"),
+    codeChallenge: text("code_challenge"),
+    redirectUri: text("redirect_uri"),
+    expiresAt: ts("expires_at").notNull(),
+    revokedAt: ts("revoked_at"),
+    usedAt: ts("used_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("oauth_grants_token_key").on(t.tokenHash), index("oauth_grants_tenant_idx").on(t.tenantId)],
+);
+
+/** Histórico de comandos do assistente (origem "Muse"), com prévia e confirmação. */
+export const aiCommands = pgTable(
+  "ai_commands",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    userId: uuid("user_id"),
+    clientId: text("client_id"),
+    tool: text("tool").notNull(),
+    args: jsonb("args").notNull(),
+    confirmed: boolean("confirmed").notNull().default(false),
+    ok: boolean("ok").notNull().default(true),
+    result: jsonb("result"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("ai_commands_tenant_idx").on(t.tenantId, t.createdAt)],
+);

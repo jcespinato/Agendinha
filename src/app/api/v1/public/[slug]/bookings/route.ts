@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { runAfter } from "@/server/after";
+import { onAppointmentEvent } from "@/server/messaging";
 import { ApiError, handler } from "@/server/api";
 import { hitRateLimit } from "@/server/auth/rate-limit";
 import { createBooking } from "@/server/booking";
@@ -14,6 +16,8 @@ export const POST = handler(async (req: Request, ctx: { params: Promise<{ slug: 
     throw new ApiError(429, "rate_limited", "Muitas tentativas. Tente de novo mais tarde.");
   }
   const r = await createBooking(tenant, { ...body, origin: "online", ip }).catch(bookingApiError);
+  const manageUrl = r.manageToken ? `/${tenant.slug}/meu-horario/${r.manageToken}` : null;
+  if (r.manageToken) runAfter(() => onAppointmentEvent(tenant, r.appointmentId, "created", { manageUrl }));
   return NextResponse.json(
     {
       appointmentId: r.appointmentId,
@@ -23,7 +27,7 @@ export const POST = handler(async (req: Request, ctx: { params: Promise<{ slug: 
       professionalName: r.professionalName,
       services: r.services,
       totalCents: r.totalCents,
-      manageUrl: r.manageToken ? `/${tenant.slug}/meu-horario/${r.manageToken}` : null,
+      manageUrl,
     },
     { status: 201 },
   );

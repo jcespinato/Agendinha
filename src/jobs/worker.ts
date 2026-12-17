@@ -7,6 +7,7 @@ import { lt } from "drizzle-orm";
 import { closeDb, platformDb } from "../db/client";
 import { sessions } from "../db/schema";
 import { pruneRateLimits } from "../server/auth/rate-limit";
+import { activeTenants, runScheduledAutomations, sendDueMessages } from "../server/messaging";
 import { QUEUES, getBoss } from "./queue";
 
 const log = (msg: string, extra: object = {}) => console.log(JSON.stringify({ level: "info", msg, ...extra, at: new Date().toISOString() }));
@@ -17,12 +18,36 @@ export async function runMaintenance(): Promise<{ sessionsRemoved: number }> {
   return { sessionsRemoved: removed.length };
 }
 
+/** Um passo do relógio de mensagens para todos os negócios ativos. Uma falha num negócio não para os outros. */
+export async function runMessagingTick(now = new Date()) {
+  let created = 0;
+  let sent = 0;
+  let failed = 0;
+  for (const tenant of await activeTenants()) {
+    try {
+      created += await runScheduledAutomations(tenant, now);
+      const r = await sendDueMessages(tenant, now);
+      sent += r.sent;
+      failed += r.failed;
+    } catch (err) {
+      console.error(JSON.stringify({ level: "error", msg: "tick de mensagens", tenant: tenant.id, err: String(err) }));
+    }
+  }
+  return { created, sent, failed };
+}
+
 async function main() {
   const boss = await getBoss();
   await boss.schedule(QUEUES.maintenance, "*/15 * * * *", {}, { tz: "America/Sao_Paulo" });
   await boss.work(QUEUES.maintenance, async () => {
     const result = await runMaintenance();
     log("manutenção concluída", result);
+  });
+  // A cada minuto: gera lembretes/automações vencidos e envia a caixa de saída de cada negócio.
+  await boss.schedule(QUEUES.messaging, "* * * * *", {}, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUES.messaging, async () => {
+    const result = await runMessagingTick();
+    if (result.created || result.sent || result.failed) log("mensagens", result);
   });
   log("worker iniciado", { queues: Object.values(QUEUES) });
 
