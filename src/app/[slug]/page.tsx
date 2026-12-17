@@ -9,6 +9,7 @@ import { accentStyle } from "@/lib/color";
 import { waLink } from "@/lib/phone";
 import { formatDuration, formatMoney } from "@/lib/time";
 import { loadPublicPage } from "@/server/public-page";
+import { listProducts } from "@/server/finance";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { InstallApp } from "@/components/booking/InstallApp";
 
@@ -51,6 +52,7 @@ export default async function PublicBusinessPage({ params }: Props) {
     );
   }
   const { tenant, services, professionals, hours } = data;
+  const hasShop = (await listProducts(tenant.id, { shopOnly: true })).length > 0;
 
   // Agrupa por categoria
   const groups = new Map<string, typeof services>();
@@ -102,6 +104,11 @@ export default async function PublicBusinessPage({ params }: Props) {
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
+          {hasShop ? (
+            <Link href={`/${tenant.slug}/loja`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-line bg-surface px-4 text-sm font-medium">
+              {t("shop.title")}
+            </Link>
+          ) : null}
           <Link href={`/${tenant.slug}/meus-horarios`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-line bg-surface px-4 text-sm font-medium" data-testid="my-bookings">
             {t("public.myBookings")}
           </Link>

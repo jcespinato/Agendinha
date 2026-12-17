@@ -8,6 +8,8 @@ import { BookingError, cancelAppointment, createBooking, dayBounds, getAvailabil
 import { missingCustomers, onAppointmentEvent } from "../messaging";
 import { bookingMessage } from "../public-api";
 import type { Tenant } from "../tenants";
+import { cashReport, PAYMENT_METHODS, receivables, registerPayment, loadComanda, type PaymentMethod } from "../finance";
+import { parseBRL } from "@/lib/money";
 
 /**
  * Ferramentas do assistente (SDD §5.4). Toda escrita tem dois passos: sem `confirmar=true`
@@ -265,6 +267,55 @@ const TOOLS: Tool[] = [
       const days = typeof args.dias === "number" && args.dias > 0 ? Math.min(365, Math.floor(args.dias)) : 45;
       const rows = await withTenant(tenant.id, (tx) => missingCustomers(tx, days, now));
       return { total: rows.length, clientes: rows.slice(0, 20).map((r) => ({ nome: r.name, telefone: formatPhone(r.phone), ultima_visita: localDateKey(r.lastVisit, tenant.timezone) })) };
+    },
+  },
+  {
+    name: "a_receber",
+    description: "Quem está devendo: atendimentos concluídos com saldo em aberto, agrupados por vencimento.",
+    write: false,
+    inputSchema: { type: "object", properties: {} },
+    async run(_args, { tenant, now }) {
+      const list = await receivables(tenant, now);
+      return {
+        total: brl(list.reduce((s, r) => s + r.balanceCents, 0)),
+        itens: list.slice(0, 30).map((r) => ({ agendamento_id: r.appointmentId, cliente: r.customerName, valor: brl(r.balanceCents), atendido_em: r.serviceDate, vence: r.dueDate, situacao: r.group })),
+      };
+    },
+  },
+  {
+    name: "registrar_pagamento",
+    description: "Registra um pagamento recebido (Pix, dinheiro, cartão) num agendamento. Sem confirmar=true devolve só a prévia.",
+    write: true,
+    inputSchema: {
+      type: "object",
+      properties: { agendamento_id: { type: "string" }, valor: { type: "string", description: "Ex.: 45,00. Vazio = tudo o que falta." }, forma: { type: "string", enum: PAYMENT_METHODS }, ...confirmProp },
+      required: ["agendamento_id", "forma"],
+    },
+    async run(args, { tenant, userId }) {
+      const id = str(args.agendamento_id);
+      const method = str(args.forma) as PaymentMethod;
+      if (!PAYMENT_METHODS.includes(method)) throw new ToolError("Forma inválida.", PAYMENT_METHODS);
+      const c = /^[0-9a-f-]{36}$/i.test(id) ? await loadComanda(tenant, id) : null;
+      if (!c) throw new ToolError("Agendamento não encontrado.");
+      const cents = str(args.valor) ? parseBRL(str(args.valor)) : c.balance;
+      if (!cents || cents <= 0) throw new ToolError("Valor inválido ou nada a receber.");
+      const preview = { cliente: c.customerName, valor: brl(cents), forma: method, falta_antes: brl(c.balance) };
+      if (args.confirmar !== true) return { previa: true, mensagem: "Confira com o dono e chame de novo com confirmar=true.", ...preview };
+      const r = await registerPayment(tenant, id, { amountCents: cents, method }, { userId, origin: "muse" });
+      return { feito: true, ...preview, situacao: r.status };
+    },
+  },
+  {
+    name: "resumo_financeiro",
+    description: "Recebido, despesas e lucro de um período (padrão: mês atual), por forma de pagamento.",
+    write: false,
+    inputSchema: { type: "object", properties: { de: { type: "string" }, ate: { type: "string" } } },
+    async run(args, { tenant, now }) {
+      const today = localDateKey(now ?? new Date(), tenant.timezone);
+      const from = args.de ? parseDate(args.de, tenant.timezone, now) : `${today.slice(0, 8)}01`;
+      const to = args.ate ? parseDate(args.ate, tenant.timezone, now) : today;
+      const r = await cashReport(tenant, from, to);
+      return { de: from, ate: to, recebido: brl(r.received), despesas: brl(r.spent), lucro: brl(r.profit), por_forma: Object.fromEntries(Object.entries(r.byMethod).map(([k, v]) => [k, brl(v)])) };
     },
   },
 ];

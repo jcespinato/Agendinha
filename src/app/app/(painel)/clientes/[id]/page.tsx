@@ -8,6 +8,8 @@ import { formatPhone, waLink } from "@/lib/phone";
 import { formatInZone, formatMoney } from "@/lib/time";
 import { toggleBlockedAction } from "@/server/actions/customers";
 import { requireManagerPanel } from "@/server/context";
+import { ChargeButton, ChargesOffToggle } from "@/components/panel/Finance";
+import { customerBalance } from "@/server/finance";
 import { NO_SHOW_ATTENTION, customerHistory, getCustomer } from "@/server/repo/customers";
 
 export const metadata = { title: "Cliente" };
@@ -23,6 +25,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const cancels = history.filter((h) => h.status === "cancelled").length;
   const spent = done.reduce((s, h) => s + h.totalCents, 0);
   const tz = tenant.timezone;
+  const balance = await customerBalance(tenant, c.id);
   return (
     <div className="space-y-4">
       <Link href="/app/clientes" className="text-sm text-accent-ink underline">← {t("panel.nav.customers")}</Link>
@@ -37,6 +40,13 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <a className={buttonClass("secondary")} href={waLink(c.phone)} target="_blank" rel="noopener">WhatsApp {formatPhone(c.phone)}</a>
           <Link className={buttonClass("primary")} href="/app/agenda">{t("agenda.new")}</Link>
         </p>
+        {balance > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-danger/30 p-3" data-testid="customer-balance">
+            <strong className="text-danger">{t("finance.openBalance", { valor: formatMoney(balance) })}</strong>
+            <ChargeButton customerId={c.id} />
+          </div>
+        ) : null}
+        <ChargesOffToggle customerId={c.id} off={c.chargesOff} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             [t("customers.statVisits"), String(done.length)],

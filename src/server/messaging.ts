@@ -18,6 +18,7 @@ import { formatPhone, waLink } from "@/lib/phone";
 import { formatInZone, localDateKey, zonedDateTimeToUtc } from "@/lib/time";
 import { audit } from "./audit";
 import { canChange } from "./booking";
+import { receivables } from "./finance";
 import type { Tenant } from "./tenants";
 import { whatsapp } from "./whatsapp";
 
@@ -92,10 +93,36 @@ export const AUTOMATIONS = {
     template: "Bom dia! Hoje na {negocio}: {quantidade} atendimentos, previsão de {valor}. Primeiro horário: {primeiro}.",
     config: { hour: 7 },
   },
+  // Cobranças (Fase 3, §5.6). No máximo uma por cliente por dia, somando tudo o que está em aberto.
+  charge_before: {
+    template: "Oi, {cliente}! Passando para lembrar que amanhã ({vencimento}) vence o valor de {valor} na {negocio}. Pix: {pix}",
+    config: { hour: 10 },
+  },
+  charge_due: {
+    template: "Oi, {cliente}! Hoje vence o valor de {valor} na {negocio}. Se já pagou, desconsidere. Pix: {pix}",
+    config: { hour: 10 },
+  },
+  charge_overdue: {
+    template: "Oi, {cliente}, tudo bem? Ficou em aberto {valor} na {negocio} (venceu em {vencimento}). Consegue acertar? Pix: {pix}",
+    config: { hour: 10, everyDays: 3, maxTimes: 3 },
+  },
+  charge_nodate: {
+    template: "Oi, {cliente}! Ficou em aberto {valor} do seu atendimento na {negocio}. Quando puder, o Pix é: {pix}",
+    config: { hour: 10, afterDays: 2 },
+  },
+  charge_now: {
+    template: "Oi, {cliente}! Ficou em aberto {valor} na {negocio}. Pix: {pix}. Obrigado!",
+    config: {},
+  },
+  owner_weekly_charges: {
+    template: "📊 A receber na {negocio}: {valor} ({quantidade} clientes), sendo {atrasado} atrasado.",
+    config: { hour: 8 },
+  },
 } as const;
 
 export type AutomationKind = keyof typeof AUTOMATIONS;
-export const OWNER_KINDS = new Set<AutomationKind>(["owner_new", "owner_cancel", "owner_reschedule", "owner_confirmed", "daily_summary"]);
+export const OWNER_KINDS = new Set<AutomationKind>(["owner_new", "owner_cancel", "owner_reschedule", "owner_confirmed", "daily_summary", "owner_weekly_charges"]);
+export const CHARGE_KINDS = new Set<AutomationKind>(["charge_before", "charge_due", "charge_overdue", "charge_nodate", "charge_now"]);
 /** Mensagens de relacionamento: só para quem aceitou receber mensagens. */
 const MARKETING = new Set<AutomationKind>(["post_service", "missing", "birthday", "no_show"]);
 
@@ -453,6 +480,9 @@ export async function runScheduledAutomations(tenant: Tenant, now = new Date()) 
         });
       }
     }
+
+    // Cobranças (§5.6): agrupa por cliente e manda no máximo uma por dia.
+    created += await scheduleCharges(tx, tenant, auto, now, localHour, owners);
   });
   return created;
 }
@@ -628,4 +658,84 @@ export async function activeTenants(): Promise<Tenant[]> {
     .select()
     .from(tenants)
     .where(and(isNull(tenants.deletedAt), notInArray(tenants.status, ["suspended"])));
+}
+
+// ---------------------------------------------------------------------------
+// Cobranças (Fase 3)
+// ---------------------------------------------------------------------------
+
+const brl = (c: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(c / 100);
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
+const brDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+export function pixText(tenant: Tenant) {
+  return tenant.pixKey ? `${tenant.pixKey}${tenant.pixHolder ? ` (${tenant.pixHolder})` : ""}` : "fale com a gente";
+}
+
+/** Qual cobrança (se alguma) uma dívida pede hoje. Puro, para testar as regras. */
+export function chargeKindFor(
+  r: { dueDate: string | null; serviceDate: string },
+  today: string,
+  cfg: { everyDays: number; maxTimes: number; afterDays: number },
+): "charge_before" | "charge_due" | "charge_overdue" | "charge_nodate" | null {
+  if (!r.dueDate) return daysBetween(r.serviceDate, today) === cfg.afterDays ? "charge_nodate" : null;
+  const late = daysBetween(r.dueDate, today);
+  if (late === -1) return "charge_before";
+  if (late === 0) return "charge_due";
+  if (late > 0 && late % cfg.everyDays === 0 && late / cfg.everyDays <= cfg.maxTimes) return "charge_overdue";
+  return null;
+}
+
+const PRIORITY = ["charge_overdue", "charge_due", "charge_before", "charge_nodate"] as const;
+
+async function scheduleCharges(tx: Tx, tenant: Tenant, auto: Map<AutomationKind, AutoRow>, now: Date, localHour: number, owners: string[]) {
+  const tz = tenant.timezone;
+  const today = localDateKey(now, tz);
+  let created = 0;
+  const list = await receivables(tenant, now, tx);
+  const cfgOver = auto.get("charge_overdue")!.config;
+  const cfg = { everyDays: Math.max(1, cfgOver.everyDays ?? 3), maxTimes: cfgOver.maxTimes ?? 3, afterDays: auto.get("charge_nodate")!.config.afterDays ?? 2 };
+  const byCustomer = new Map<string, typeof list>();
+  for (const r of list) byCustomer.set(r.customerId, [...(byCustomer.get(r.customerId) ?? []), r]);
+  for (const [customerId, debts] of byCustomer) {
+    const first = debts[0];
+    if (first.chargesOff) continue;
+    const kinds = debts.map((d) => ({ d, k: chargeKindFor(d, today, cfg) })).filter((x) => x.k && auto.get(x.k)!.enabled && localHour >= (auto.get(x.k)!.config.hour ?? 10));
+    if (!kinds.length) continue;
+    const pick = PRIORITY.map((p) => kinds.find((x) => x.k === p)).find(Boolean)!;
+    const [c] = await tx.select({ optedOutAt: customers.optedOutAt }).from(customers).where(eq(customers.id, customerId));
+    if (c?.optedOutAt) continue;
+    const total = debts.reduce((s, d) => s + d.balanceCents, 0);
+    const body = render(auto.get(pick.k!)!.template, { cliente: first.customerName.split(" ")[0], negocio: tenant.name, valor: brl(total), pix: pixText(tenant), vencimento: pick.d.dueDate ? brDate(pick.d.dueDate) : "" });
+    const id = await enqueueMessage(tx, { tenant, kind: pick.k!, toPhone: first.customerPhone, customerId, appointmentId: pick.d.appointmentId, body, dedupeKey: `charge:${customerId}:${today}` });
+    if (id) created++;
+  }
+  // Resumo semanal para o dono (segunda-feira).
+  const weekly = auto.get("owner_weekly_charges")!;
+  if (weekly.enabled && list.length && owners.length && formatInZone(now, "i", tz) === "1" && localHour === (weekly.config.hour ?? 8)) {
+    const total = list.reduce((s, d) => s + d.balanceCents, 0);
+    const late = list.filter((d) => d.group === "overdue").reduce((s, d) => s + d.balanceCents, 0);
+    for (const phone of owners) {
+      const id = await enqueueMessage(tx, { tenant, kind: "owner_weekly_charges", toPhone: phone, toOwner: true, body: render(weekly.template, { negocio: tenant.name, valor: brl(total), quantidade: new Set(list.map((d) => d.customerId)).size, atrasado: brl(late) }), dedupeKey: `owner_weekly_charges:${today}:${phone}` });
+      if (id) created++;
+    }
+  }
+  return created;
+}
+
+/** "Cobrar agora": entra na fila se o WhatsApp estiver ligado; devolve o texto para o wa.me. */
+export async function chargeNow(tenant: Tenant, customerId: string, now = new Date()) {
+  const list = (await receivables(tenant, now)).filter((r) => r.customerId === customerId);
+  if (!list.length) return null;
+  const total = list.reduce((s, d) => s + d.balanceCents, 0);
+  return withTenant(tenant.id, async (tx) => {
+    const auto = await loadAutomations(tx);
+    const body = render(auto.get("charge_now")!.template, { cliente: list[0].customerName.split(" ")[0], negocio: tenant.name, valor: brl(total), pix: pixText(tenant), vencimento: "" });
+    const [conn] = await tx.select({ status: whatsappConnections.status }).from(whatsappConnections).limit(1);
+    let queued = false;
+    if (conn?.status === "connected") {
+      queued = !!(await enqueueMessage(tx, { tenant, kind: "charge_now", toPhone: list[0].customerPhone, customerId, body, dedupeKey: `charge_now:${customerId}:${localDateKey(now, tenant.timezone)}` }));
+    }
+    return { queued, body, phone: list[0].customerPhone, link: waLink(list[0].customerPhone, body) };
+  });
 }

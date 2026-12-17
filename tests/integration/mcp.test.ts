@@ -86,7 +86,7 @@ describe("OAuth + /mcp", () => {
     expect(notif.status).toBe(202);
     const list = await rpc(t.access_token, "tools/list");
     const names = list.body.result.tools.map((x: { name: string }) => x.name);
-    expect(names).toEqual(expect.arrayContaining(["ver_agenda", "horarios_livres", "criar_agendamento", "cancelar_agendamento", "remarcar_agendamento", "bloquear_horario", "clientes_sumidos", "buscar_cliente", "listar_servicos"]));
+    expect(names).toEqual(expect.arrayContaining(["ver_agenda", "horarios_livres", "criar_agendamento", "cancelar_agendamento", "remarcar_agendamento", "bloquear_horario", "clientes_sumidos", "buscar_cliente", "listar_servicos", "a_receber", "registrar_pagamento", "resumo_financeiro"]));
 
     const servicos = await tool(t.access_token, "listar_servicos", {});
     expect(JSON.stringify(servicos.data)).toContain("Corte ma");
@@ -123,6 +123,12 @@ describe("OAuth + /mcp", () => {
     const canc = await tool(t.access_token, "cancelar_agendamento", { agendamento_id: id });
     expect(canc.data.previa).toBe(true);
     expect((await tool(t.access_token, "cancelar_agendamento", { agendamento_id: id, confirmar: true })).isError).toBe(false);
+
+    const pagar = await tool(t.access_token, "registrar_pagamento", { agendamento_id: A.appointmentId, forma: "pix", valor: "10,00" });
+    expect(pagar.data.previa).toBe(true);
+    expect((await tool(t.access_token, "registrar_pagamento", { agendamento_id: A.appointmentId, forma: "pix", valor: "10,00", confirmar: true })).isError).toBe(false);
+    expect((await tool(t.access_token, "resumo_financeiro", {})).isError).toBe(false);
+    expect((await tool(t.access_token, "a_receber", {})).isError).toBe(false);
 
     const logs = await withTenant(A.tenantId, (tx) => tx.select().from(aiCommands).where(and(eq(aiCommands.tool, "criar_agendamento"))));
     expect(logs.length).toBeGreaterThanOrEqual(3);

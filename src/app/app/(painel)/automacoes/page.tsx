@@ -50,7 +50,7 @@ export default async function AutomationsPage() {
                 </span>
               </summary>
               <div className="border-t border-line p-4">
-                <AutomationForm kind={k} enabled={a.enabled} template={a.template} config={a.config} vars={VARS} />
+                <AutomationForm kind={k} enabled={a.enabled} template={a.template} config={a.config} vars={k.startsWith("charge") || k === "owner_weekly_charges" ? "{cliente} {negocio} {valor} {pix} {vencimento}" : VARS} />
               </div>
             </details>
           );

@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import { ProfileEditor } from "@/components/admin/BusinessEditor";
 import { CopyLink } from "@/components/admin/CopyLink";
 import { RulesForm } from "@/components/panel/RulesForm";
+import { PixForm } from "@/components/panel/Finance";
 import { Card } from "@/components/ui";
 import { t } from "@/i18n";
 import { env } from "@/lib/env";
@@ -41,6 +42,10 @@ export default async function SettingsPage() {
       <Card className="space-y-3">
         <h2 className="font-display text-xl font-semibold">{t("settings.rules")}</h2>
         <RulesForm rules={tenant} />
+      </Card>
+      <Card className="space-y-3">
+        <h2 className="font-display text-xl font-semibold">{t("finance.pixTitle")}</h2>
+        <PixForm pixKey={tenant.pixKey ?? ""} pixHolder={tenant.pixHolder ?? ""} />
       </Card>
       <Card className="space-y-3">
         <h2 className="font-display text-xl font-semibold">{t("settings.appearance")}</h2>

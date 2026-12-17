@@ -3,6 +3,7 @@ import { Badge, Card } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatInZone, formatMoney } from "@/lib/time";
 import { requirePanel } from "@/server/context";
+import { lowStock, receivables } from "@/server/finance";
 import { loadDashboard } from "@/server/repo/dashboard";
 
 export const metadata = { title: "Início" };
@@ -12,6 +13,10 @@ export default async function PanelHome() {
   const tz = tenant.timezone;
   const { now, today: active, upcomingCount, services, professionals, customerCount, onboarding } = await loadDashboard(tenant);
   const pendingSteps = onboarding.filter((o) => !o.done);
+  const { role } = await requirePanel();
+  const manager = role !== "professional";
+  const open = manager ? (await receivables(tenant)).reduce((s, r) => s + r.balanceCents, 0) : 0;
+  const low = manager ? await lowStock(tenant.id) : [];
 
   return (
     <>
@@ -27,6 +32,20 @@ export default async function PanelHome() {
             ))}
           </ol>
         </Card>
+      ) : null}
+      {open > 0 || low.length ? (
+        <div className="flex flex-wrap gap-2 text-sm" data-testid="finance-alerts">
+          {open > 0 ? (
+            <Link href="/app/financeiro" className="rounded-full border border-line bg-surface px-4 py-2 font-medium">
+              💰 {t("finance.openReceivables", { valor: formatMoney(open) })}
+            </Link>
+          ) : null}
+          {low.length ? (
+            <Link href="/app/produtos" className="rounded-full border border-warn/40 bg-surface px-4 py-2 font-medium">
+              📦 {t("finance.lowStock", { lista: low.map((p) => `${p.name} (${p.stock})`).join(", ") })}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[

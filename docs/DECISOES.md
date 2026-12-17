@@ -63,6 +63,18 @@ O `/mcp` responde JSON simples (o transporte "streamable HTTP" permite) e implem
 
 Sem `confirmar=true` as ferramentas que mudam a agenda só devolvem a prévia. O assistente recebe a instrução de mostrar a prévia ao dono e só confirmar depois do "sim". Tudo fica em `ai_commands` e no histórico com origem "muse".
 
+## D-35 Regras do fechamento de comissão
+
+A comissão é calculada item a item sobre o valor do item com o desconto rateado proporcionalmente (a última linha fica com a sobra do arredondamento). Serviço usa a comissão do serviço, senão a do profissional; produto usa a comissão congelada no momento em que entrou na comanda. A gorjeta vai inteira para o profissional. Só contam atendimentos concluídos, pela data do atendimento. O teste `finance.test.ts` traz a planilha de referência.
+
+## D-36 Cobranças agrupadas por cliente, uma por dia
+
+Se o cliente tem várias dívidas, sai uma única mensagem com o total, escolhendo o tipo mais urgente (atrasado > vence hoje > vence amanhã > sem data). Cobrança não depende do aceite de mensagens de relacionamento (é sobre um serviço prestado), mas respeita SAIR e a opção "não mandar cobranças" na ficha do cliente. Sem WhatsApp conectado, "Cobrar agora" abre o WhatsApp do dono com o texto pronto.
+
+## D-37 Loja com reserva pelo WhatsApp
+
+Nenhum dinheiro passa pelo sistema, então a Loja é uma vitrine: o botão "Quero este" abre o WhatsApp do negócio com o produto e o preço. A venda entra na comanda quando o cliente retira, e o estoque baixa nessa hora.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

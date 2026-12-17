@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { platformDb, withTenant } from "@/db/client";
-import { aiCommands, appointmentItems, appointments, automations, customers, media, messages, waitlist, whatsappConnections, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
+import { aiCommands, appointmentItems, appointmentProducts, expenses, payments, products, appointments, automations, customers, media, messages, waitlist, whatsappConnections, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
 import { hashPassword } from "@/server/auth/password";
 import { SESSION_COOKIE, createSession } from "@/server/auth/session";
 import { createTenant } from "@/server/tenants";
@@ -78,6 +78,10 @@ export async function createTenantFixture(label: string): Promise<TenantFixture>
     await tx.insert(automations).values({ tenantId: tenant.id, kind: "test", template: "oi" });
     await tx.insert(waitlist).values({ tenantId: tenant.id, customerId: cust.id, date: "2030-01-07", serviceIds: [svc.id] });
     await tx.insert(aiCommands).values({ tenantId: tenant.id, tool: "test", args: {} });
+    const [prod] = await tx.insert(products).values({ tenantId: tenant.id, name: `Pomada ${label}`, priceCents: 3000, stock: 5 }).returning();
+    await tx.insert(appointmentProducts).values({ tenantId: tenant.id, appointmentId: appt.id, productId: prod.id, name: prod.name, unitPriceCents: 3000 });
+    await tx.insert(payments).values({ tenantId: tenant.id, appointmentId: appt.id, amountCents: 1000, method: "pix" });
+    await tx.insert(expenses).values({ tenantId: tenant.id, description: "Aluguel", amountCents: 1000, spentOn: "2030-01-01" });
     return { professionalId: pro.id, serviceId: svc.id, customerId: cust.id, appointmentId: appt.id };
   });
 

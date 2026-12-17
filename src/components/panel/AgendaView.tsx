@@ -17,6 +17,7 @@ import {
   setAppointmentStatusAction,
   type ActionResult,
 } from "@/server/actions/agenda";
+import { receiveBalanceAction } from "@/server/actions/finance";
 
 type Status = "pending" | "confirmed" | "in_service" | "completed" | "cancelled" | "no_show";
 export type AgendaAppt = {
@@ -235,7 +236,7 @@ function DayGrid(p: Props & { onOpen: (a: AgendaAppt) => void; onMove: (id: stri
                       style={{ top: (a.startMinute - from) * PPM, height: Math.max(22, (a.endMinute - a.startMinute) * PPM - 2) }}
                     >
                       <span className="block font-semibold">
-                        {hhmm(a.startMinute)} · {a.customerName}
+                        {hhmm(a.startMinute)} · {a.customerName}{a.paymentStatus === "paid" ? <span title={t("finance.paidIcon")}> 💲</span> : null}
                       </span>
                       <span className="block truncate text-muted">{a.services.join(" + ")}</span>
                     </button>
@@ -265,7 +266,7 @@ function WeekList(p: Props & { onOpen: (a: AgendaAppt) => void; href: (d: string
               {list.map((a) => (
                 <li key={a.id}>
                   <button type="button" onClick={() => p.onOpen(a)} className={cx("w-full rounded-xl border-l-4 px-2 py-1 text-left text-xs", STATUS_STYLE[a.status])}>
-                    <span className="font-semibold">{hhmm(a.startMinute)}</span> {a.customerName}
+                    <span className="font-semibold">{hhmm(a.startMinute)}</span> {a.customerName}{a.paymentStatus === "paid" ? <span title={t("finance.paidIcon")}> 💲</span> : null}
                     <span className="block truncate text-muted">{p.professionals.find((x) => x.id === a.professionalId)?.name}</span>
                   </button>
                 </li>
@@ -351,6 +352,31 @@ function Detail({ appt, pros, onClose, run }: { appt: AgendaAppt; pros: Pro[]; s
           {appt.services.join(" + ")} · {pros.find((x) => x.id === appt.professionalId)?.name} · <strong>{formatMoney(appt.totalCents)}</strong>
         </p>
         {appt.notes ? <p className="rounded-2xl bg-accent-soft px-3 py-2">{appt.notes}</p> : null}
+        {appt.status !== "cancelled" ? (
+          <div className="flex flex-wrap items-center gap-2" data-testid="appt-payment">
+            <Badge tone={appt.paymentStatus === "paid" || appt.paymentStatus === "courtesy" ? "ok" : appt.paymentStatus === "partial" ? "warn" : "neutral"}>
+              {t(`finance.payment.${appt.paymentStatus as "unpaid" | "paid" | "partial" | "courtesy"}`)}
+            </Badge>
+            <Link className="font-semibold text-accent-ink underline" href={`/app/atendimento/${appt.id}`}>
+              {t("finance.openComanda")}
+            </Link>
+          </div>
+        ) : null}
+        {appt.status === "completed" && (appt.paymentStatus === "unpaid" || appt.paymentStatus === "partial") ? (
+          <div className="space-y-2 rounded-3xl border border-accent/40 bg-accent-soft p-3">
+            <p className="font-semibold">{t("finance.received")}</p>
+            <div className="flex flex-wrap gap-2">
+              {(["pix", "cash", "debit", "credit"] as const).map((m) => (
+                <Button key={m} variant="secondary" onClick={() => run(() => receiveBalanceAction(appt.id, m), onClose)} data-testid={`receive-${m}`}>
+                  {t(`finance.methods.${m}`)}
+                </Button>
+              ))}
+              <Link className={buttonClass("ghost")} href={`/app/atendimento/${appt.id}`}>
+                {t("finance.otherOrLater")}
+              </Link>
+            </div>
+          </div>
+        ) : null}
         <p className="flex flex-wrap gap-2">
           <a className={buttonClass("secondary")} href={waLink(appt.customerPhone)} target="_blank" rel="noopener">WhatsApp {formatPhone(appt.customerPhone)}</a>
           <Link className={buttonClass("ghost")} href={`/app/clientes/${appt.customerId}`}>{t("agenda.customerCard")}</Link>

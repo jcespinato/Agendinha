@@ -13,6 +13,9 @@ import {
   appointmentItems,
   appointments,
   customers,
+  expenses,
+  payments,
+  products,
   professionalServices,
   professionals,
   serviceCategories,
@@ -202,6 +205,8 @@ async function seedBusiness(b: BusinessSeed) {
       postalCode: b.address.postalCode,
       instagram: b.instagram,
       email: b.owner.email,
+      pixKey: b.owner.email,
+      pixHolder: b.name,
     })
     .where(eq(tenants.id, tenant.id));
   const tz = tenant.timezone;
@@ -317,8 +322,11 @@ async function seedBusiness(b: BusinessSeed) {
               const status = past
                 ? r < 0.82 ? "completed" : r < 0.9 ? "no_show" : "cancelled"
                 : r < 0.06 ? "cancelled" : offset <= 1 && r < 0.3 ? "pending" : "confirmed";
-              const pay = status === "completed" ? (r < 0.7 ? "paid" : r < 0.76 ? "partial" : r < 0.79 ? "courtesy" : "unpaid") : "unpaid";
+              const pay = status === "completed" ? (r < 0.75 ? "paid" : r < 0.775 ? "partial" : r < 0.79 ? "courtesy" : r < 0.81 ? "unpaid" : "paid") : "unpaid";
               const customer = pick(cust);
+              const tip = pay === "paid" && rand() < 0.15 ? 500 : 0;
+              const paid = pay === "paid" ? s.priceCents + tip : pay === "partial" ? Math.round(s.priceCents / 2) : 0;
+              const dueDate = pay === "partial" || pay === "unpaid" ? (rand() < 0.6 ? localDateKey(new Date(startsAt.getTime() + Math.floor(rand() * 14) * 864e5), tz) : null) : null;
               const [appt] = await tx
                 .insert(appointments)
                 .values({
@@ -332,6 +340,9 @@ async function seedBusiness(b: BusinessSeed) {
                   origin: rand() < 0.7 ? "online" : "manual",
                   paymentStatus: pay as "paid",
                   totalCents: s.priceCents,
+                  tipCents: tip,
+                  paidCents: paid,
+                  payDueDate: dueDate,
                   manageTokenHash: createHash("sha256").update(randomBytes(16)).digest("hex"),
                   confirmedAt: status === "confirmed" || status === "completed" ? startsAt : null,
                   cancelledAt: status === "cancelled" ? new Date(startsAt.getTime() - 26 * 3600_000) : null,
@@ -346,6 +357,9 @@ async function seedBusiness(b: BusinessSeed) {
                 priceCents: s.priceCents,
                 durationMinutes: s.durationMinutes,
               });
+              if (paid > 0) {
+                await tx.insert(payments).values({ tenantId: tenant.id, appointmentId: appt.id, amountCents: paid, method: pick(["pix", "pix", "pix", "cash", "debit", "credit"] as const), paidAt: endsAt });
+              }
               created++;
               cursor += total;
             } else {
@@ -355,6 +369,17 @@ async function seedBusiness(b: BusinessSeed) {
         }
       }
     }
+    // Produtos (Loja) e despesas do mês para o financeiro de exemplo
+    const prodSeed = b.slug === "barbeariajoao"
+      ? [["Pomada modeladora", 4500, 1800, 12, 3], ["Óleo para barba", 3900, 1500, 2, 3], ["Shampoo anticaspa", 3200, 1200, 8, 2]]
+      : [["Kit lixa e palito", 1500, 500, 20, 5], ["Óleo de cutícula", 2500, 900, 6, 3], ["Base fortalecedora", 3500, 1400, 1, 2]];
+    await tx.insert(products).values(prodSeed.map(([name, price, cost, stock, min]) => ({ tenantId: tenant.id, name: name as string, priceCents: price as number, costCents: cost as number, stock: stock as number, minStock: min as number, commissionBps: 1000 })));
+    const month = todayKey.slice(0, 8);
+    await tx.insert(expenses).values([
+      { tenantId: tenant.id, description: "Aluguel", category: "Fixo", amountCents: b.slug === "barbeariajoao" ? 180000 : 90000, spentOn: `${month}05` },
+      { tenantId: tenant.id, description: "Material", category: "Insumos", amountCents: 32000, spentOn: `${month}10` },
+      { tenantId: tenant.id, description: "Energia", category: "Fixo", amountCents: 21000, spentOn: `${month}12` },
+    ]);
     return { services: svc.length, professionals: pros.length, customers: cust.length, appointments: created };
   });
   console.log(`✓ /${b.slug}: ${counts.professionals} profissionais, ${counts.services} serviços, ${counts.customers} clientes, ${counts.appointments} agendamentos`);

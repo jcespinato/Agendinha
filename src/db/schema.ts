@@ -100,6 +100,9 @@ export const tenants = pgTable(
     slotStepMinutes: integer("slot_step_minutes").notNull().default(15),
     allowMultipleServices: boolean("allow_multiple_services").notNull().default(true),
     requireManualApproval: boolean("require_manual_approval").notNull().default(false),
+    /** Chave Pix mostrada nas cobranças (Fase 3). O dinheiro vai direto para o negócio. */
+    pixKey: text("pix_key"),
+    pixHolder: text("pix_holder"),
     trialEndsAt: ts("trial_ends_at"),
     suspendedAt: ts("suspended_at"),
     ...timestamps,
@@ -331,6 +334,8 @@ export const customers = pgTable(
     messagesConsent: boolean("messages_consent").notNull().default(false),
     optedOutAt: ts("opted_out_at"),
     blocked: boolean("blocked").notNull().default(false),
+    /** Não mandar cobranças automáticas para este cliente (§5.6). */
+    chargesOff: boolean("charges_off").notNull().default(false),
     source: customerSource("source").notNull().default("online"),
     ...timestamps,
   },
@@ -356,6 +361,14 @@ export const appointments = pgTable(
     origin: appointmentOrigin("origin").notNull().default("online"),
     paymentStatus: paymentStatus("payment_status").notNull().default("unpaid"),
     totalCents: integer("total_cents").notNull().default(0),
+    // Comanda (Fase 3): total a pagar = total_cents (serviços) + products_cents - discount_cents + tip_cents.
+    productsCents: integer("products_cents").notNull().default(0),
+    discountCents: integer("discount_cents").notNull().default(0),
+    tipCents: integer("tip_cents").notNull().default(0),
+    paidCents: integer("paid_cents").notNull().default(0),
+    /** "Vai pagar quando" (data local do negócio). */
+    payDueDate: date("pay_due_date", { mode: "string" }),
+    paymentNote: text("payment_note"),
     /** sha256 do token de gerenciamento (128 bits) enviado ao cliente. */
     manageTokenHash: text("manage_token_hash"),
     idempotencyKey: text("idempotency_key"),
@@ -602,4 +615,85 @@ export const aiCommands = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [index("ai_commands_tenant_idx").on(t.tenantId, t.createdAt)],
+);
+
+// ---------------------------------------------------------------------------
+// Fase 3: financeiro (controle; nenhum dinheiro passa pelo sistema)
+// ---------------------------------------------------------------------------
+
+export const paymentMethod = pgEnum("payment_method", ["pix", "cash", "debit", "credit", "other"]);
+
+export const products = pgTable(
+  "products",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    name: text("name").notNull(),
+    description: text("description"),
+    photoUrl: text("photo_url"),
+    priceCents: integer("price_cents").notNull(),
+    costCents: integer("cost_cents").notNull().default(0),
+    stock: integer("stock").notNull().default(0),
+    minStock: integer("min_stock").notNull().default(0),
+    /** Comissão de quem vende (pontos-base). */
+    commissionBps: integer("commission_bps").notNull().default(0),
+    showInShop: boolean("show_in_shop").notNull().default(true),
+    active: boolean("active").notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [unique("products_tenant_id_key").on(t.tenantId, t.id)],
+);
+
+/** Produtos lançados na comanda de um atendimento (preço e comissão congelados). */
+export const appointmentProducts = pgTable(
+  "appointment_products",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    appointmentId: uuid("appointment_id").notNull(),
+    productId: uuid("product_id").notNull(),
+    name: text("name").notNull(),
+    unitPriceCents: integer("unit_price_cents").notNull(),
+    quantity: integer("quantity").notNull().default(1),
+    commissionBps: integer("commission_bps").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({ columns: [t.tenantId, t.appointmentId], foreignColumns: [appointments.tenantId, appointments.id], name: "appointment_products_appointment_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.tenantId, t.productId], foreignColumns: [products.tenantId, products.id], name: "appointment_products_product_fk" }),
+    index("appointment_products_appointment_idx").on(t.tenantId, t.appointmentId),
+  ],
+);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    appointmentId: uuid("appointment_id").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    method: paymentMethod("method").notNull(),
+    paidAt: ts("paid_at").notNull().defaultNow(),
+    note: text("note"),
+    createdByUserId: uuid("created_by_user_id"),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({ columns: [t.tenantId, t.appointmentId], foreignColumns: [appointments.tenantId, appointments.id], name: "payments_appointment_fk" }).onDelete("cascade"),
+    index("payments_paid_at_idx").on(t.tenantId, t.paidAt),
+  ],
+);
+
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    description: text("description").notNull(),
+    category: text("category"),
+    amountCents: integer("amount_cents").notNull(),
+    spentOn: date("spent_on", { mode: "string" }).notNull(),
+    ...timestamps,
+  },
+  (t) => [index("expenses_spent_on_idx").on(t.tenantId, t.spentOn)],
 );

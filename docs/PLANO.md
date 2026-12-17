@@ -78,15 +78,15 @@ Critério do SDD: *fechamento de comissão do mês confere com planilha de teste
 
 | # | Tarefa | Requisitos | Status |
 |---|--------|------------|--------|
-| 3.1 | Comanda: serviços + produtos + desconto + gorjeta; comissão calculada por item | RF-22 | ⬜ |
-| 3.2 | Controle de pagamentos: pago / pago em parte / não pago / cortesia, forma, vários pagamentos, “vai pagar quando”, observação; “Recebeu?” em 1 toque ao concluir | §5.6, decisão 6 | ⬜ |
-| 3.3 | Tela A receber (vence hoje, atrasados, sem data, “Cobrar agora”), saldo na ficha do cliente, ícone de pagamento na agenda | §5.6 | ⬜ |
-| 3.4 | Cobrança automática por WhatsApp com chave Pix (1 dia antes, no dia, atrasado a cada X dias até N vezes, sem data, aviso ao dono, resumo semanal); desligar por cliente | §5.6 | ⬜ |
-| 3.5 | Caixa diário (só pago), despesas, lucro do período | RF-23 | ⬜ |
-| 3.6 | Comissões por profissional e relatório de fechamento por período | RF-24 | ⬜ |
-| 3.7 | Produtos e estoque com alerta de mínimo; Loja ligada aos produtos | RF-21, RF-38 | ⬜ |
-| 3.8 | Estatísticas com período e comparação (todos os indicadores da §5.2), gráficos (linha, mapa de calor, barras), exportação CSV | RF-25, RF-45 | ⬜ |
-| 3.9 | Testes: comissões (planilha de referência), pagamentos e saldo, cobranças agendadas | §11 | ⬜ |
+| 3.1 | Comanda: serviços + produtos + desconto + gorjeta; comissão calculada por item | RF-22 | ✅ |
+| 3.2 | Controle de pagamentos: pago / pago em parte / não pago / cortesia, forma, vários pagamentos, “vai pagar quando”, observação; “Recebeu?” em 1 toque ao concluir | §5.6, decisão 6 | ✅ |
+| 3.3 | Tela A receber (vence hoje, atrasados, sem data, “Cobrar agora”), saldo na ficha do cliente, ícone de pagamento na agenda | §5.6 | ✅ |
+| 3.4 | Cobrança automática por WhatsApp com chave Pix (1 dia antes, no dia, atrasado a cada X dias até N vezes, sem data, aviso ao dono, resumo semanal); desligar por cliente | §5.6 | ✅ |
+| 3.5 | Caixa diário (só pago), despesas, lucro do período | RF-23 | ✅ |
+| 3.6 | Comissões por profissional e relatório de fechamento por período | RF-24 | ✅ |
+| 3.7 | Produtos e estoque com alerta de mínimo; Loja ligada aos produtos | RF-21, RF-38 | ✅ |
+| 3.8 | Estatísticas com período e comparação (todos os indicadores da §5.2), gráficos (linha, mapa de calor, barras), exportação CSV | RF-25, RF-45 | ✅ |
+| 3.9 | Testes: comissões (planilha de referência), pagamentos e saldo, cobranças agendadas | §11 | ✅ |
 
 ## Fase 4 — Plataforma e cobrança da mensalidade
 
