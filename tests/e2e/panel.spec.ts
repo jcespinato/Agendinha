@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+import { login } from "./helpers";
+
+test.describe("painel do empreendedor (celular)", () => {
+  test("/app exige login", async ({ page }) => {
+    await page.goto("/app");
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp/);
+  });
+
+  test("senha errada mostra erro", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("E-mail").fill("joao@barbeariajoao.com.br");
+    await page.getByLabel("Senha").fill("errada123");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "incorretos" })).toHaveText("E-mail ou senha incorretos.");
+  });
+
+  test("João vê só a barbearia; Lúcia vê só o estúdio", async ({ page }) => {
+    await login(page, "joao");
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByText("Barbearia do João").first()).toBeVisible();
+    await page.getByRole("link", { name: "Clientes" }).click();
+    const list = page.getByTestId("customer-list");
+    await expect(list.getByText("Carlos Eduardo Santos")).toBeVisible();
+    await expect(list.getByText("Juliana Souza")).toHaveCount(0);
+
+    await page.context().clearCookies();
+    await login(page, "lucia");
+    await expect(page.getByText("Lúcia Ra Nails").first()).toBeVisible();
+    await page.getByRole("link", { name: "Clientes" }).click();
+    await expect(page.getByTestId("customer-list").getByText("Juliana Souza")).toBeVisible();
+    await expect(page.getByTestId("customer-list").getByText("Carlos Eduardo Santos")).toHaveCount(0);
+  });
+
+  test("API do painel com a sessão do João não traz clientes da Lúcia", async ({ page }) => {
+    await login(page, "joao");
+    const res = await page.request.get("/api/v1/customers");
+    expect(res.status()).toBe(200);
+    const text = await res.text();
+    expect(text).toContain("Carlos Eduardo Santos");
+    expect(text).not.toContain("Juliana Souza");
+  });
+
+  test("sair encerra a sessão", async ({ page }) => {
+    await login(page, "joao");
+    await page.getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/app");
+    await expect(page).toHaveURL(/\/login/);
+  });
+});
