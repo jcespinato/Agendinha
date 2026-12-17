@@ -142,7 +142,7 @@ Alvo: Ubuntu 24.04, 2 vCPU / 4 GB, região Brasil. O HTTPS sai sozinho (Caddy + 
 2. Entre na VPS por SSH e rode:
 
    ```bash
-   git clone https://github.com/jcespinato/agendinha.git && cd agendinha
+   git clone https://github.com/jcespinato/Agendinha.git agendinha && cd agendinha
    sudo bash deploy/instalar.sh
    ```
 
