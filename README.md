@@ -136,42 +136,26 @@ docs/                  PLANO.md e DECISOES.md
 
 ## Deploy numa VPS
 
-Testado como alvo: Ubuntu 24.04, 2 vCPU / 4 GB, região Brasil.
+Alvo: Ubuntu 24.04, 2 vCPU / 4 GB, região Brasil. O HTTPS sai sozinho (Caddy + Let's Encrypt).
 
-1. Instale Docker: `curl -fsSL https://get.docker.com | sh`.
-2. Aponte o DNS do domínio (registro A) para o IP da VPS.
-3. Clone o repositório e crie o `.env`:
-
-   ```bash
-   cp .env.example .env
-   # Troque TODAS as senhas (POSTGRES_PASSWORD, APP_DB_PASSWORD) por valores longos e aleatórios:
-   #   openssl rand -base64 32
-   # APP_URL=https://exemplo.com.br
-   ```
-
-4. Suba: `docker compose up -d --build`.
-5. Crie a sua conta de dono da plataforma (não use o seed em produção):
+1. No painel do seu domínio, crie um registro **A** apontando (ex.: `agendinha.mozzatech.com.br`) para o IP da VPS.
+2. Entre na VPS por SSH e rode:
 
    ```bash
-   docker compose run --rm migrate pnpm admin:create voce@exemplo.com.br "uma-senha-forte" "Seu nome"
+   git clone https://github.com/jcespinato/agendinha.git && cd agendinha
+   sudo bash deploy/instalar.sh
    ```
 
-6. HTTPS com Caddy (certificado automático). Instale o Caddy e use este `/etc/caddy/Caddyfile`:
+   O script instala o Docker, pergunta o domínio e o WhatsApp comercial, gera senhas aleatórias no `.env` (que fica só na VPS), libera no firewall só as portas 22, 80 e 443, sobe tudo e cria a sua conta do `/admin`. Os negócios de exemplo **não** são criados em produção.
+3. Abra `https://SEU-DOMINIO/admin` e cadastre os empreendimentos.
 
-   ```
-   exemplo.com.br, www.exemplo.com.br {
-     encode zstd gzip
-     reverse_proxy 127.0.0.1:3000
-   }
-   ```
+Atualizar para a última versão: `sudo bash deploy/atualizar.sh` (as migrações rodam sozinhas).
 
-   O banco fica exposto só em `127.0.0.1`. Libere no firewall apenas as portas 22, 80 e 443.
+Backup diário com 14 dias de histórico em `/var/backups/agendinha`:
 
-7. Atualizar: `git pull && docker compose up -d --build` (as migrações rodam sozinhas no serviço `migrate`).
+```bash
+sudo crontab -e
+# 0 3 * * * bash /root/agendinha/deploy/backup.sh
+```
 
-8. Backup diário (até a Fase 4 automatizar com retenção e teste de restauração):
-
-   ```bash
-   # crontab -e
-   0 3 * * * cd /caminho/agendinha && docker compose exec -T db pg_dump -U agendinha_owner -Fc agendinha > /backups/agendinha-$(date +\%F).dump
-   ```
+O banco e o app escutam só em `127.0.0.1`; quem atende a internet é o Caddy (`docker-compose.prod.yml`).
