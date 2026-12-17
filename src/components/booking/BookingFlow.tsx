@@ -27,6 +27,8 @@ type Props = {
   professionals: FlowProfessional[];
   /** Remarcação: serviços fixos, termina chamando a API do link do cliente. */
   reschedule?: { token: string; serviceIds: string[]; professionalId: string };
+  /** Promoções de horário vago (mostradas como "−X%" nos horários). */
+  promotions?: Promo[];
 };
 
 type DayStatus = "free" | "short_only" | "full" | "closed";
@@ -38,7 +40,14 @@ type Done = {
   professionalName: string;
   services: { name: string; priceCents: number }[];
   totalCents: number;
+  discountCents?: number;
   manageUrl: string | null;
+};
+type Promo = { weekday: number; startMinute: number; endMinute: number; percent: number };
+const promoFor = (list: Promo[] | undefined, date: string | null, minute: number) => {
+  if (!list?.length || !date) return 0;
+  const wd = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return list.filter((p) => p.weekday === wd && minute >= p.startMinute && minute < p.endMinute).reduce((m, p) => Math.max(m, p.percent), 0);
 };
 
 const STEPS = ["date", "service", "time", "confirm"] as const;
@@ -70,6 +79,7 @@ export function BookingFlow(props: Props) {
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [minute, setMinute] = useState<number | null>(null);
   const [name, setName] = useState("");
+  const [coupon, setCoupon] = useState("");
   const site = useRef<HTMLInputElement>(null);
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
@@ -184,7 +194,7 @@ export function BookingFlow(props: Props) {
       const url = reschedule ? `/api/v1/public/${slug}/manage/${reschedule.token}` : `/api/v1/public/${slug}/bookings`;
       const body = reschedule
         ? { action: "reschedule", date, minute }
-        : { serviceIds, professionalId: pro === "any" ? null : pro, date, minute, name, phone, consent, notes: notes || null, idempotencyKey: idem.current, ...(site.current?.value ? { site: site.current.value } : {}) };
+        : { serviceIds, professionalId: pro === "any" ? null : pro, date, minute, name, phone, consent, notes: notes || null, idempotencyKey: idem.current, couponCode: coupon.trim() || null, ...(site.current?.value ? { site: site.current.value } : {}) };
       const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const json = await r.json();
       if (!r.ok) {
@@ -226,7 +236,8 @@ export function BookingFlow(props: Props) {
           <h2 className="font-display text-2xl font-semibold">{done.status === "pending" ? t("booking.pendingTitle") : t("booking.successTitle")}</h2>
           <p className="font-medium first-letter:uppercase">{when}</p>
           <p className="text-sm text-muted">
-            {done.services.map((s) => s.name).join(" + ")} · {t("booking.with", { nome: done.professionalName })} · {formatMoney(done.totalCents)}
+            {done.services.map((s) => s.name).join(" + ")} · {t("booking.with", { nome: done.professionalName })} · {formatMoney(done.totalCents - (done.discountCents ?? 0))}
+            {done.discountCents ? ` (${t("booking.discount", { valor: formatMoney(done.discountCents) })})` : ""}
           </p>
           <p className="text-sm text-muted">{done.status === "pending" ? t("booking.pendingText") : t("booking.successText")}</p>
         </Card>
@@ -461,6 +472,7 @@ export function BookingFlow(props: Props) {
                         className={cx("min-h-11 rounded-2xl border text-sm font-semibold", minute === s.minute ? "border-accent bg-accent text-accent-contrast" : "border-line bg-surface hover:border-accent")}
                       >
                         {hhmm(s.minute)}
+                        {promoFor(props.promotions, date, s.minute) ? <span className="block text-[10px] font-bold text-ok">−{promoFor(props.promotions, date, s.minute)}%</span> : null}
                       </button>
                     ))}
                   </div>
@@ -515,6 +527,9 @@ export function BookingFlow(props: Props) {
               </Field>
               <Field label={t("booking.notes")}>
                 <Input name="notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
+              </Field>
+              <Field label={t("booking.coupon")}>
+                <Input name="coupon" value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())} maxLength={20} autoCapitalize="characters" />
               </Field>
               <label className="flex items-start gap-3 text-sm">
                 <input type="checkbox" name="consent" className="mt-1 size-5 accent-[var(--accent-fill)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />

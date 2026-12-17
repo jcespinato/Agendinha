@@ -93,6 +93,7 @@ const manualSchema = z.object({
   date: DATE,
   minute: z.number().int().min(0).max(1440),
   notes: z.string().trim().max(500).nullable(),
+  fit: z.boolean().optional(),
 });
 
 /** Agendamento manual (telefone, balcão). Cliente existente ou novo por nome + WhatsApp. */
@@ -125,6 +126,7 @@ export async function createManualAppointmentAction(input: z.input<typeof manual
       notes: d.notes,
       origin: "manual",
       userId: session.user.id,
+      fit: d.fit,
     });
     runAfter(() => onAppointmentEvent(tenant, created.appointmentId, "created", { byOwner: true, manageUrl: `/${tenant.slug}/meu-horario/${created.manageToken}` }));
     revalidatePath("/app", "layout");

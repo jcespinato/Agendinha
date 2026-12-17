@@ -19,6 +19,7 @@ import { formatInZone, localDateKey, zonedDateTimeToUtc } from "@/lib/time";
 import { audit } from "./audit";
 import { canChange } from "./booking";
 import { receivables } from "./finance";
+import { reviewInvite } from "./growth";
 import type { Tenant } from "./tenants";
 import { whatsapp } from "./whatsapp";
 
@@ -54,7 +55,7 @@ export const AUTOMATIONS = {
     config: {},
   },
   post_service: {
-    template: "Obrigado pela visita, {cliente}! Foi um prazer te atender na {negocio}. Quando quiser voltar, é só agendar: {agendar}",
+    template: "Obrigado pela visita, {cliente}! Foi um prazer te atender na {negocio}. Conta pra gente como foi: {avaliar}",
     config: { hoursAfter: 3 },
   },
   no_show: {
@@ -416,7 +417,8 @@ export async function runScheduledAutomations(tenant: Tenant, now = new Date()) 
       for (const d of done) {
         const info = await apptVars(tx, tenant, d.id);
         if (!info || info.a.optedOutAt || !info.a.consent) continue;
-        await add({ kind: "post_service", toPhone: info.a.customerPhone, customerId: info.a.customerId, appointmentId: d.id, body: render(post.template, info.vars), dedupeKey: `post_service:${d.id}` });
+        const reviewUrl = (await reviewInvite(tx, tenant, d.id, info.a.customerId)) ?? info.vars.agendar;
+        await add({ kind: "post_service", toPhone: info.a.customerPhone, customerId: info.a.customerId, appointmentId: d.id, body: render(post.template, { ...info.vars, avaliar: reviewUrl }), dedupeKey: `post_service:${d.id}` });
       }
     }
 

@@ -22,3 +22,14 @@ test.describe("plataforma (celular)", () => {
     await expect(page.getByRole("heading", { name: "Política de privacidade" })).toBeVisible();
   });
 });
+
+test.describe("crescimento (celular)", () => {
+  test("página pública mostra avaliações e a promoção; painel de crescimento abre", async ({ page }) => {
+    await page.goto("/barbeariajoao");
+    await expect(page.getByTestId("reviews")).toBeVisible();
+    await login(page, "joao");
+    await page.goto("/app/crescimento");
+    await expect(page.getByTestId("coupons")).toContainText("PRIMEIRA10");
+    await expect(page.getByTestId("promos")).toContainText("15%");
+  });
+});

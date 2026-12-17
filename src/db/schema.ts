@@ -105,6 +105,9 @@ export const tenants = pgTable(
     pixHolder: text("pix_holder"),
     trialEndsAt: ts("trial_ends_at"),
     suspendedAt: ts("suspended_at"),
+    /** Fidelidade (Fase 5): a cada N atendimentos concluídos, um prêmio. 0 = desligado. */
+    loyaltyGoal: integer("loyalty_goal").notNull().default(0),
+    loyaltyReward: text("loyalty_reward"),
     /** Exclusão pedida: o negócio fica fora do ar e os dados são apagados 90 dias depois. */
     deletionRequestedAt: ts("deletion_requested_at"),
     ...timestamps,
@@ -373,6 +376,8 @@ export const appointments = pgTable(
     /** "Vai pagar quando" (data local do negócio). */
     payDueDate: date("pay_due_date", { mode: "string" }),
     paymentNote: text("payment_note"),
+    /** Cupom ou promoção aplicada na reserva (Fase 5). */
+    couponCode: text("coupon_code"),
     /** sha256 do token de gerenciamento (128 bits) enviado ao cliente. */
     manageTokenHash: text("manage_token_hash"),
     idempotencyKey: text("idempotency_key"),
@@ -745,3 +750,96 @@ export const invoices = pgTable(
   },
   (t) => [index("invoices_tenant_idx").on(t.tenantId, t.dueDate), uniqueIndex("invoices_tenant_period_key").on(t.tenantId, t.periodStart)],
 );
+
+// ---------------------------------------------------------------------------
+// Fase 5: crescimento
+// ---------------------------------------------------------------------------
+
+export const loyaltyRedemptions = pgTable(
+  "loyalty_redemptions",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    customerId: uuid("customer_id").notNull(),
+    note: text("note"),
+    ...timestamps,
+  },
+  (t) => [foreignKey({ columns: [t.tenantId, t.customerId], foreignColumns: [customers.tenantId, customers.id], name: "loyalty_redemptions_customer_fk" }).onDelete("cascade")],
+);
+
+/** Pacotes (ex.: 4 cortes) e mensalidade do cliente (sessões no mês). */
+export const customerPackages = pgTable(
+  "customer_packages",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    customerId: uuid("customer_id").notNull(),
+    name: text("name").notNull(),
+    kind: text("kind").notNull().default("package"),
+    sessionsTotal: integer("sessions_total").notNull(),
+    sessionsUsed: integer("sessions_used").notNull().default(0),
+    priceCents: integer("price_cents").notNull().default(0),
+    validUntil: date("valid_until", { mode: "string" }),
+    ...timestamps,
+  },
+  (t) => [foreignKey({ columns: [t.tenantId, t.customerId], foreignColumns: [customers.tenantId, customers.id], name: "customer_packages_customer_fk" }).onDelete("cascade")],
+);
+
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    appointmentId: uuid("appointment_id").notNull(),
+    customerId: uuid("customer_id").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    rating: smallint("rating"),
+    comment: text("comment"),
+    answeredAt: ts("answered_at"),
+    hidden: boolean("hidden").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({ columns: [t.tenantId, t.appointmentId], foreignColumns: [appointments.tenantId, appointments.id], name: "reviews_appointment_fk" }).onDelete("cascade"),
+    uniqueIndex("reviews_appointment_key").on(t.tenantId, t.appointmentId),
+    uniqueIndex("reviews_token_key").on(t.tokenHash),
+  ],
+);
+
+export const galleryPhotos = pgTable("gallery_photos", {
+  id: id(),
+  tenantId: tenantId(),
+  url: text("url").notNull(),
+  caption: text("caption"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  ...timestamps,
+});
+
+export const coupons = pgTable(
+  "coupons",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    code: text("code").notNull(),
+    percent: integer("percent"),
+    amountCents: integer("amount_cents"),
+    validUntil: date("valid_until", { mode: "string" }),
+    maxUses: integer("max_uses"),
+    uses: integer("uses").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("coupons_tenant_code_key").on(t.tenantId, t.code).where(sql`deleted_at is null`)],
+);
+
+/** Promoção de horário vago: desconto em dias/horários de pouco movimento (RF-30). */
+export const promotions = pgTable("promotions", {
+  id: id(),
+  tenantId: tenantId(),
+  weekday: smallint("weekday").notNull(),
+  startMinute: integer("start_minute").notNull(),
+  endMinute: integer("end_minute").notNull(),
+  percent: integer("percent").notNull(),
+  active: boolean("active").notNull().default(true),
+  ...timestamps,
+});

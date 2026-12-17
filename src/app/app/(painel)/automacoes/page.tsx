@@ -13,7 +13,7 @@ import { getConnection } from "@/server/whatsapp/connection";
 
 export const metadata = { title: "Automações" };
 
-const VARS = "{cliente} {negocio} {data} {hora} {servicos} {profissional} {link} {agendar}";
+const VARS = "{cliente} {negocio} {data} {hora} {servicos} {profissional} {link} {agendar} {avaliar}";
 
 export default async function AutomationsPage() {
   const { tenant } = await requireManagerPanel();

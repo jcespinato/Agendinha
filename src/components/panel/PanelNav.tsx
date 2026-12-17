@@ -13,6 +13,7 @@ const ITEMS = [
   { href: "/app/financeiro", key: "finance" },
   { href: "/app/estatisticas", key: "stats" },
   { href: "/app/produtos", key: "products" },
+  { href: "/app/crescimento", key: "growth" },
   { href: "/app/sumidos", key: "missing" },
   { href: "/app/desmarcaram", key: "cancellations" },
   { href: "/app/automacoes", key: "automations" },

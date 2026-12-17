@@ -87,6 +87,15 @@ Além dos limites por IP e telefone, o agendamento tem um campo invisível ("sit
 
 O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guarda o negócio do suporte, aparece uma faixa amarela o tempo todo, e o início e o fim ficam no histórico do negócio com o id dele (as ações feitas também).
 
+## D-41 Fase 5 do jeito mais simples
+
+- **Fidelidade**: cartão de carimbos contado pelos atendimentos concluídos (nada para o dono marcar); o prêmio é entregue na ficha do cliente.
+- **Pacotes e mensal do cliente**: o dono registra o pacote na ficha e dá baixa sessão a sessão. O pagamento do pacote, como tudo, é por fora.
+- **Avaliações**: o link vai no agradecimento pós-atendimento (variável `{avaliar}`), uma por atendimento; o dono pode ocultar uma avaliação da página.
+- **Cupom × promoção**: vale o maior desconto, nunca os dois somados. O uso do cupom é contado na mesma transação da reserva.
+- **Encaixe**: só no painel, com profissional escolhido; ignora jornada e regras, mas a restrição do banco continua impedindo dois clientes no mesmo horário.
+- **Envio em massa**: no máximo 300 por vez, só para quem aceitou e não saiu; a fila de sempre aplica silêncio noturno e limite por hora.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

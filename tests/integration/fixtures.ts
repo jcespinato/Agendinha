@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { platformDb, withTenant } from "@/db/client";
-import { aiCommands, appointmentItems, appointmentProducts, expenses, payments, products, appointments, automations, customers, media, messages, waitlist, whatsappConnections, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
+import { aiCommands, appointmentItems, appointmentProducts, coupons, customerPackages, expenses, galleryPhotos, loyaltyRedemptions, payments, products, promotions, reviews, appointments, automations, customers, media, messages, waitlist, whatsappConnections, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
 import { hashPassword } from "@/server/auth/password";
 import { SESSION_COOKIE, createSession } from "@/server/auth/session";
 import { createTenant } from "@/server/tenants";
@@ -82,6 +82,12 @@ export async function createTenantFixture(label: string): Promise<TenantFixture>
     await tx.insert(appointmentProducts).values({ tenantId: tenant.id, appointmentId: appt.id, productId: prod.id, name: prod.name, unitPriceCents: 3000 });
     await tx.insert(payments).values({ tenantId: tenant.id, appointmentId: appt.id, amountCents: 1000, method: "pix" });
     await tx.insert(expenses).values({ tenantId: tenant.id, description: "Aluguel", amountCents: 1000, spentOn: "2030-01-01" });
+    await tx.insert(loyaltyRedemptions).values({ tenantId: tenant.id, customerId: cust.id });
+    await tx.insert(customerPackages).values({ tenantId: tenant.id, customerId: cust.id, name: "4 cortes", sessionsTotal: 4 });
+    await tx.insert(reviews).values({ tenantId: tenant.id, appointmentId: appt.id, customerId: cust.id, tokenHash: `rv-${id}` });
+    await tx.insert(galleryPhotos).values({ tenantId: tenant.id, url: "/x.webp" });
+    await tx.insert(coupons).values({ tenantId: tenant.id, code: `FX${label.toUpperCase().replace(/[^A-Z0-9]/g, "")}`, percent: 10 });
+    await tx.insert(promotions).values({ tenantId: tenant.id, weekday: 3, startMinute: 540, endMinute: 600, percent: 10 });
     return { professionalId: pro.id, serviceId: svc.id, customerId: cust.id, appointmentId: appt.id };
   });
 

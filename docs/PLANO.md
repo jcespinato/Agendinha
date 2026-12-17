@@ -105,11 +105,11 @@ Critério do SDD: *cobrança recorrente real aprovada em produção* (depende da
 
 | # | Tarefa | Requisitos | Status |
 |---|--------|------------|--------|
-| 5.1 | Fidelidade (pontos/carimbos), pacotes e assinatura mensal do cliente | RF-29 | ⬜ |
-| 5.2 | Avaliações pós-atendimento e galeria de trabalhos | RF-11, RF-28 | ⬜ |
-| 5.3 | Retorno automático por serviço, envio manual em massa respeitando opt-out e limite | RF-27, RF-47 | ⬜ |
-| 5.4 | Encaixe fora da grade com aviso de conflito | RF-17 | ⬜ |
-| 5.5 | Cupons e promoções de horário vago (F) | RF-30 | ⬜ |
+| 5.1 | Fidelidade (pontos/carimbos), pacotes e assinatura mensal do cliente | RF-29 | ✅ |
+| 5.2 | Avaliações pós-atendimento e galeria de trabalhos | RF-11, RF-28 | ✅ |
+| 5.3 | Retorno automático por serviço, envio manual em massa respeitando opt-out e limite | RF-27, RF-47 | ✅ |
+| 5.4 | Encaixe fora da grade com aviso de conflito | RF-17 | ✅ |
+| 5.5 | Cupons e promoções de horário vago (F) | RF-30 | ✅ |
 
 ## RNF transversais
 

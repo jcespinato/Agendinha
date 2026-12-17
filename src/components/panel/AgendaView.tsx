@@ -449,7 +449,15 @@ function NewAppointment(p: Props & { onClose: () => void; run: Run }) {
   const [slots, setSlots] = useState<{ minute: number }[] | null>([]);
   const [minute, setMinute] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
+  const [fit, setFit] = useState(false);
+  const [fitTime, setFitTime] = useState("12:00");
   const total = useMemo(() => p.services.filter((s) => serviceIds.includes(s.id)), [p.services, serviceIds]);
+  const fitMinute = /^\d{2}:\d{2}$/.test(fitTime) ? Number(fitTime.slice(0, 2)) * 60 + Number(fitTime.slice(3)) : null;
+  const fitDuration = total.reduce((s, x) => s + x.durationMinutes, 0);
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  const outside =
+    fit && fitMinute !== null && !p.hours.some((h) => h.professionalId === pro && h.weekday === weekday && fitMinute >= h.start && fitMinute + fitDuration <= h.end);
+  const chosen = fit ? fitMinute : minute;
 
   const refresh = async (ids: string[], pr: string, d: string) => {
     setMinute(null);
@@ -532,17 +540,33 @@ function NewAppointment(p: Props & { onClose: () => void; run: Run }) {
             </select>
           </Field>
         </div>
-        {serviceIds.length ? <SlotPicker slots={slots} minute={minute} onPick={setMinute} /> : null}
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={fit} onChange={(e) => setFit(e.target.checked)} data-testid="fit-toggle" />
+          <span>
+            <strong>{t("growth.fit")}</strong>
+            <span className="block text-muted">{t("growth.fitHint")}</span>
+          </span>
+        </label>
+        {fit ? (
+          <div className="space-y-2">
+            <Field label={t("growth.fitTime")}>
+              <Input type="time" step={300} value={fitTime} onChange={(e) => setFitTime(e.target.value)} data-testid="fit-time" />
+            </Field>
+            {outside ? <p className="rounded-2xl bg-amber-100 px-3 py-2 text-sm text-amber-950 dark:bg-amber-400/15 dark:text-amber-200">{t("growth.fitOutside")}</p> : null}
+          </div>
+        ) : serviceIds.length ? (
+          <SlotPicker slots={slots} minute={minute} onPick={setMinute} />
+        ) : null}
         <Field label={t("booking.notes")}>
           <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
         <Button
           className="w-full"
-          disabled={minute === null || serviceIds.length === 0}
+          disabled={chosen === null || serviceIds.length === 0}
           data-testid="save-appointment"
           onClick={() =>
             p.run(
-              () => createManualAppointmentAction({ customerId: customer?.id ?? null, name, phone, serviceIds, professionalId: pro || null, date, minute: minute!, notes: notes || null }),
+              () => createManualAppointmentAction({ customerId: customer?.id ?? null, name, phone, serviceIds, professionalId: pro || null, date, minute: chosen!, notes: notes || null, fit }),
               p.onClose,
             )
           }

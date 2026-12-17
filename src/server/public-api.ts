@@ -54,6 +54,7 @@ export const bookingBody = z.object({
   consent: z.boolean(),
   notes: z.string().trim().max(500).nullable().optional(),
   idempotencyKey: z.string().min(8).max(80).nullable().optional(),
+  couponCode: z.string().trim().max(30).nullable().optional(),
 });
 
 const MESSAGES: Record<BookingError["code"], [number, string]> = {
@@ -64,6 +65,7 @@ const MESSAGES: Record<BookingError["code"], [number, string]> = {
   too_late_to_change: [409, "Já passou do prazo para mudar este horário. Fale com o estabelecimento."],
   not_found: [404, "Agendamento não encontrado."],
   already_cancelled: [409, "Este agendamento já foi cancelado."],
+  invalid_coupon: [400, "Cupom inválido ou esgotado."],
 };
 
 export function bookingApiError(err: unknown): never {

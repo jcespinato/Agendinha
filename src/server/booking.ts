@@ -14,6 +14,7 @@ import {
 import { combineServices, dateRange, dayStatus, freeSlots, weekdayOf, type DayStatus, type ProfessionalDay } from "@/lib/slots";
 import { localDateKey, zonedDateTimeToUtc } from "@/lib/time";
 import { audit } from "./audit";
+import { bookingDiscount, GrowthError } from "./growth";
 import type { Tenant } from "./tenants";
 
 /**
@@ -33,7 +34,8 @@ export class BookingError extends Error {
       | "customer_blocked"
       | "too_late_to_change"
       | "not_found"
-      | "already_cancelled",
+      | "already_cancelled"
+      | "invalid_coupon",
     public readonly suggestions: { minute: number; startsAt: string }[] = [],
   ) {
     super(code);
@@ -250,6 +252,10 @@ export type BookingInput = {
   idempotencyKey?: string | null;
   origin?: "online" | "manual" | "muse";
   userId?: string | null;
+  /** Cupom digitado pelo cliente (Fase 5). */
+  couponCode?: string | null;
+  /** Encaixe fora da grade (só painel, RF-17): ignora jornada e regras, mas nunca sobrepõe outro horário. */
+  fit?: boolean;
   ip?: string | null;
 };
 
@@ -261,6 +267,7 @@ export type BookingResult = {
   professionalName: string;
   services: { name: string; priceCents: number; durationMinutes: number }[];
   totalCents: number;
+  discountCents: number;
   status: "pending" | "confirmed";
 };
 
@@ -314,7 +321,8 @@ export async function createBooking(tenant: Tenant, input: BookingInput, now = n
       const rules = manual ? panelRules(tenant, now) : rulesFor(tenant, now);
       const days = await loadDays(tx, tenant, pros.map((p) => p.id), [input.date]);
       const free = freeSlots(input.date, days.get(input.date) ?? [], { ...rules, ...combo });
-      const slot = free.find((s) => s.minute === input.minute);
+      const fit = manual && input.fit && input.professionalId;
+      const slot = fit ? { minute: input.minute, professionalIds: [input.professionalId!] } : free.find((s) => s.minute === input.minute);
       if (!slot) throw new BookingError("slot_unavailable");
       // "Qualquer profissional": o que tem menos atendimentos no dia.
       const load = (id: string) => (days.get(input.date) ?? []).find((d) => d.id === id)?.busy.length ?? 0;
@@ -349,6 +357,10 @@ export async function createBooking(tenant: Tenant, input: BookingInput, now = n
       const token = randomBytes(16).toString("base64url");
       const endsAt = new Date(startsAt.getTime() + combo.durationMinutes * 60_000);
       const status = tenant.requireManualApproval && !manual ? "pending" : "confirmed";
+      const discount = await bookingDiscount(tx, tenant, { date: input.date, minute: input.minute, weekday: weekdayOf(input.date), priceCents: combo.priceCents, couponCode: input.couponCode }, now).catch((e) => {
+        if (e instanceof GrowthError) throw new BookingError("invalid_coupon");
+        throw e;
+      });
       const [appt] = await tx
         .insert(appointments)
         .values({
@@ -361,6 +373,8 @@ export async function createBooking(tenant: Tenant, input: BookingInput, now = n
           status,
           origin: input.origin ?? "online",
           totalCents: combo.priceCents,
+          discountCents: discount.cents,
+          couponCode: discount.code,
           manageTokenHash: token ? hashToken(token) : null,
           idempotencyKey: input.idempotencyKey ?? null,
           notes: input.notes ?? null,
@@ -392,6 +406,7 @@ export async function createBooking(tenant: Tenant, input: BookingInput, now = n
       return summarize(tx, appt.id, token);
     });
   } catch (err) {
+    if (isExclusion(err) && input.fit) throw new BookingError("slot_unavailable");
     if (isExclusion(err) || (err instanceof BookingError && err.code === "slot_unavailable")) {
       throw new BookingError("slot_unavailable", await suggestions(tenant, q, input.minute, now));
     }
@@ -407,6 +422,7 @@ async function summarize(tx: Tx, appointmentId: string, token: string | null): P
       endsAt: appointments.endsAt,
       status: appointments.status,
       totalCents: appointments.totalCents,
+      discountCents: appointments.discountCents,
       professionalName: professionals.name,
     })
     .from(appointments)
@@ -425,6 +441,7 @@ async function summarize(tx: Tx, appointmentId: string, token: string | null): P
     professionalName: a.professionalName,
     services: items,
     totalCents: a.totalCents,
+    discountCents: a.discountCents,
     status: a.status === "pending" ? "pending" : "confirmed",
   };
 }

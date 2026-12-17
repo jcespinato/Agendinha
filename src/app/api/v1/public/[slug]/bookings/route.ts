@@ -27,6 +27,7 @@ export const POST = handler(async (req: Request, ctx: { params: Promise<{ slug: 
       professionalName: r.professionalName,
       services: r.services,
       totalCents: r.totalCents,
+      discountCents: r.discountCents,
       manageUrl,
     },
     { status: 201 },

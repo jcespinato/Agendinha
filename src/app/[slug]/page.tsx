@@ -10,6 +10,7 @@ import { waLink } from "@/lib/phone";
 import { formatDuration, formatMoney } from "@/lib/time";
 import { loadPublicPage } from "@/server/public-page";
 import { listProducts } from "@/server/finance";
+import { listGallery, listPromotions, listReviews, reviewSummary } from "@/server/growth";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { InstallApp } from "@/components/booking/InstallApp";
 
@@ -53,6 +54,10 @@ export default async function PublicBusinessPage({ params }: Props) {
   }
   const { tenant, services, professionals, hours } = data;
   const hasShop = (await listProducts(tenant.id, { shopOnly: true })).length > 0;
+  const promos = (await listPromotions(tenant.id, { activeOnly: true })).map((p) => ({ weekday: p.weekday, startMinute: p.startMinute, endMinute: p.endMinute, percent: p.percent }));
+  const gallery = await listGallery(tenant.id);
+  const rating = await reviewSummary(tenant.id);
+  const latestReviews = (await listReviews(tenant.id, { publicOnly: true, limit: 6 })).filter((r) => r.comment);
 
   // Agrupa por categoria
   const groups = new Map<string, typeof services>();
@@ -127,8 +132,42 @@ export default async function PublicBusinessPage({ params }: Props) {
             allowMultiple={tenant.allowMultipleServices}
             services={services.map((s) => ({ id: s.id, name: s.name, description: s.description, photoUrl: s.photoUrl, durationMinutes: s.durationMinutes, priceCents: s.priceCents, categoryName: s.categoryName }))}
             professionals={professionals.map((p) => ({ id: p.id, name: p.name, photoUrl: p.photoUrl, serviceIds: p.serviceIds }))}
+            promotions={promos}
           />
         </section>
+
+        {gallery.length ? (
+          <section aria-labelledby="galeria" className="space-y-3">
+            <h2 id="galeria" className="font-display text-xl font-semibold">{t("growth.galleryTitle")}</h2>
+            <ul className="grid grid-cols-3 gap-2" data-testid="gallery">
+              {gallery.map((g) => (
+                <li key={g.id}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={g.url} alt={g.caption ?? ""} loading="lazy" className="aspect-square w-full rounded-2xl object-cover" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {rating.count ? (
+          <section aria-labelledby="avaliacoes" className="space-y-3">
+            <h2 id="avaliacoes" className="font-display text-xl font-semibold">
+              {t("growth.reviewsTitle")} · ★ {rating.average.toFixed(1).replace(".", ",")} <span className="text-sm font-normal text-muted">({t("growth.reviewsCount", { n: rating.count })})</span>
+            </h2>
+            <ul className="space-y-2" data-testid="reviews">
+              {latestReviews.map((r) => (
+                <li key={r.id}>
+                  <Card className="space-y-1 p-4 text-sm">
+                    <p aria-label={`${r.rating} de 5`} className="text-accent-ink">{"★".repeat(r.rating ?? 0)}{"☆".repeat(5 - (r.rating ?? 0))}</p>
+                    <p>{r.comment}</p>
+                    <p className="text-xs text-muted">{r.customerName.split(" ")[0]}</p>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section aria-labelledby="servicos" className="space-y-4">
           <h2 id="servicos" className="font-display text-xl font-semibold">{t("public.pricesTitle")}</h2>
