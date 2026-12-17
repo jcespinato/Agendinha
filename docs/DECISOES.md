@@ -51,6 +51,18 @@ A vitrine depende do cadastro de produtos e estoque (Fase 3, item 3.7); o botão
 
 Dono e gerente veem tudo. Quem entra como profissional vê Início e a Agenda só com a própria coluna; as telas de gestão redirecionam para a agenda.
 
+## D-32 Tokens OAuth fora do RLS
+
+A tabela `oauth_grants` não tem RLS: o token chega antes de se saber o negócio (é ele que diz qual é). Os tokens são guardados só como hash SHA-256, e cada um fica preso a um negócio. Toda ferramenta do assistente roda depois dentro de `withTenant` daquele negócio, com RLS normal.
+
+## D-33 MCP sem streaming e sem biblioteca
+
+O `/mcp` responde JSON simples (o transporte "streamable HTTP" permite) e implementa só initialize, ping, tools/list e tools/call. Evita uma dependência nova e sessões em memória, o que funciona com vários servidores atrás do Caddy.
+
+## D-34 Escrita do assistente em dois passos
+
+Sem `confirmar=true` as ferramentas que mudam a agenda só devolvem a prévia. O assistente recebe a instrução de mostrar a prévia ao dono e só confirmar depois do "sim". Tudo fica em `ai_commands` e no histórico com origem "muse".
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

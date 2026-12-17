@@ -290,7 +290,8 @@ async function suggestions(tenant: Tenant, q: AvailabilityQuery, after: number, 
  */
 export async function createBooking(tenant: Tenant, input: BookingInput, now = new Date()): Promise<BookingResult> {
   const q = { serviceIds: input.serviceIds, professionalId: input.professionalId, date: input.date };
-  const manual = input.origin === "manual";
+  // Painel e assistente marcam com as regras do dono (sem antecedência mínima do cliente).
+  const manual = input.origin === "manual" || input.origin === "muse";
   try {
     return await withTenant(tenant.id, async (tx) => {
       if (input.idempotencyKey) {
@@ -344,7 +345,8 @@ export async function createBooking(tenant: Tenant, input: BookingInput, now = n
         await tx.update(customers).set({ messagesConsent: true }).where(eq(customers.id, customerId));
       }
 
-      const token = manual ? null : randomBytes(16).toString("base64url");
+      // Todo agendamento tem link do cliente (vai na confirmação pelo WhatsApp).
+      const token = randomBytes(16).toString("base64url");
       const endsAt = new Date(startsAt.getTime() + combo.durationMinutes * 60_000);
       const status = tenant.requireManualApproval && !manual ? "pending" : "confirmed";
       const [appt] = await tx
@@ -380,7 +382,7 @@ export async function createBooking(tenant: Tenant, input: BookingInput, now = n
       await audit(tx, {
         tenantId: tenant.id,
         userId: input.userId,
-        origin: manual ? "panel" : input.origin === "muse" ? "muse" : "customer",
+        origin: input.origin === "muse" ? "muse" : manual ? "panel" : "customer",
         action: "appointment.create",
         entity: "appointment",
         entityId: appt.id,
@@ -483,7 +485,7 @@ export async function rescheduleAppointment(
   tenant: Tenant,
   appointmentId: string,
   to: { date: string; minute: number; professionalId?: string | null },
-  actor: { origin: "customer" | "panel"; userId?: string | null },
+  actor: { origin: "customer" | "panel" | "muse"; userId?: string | null },
   now = new Date(),
 ) {
   try {
@@ -509,7 +511,7 @@ export async function rescheduleAppointment(
       const serviceIds = itemRows.map((i) => i.serviceId);
       const pros = await eligibleProfessionals(tx, serviceIds, to.professionalId ?? (actor.origin === "customer" ? a.professionalId : null));
       if (pros.length === 0) throw new BookingError("invalid_professional");
-      const rules = actor.origin === "panel" ? panelRules(tenant, now) : rulesFor(tenant, now);
+      const rules = actor.origin === "customer" ? rulesFor(tenant, now) : panelRules(tenant, now);
       const days = await loadDays(tx, tenant, pros.map((p) => p.id), [to.date], a.id);
       const slot = freeSlots(to.date, days.get(to.date) ?? [], { ...rules, ...combo }).find((s) => s.minute === to.minute);
       if (!slot) throw new BookingError("slot_unavailable");
@@ -543,3 +545,14 @@ export function dayBounds(date: string, tz: string) {
   return { from: zonedDateTimeToUtc(date, 0, tz), to: zonedDateTimeToUtc(date, 24 * 60, tz) };
 }
 
+
+/** Cancela pelo painel ou pelo assistente (sem prazo do cliente). */
+export async function cancelAppointment(tenant: Tenant, appointmentId: string, reason: string | null, actor: { origin: "panel" | "muse"; userId?: string | null }) {
+  await withTenant(tenant.id, async (tx) => {
+    const [a] = await tx.select({ status: appointments.status }).from(appointments).where(and(eq(appointments.id, appointmentId), isNull(appointments.deletedAt)));
+    if (!a) throw new BookingError("not_found");
+    if (a.status === "cancelled") throw new BookingError("already_cancelled");
+    await tx.update(appointments).set({ status: "cancelled", cancelledAt: new Date(), cancelReason: reason }).where(eq(appointments.id, appointmentId));
+    await audit(tx, { tenantId: tenant.id, userId: actor.userId, origin: actor.origin, action: "appointment.cancel", entity: "appointment", entityId: appointmentId, after: { reason } });
+  });
+}

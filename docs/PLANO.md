@@ -60,17 +60,17 @@ Critério do SDD: *lembrete entregue e confirmação refletida na agenda*.
 
 | # | Tarefa | Requisitos | Status |
 |---|--------|------------|--------|
-| 2.1 | Interface `WhatsAppProvider` + implementação Evolution API (container, uma sessão por negócio, QR code no painel, status conectado/desconectado/expirado, alerta) + provider de teste em memória | §5.3, decisão 7 | ⬜ |
-| 2.2 | Fila de envio: limites por hora/dia, intervalo aleatório, silêncio 21h–8h (exceto avisos ao dono, configurável), 1 cobrança/dia/cliente, opt-out “SAIR”, retentativas, registro em `messages` com status e custo | §5.3, RF-47 | ⬜ |
-| 2.3 | Fallback sem conexão: botões wa.me com texto pronto | §5.3 | ⬜ |
-| 2.4 | Automações: aviso ao dono (novo/cancelado/remarcado/confirmado), confirmação ao cliente, lembretes 24h e 2h com Confirmar/Cancelar (respostas atualizam a agenda), pós-atendimento, falta, sumido, aniversário, resumo do dia | RF-16, RF-26, RF-41, RF-42, RF-27, RF-28 | ⬜ |
-| 2.5 | Central de automações: liga/desliga, texto com variáveis, horário de envio, histórico de envios e falhas | RF-46 | ⬜ |
-| 2.6 | Cancelar e remarcar (painel e cliente) + lista de espera avisada ao liberar horário | RF-08, RF-10 | ⬜ |
-| 2.7 | Telas Clientes sumidos (X dias configurável por serviço, “Chamar de volta”) e Desmarcaram/faltaram (motivo, antecedência, “Reagendar”) | RF-43, RF-44 | ⬜ |
-| 2.8 | Servidor MCP em `/mcp` (HTTP streamable), OAuth 2.1 + PKCE (metadados, registro dinâmico, consentimento com a conta do painel), token preso ao tenant, revogação, limite por minuto | §5.4, decisão 9 | ⬜ |
-| 2.9 | Ferramentas MCP (12) com descrições curtas em pt-BR; gravações em 2 etapas (`confirmar=true`), ambiguidade como erro com opções; histórico com origem “Muse” (`ai_commands`) | §5.4 | ⬜ |
-| 2.10 | Tela Configurações → Assistente Muse (passo a passo, status, revogar); interface `AssistantProvider` preparada para o plano B (desligado) | §5.4 | ⬜ |
-| 2.11 | Testes: agendamento de lembretes (regras de 24h/2h/3h, silêncio, opt-out), ferramentas MCP (prévia + confirmação + isolamento), falha do WhatsApp não perde agendamento | §11 | ⬜ |
+| 2.1 | Interface `WhatsAppProvider` + implementação Evolution API (container, uma sessão por negócio, QR code no painel, status conectado/desconectado/expirado, alerta) + provider de teste em memória | §5.3, decisão 7 | ✅ |
+| 2.2 | Fila de envio: limites por hora/dia, intervalo aleatório, silêncio 21h–8h (exceto avisos ao dono, configurável), 1 cobrança/dia/cliente, opt-out “SAIR”, retentativas, registro em `messages` com status e custo | §5.3, RF-47 | ✅ |
+| 2.3 | Fallback sem conexão: botões wa.me com texto pronto | §5.3 | ✅ |
+| 2.4 | Automações: aviso ao dono (novo/cancelado/remarcado/confirmado), confirmação ao cliente, lembretes 24h e 2h com Confirmar/Cancelar (respostas atualizam a agenda), pós-atendimento, falta, sumido, aniversário, resumo do dia | RF-16, RF-26, RF-41, RF-42, RF-27, RF-28 | ✅ |
+| 2.5 | Central de automações: liga/desliga, texto com variáveis, horário de envio, histórico de envios e falhas | RF-46 | ✅ |
+| 2.6 | Cancelar e remarcar (painel e cliente) + lista de espera avisada ao liberar horário | RF-08, RF-10 | ✅ |
+| 2.7 | Telas Clientes sumidos (X dias configurável por serviço, “Chamar de volta”) e Desmarcaram/faltaram (motivo, antecedência, “Reagendar”) | RF-43, RF-44 | ✅ |
+| 2.8 | Servidor MCP em `/mcp` (HTTP streamable), OAuth 2.1 + PKCE (metadados, registro dinâmico, consentimento com a conta do painel), token preso ao tenant, revogação, limite por minuto | §5.4, decisão 9 | ✅ |
+| 2.9 | Ferramentas MCP (9 agora + 3 financeiras na Fase 3) com descrições curtas em pt-BR; gravações em 2 etapas (`confirmar=true`), ambiguidade como erro com opções; histórico com origem “Muse” (`ai_commands`) | §5.4 | ✅ |
+| 2.10 | Tela Configurações → Assistente Muse (passo a passo, status, revogar); interface `AssistantProvider` preparada para o plano B (desligado) | §5.4 | ✅ |
+| 2.11 | Testes: agendamento de lembretes (regras de 24h/2h/3h, silêncio, opt-out), ferramentas MCP (prévia + confirmação + isolamento), falha do WhatsApp não perde agendamento | §11 | ✅ |
 
 ## Fase 3 — Financeiro e estatísticas
 

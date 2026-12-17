@@ -19,7 +19,7 @@ test.describe("painel do empreendedor (celular)", () => {
     await login(page, "joao");
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByText("Barbearia do João").first()).toBeVisible();
-    await page.getByRole("link", { name: "Clientes" }).click();
+    await page.getByRole("link", { name: "Clientes", exact: true }).click();
     const list = page.getByTestId("customer-list");
     await expect(list.getByText("Carlos Eduardo Santos")).toBeVisible();
     await expect(list.getByText("Juliana Souza")).toHaveCount(0);
@@ -27,7 +27,7 @@ test.describe("painel do empreendedor (celular)", () => {
     await page.context().clearCookies();
     await login(page, "lucia");
     await expect(page.getByText("Lúcia Ra Nails").first()).toBeVisible();
-    await page.getByRole("link", { name: "Clientes" }).click();
+    await page.getByRole("link", { name: "Clientes", exact: true }).click();
     await expect(page.getByTestId("customer-list").getByText("Juliana Souza")).toBeVisible();
     await expect(page.getByTestId("customer-list").getByText("Carlos Eduardo Santos")).toHaveCount(0);
   });

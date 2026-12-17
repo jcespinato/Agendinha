@@ -126,7 +126,7 @@ export async function createManualAppointmentAction(input: z.input<typeof manual
       origin: "manual",
       userId: session.user.id,
     });
-    runAfter(() => onAppointmentEvent(tenant, created.appointmentId, "created", { byOwner: true }));
+    runAfter(() => onAppointmentEvent(tenant, created.appointmentId, "created", { byOwner: true, manageUrl: `/${tenant.slug}/meu-horario/${created.manageToken}` }));
     revalidatePath("/app", "layout");
     return { ok: true };
   } catch (err) {

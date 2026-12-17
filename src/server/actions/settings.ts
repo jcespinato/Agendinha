@@ -7,7 +7,8 @@ import { platformDb, withTenant } from "@/db/client";
 import { tenants } from "@/db/schema";
 import { t } from "@/i18n";
 import { audit } from "../audit";
-import { requirePanel } from "../context";
+import { requireManagerPanel, requirePanel } from "../context";
+import { revokeClientForTenant } from "../mcp/oauth";
 import type { FormState } from "./auth";
 
 const rules = z.object({
@@ -32,4 +33,14 @@ export async function saveRulesAction(_prev: FormState, form: FormData): Promise
   await withTenant(tenant.id, (tx) => audit(tx, { tenantId: tenant.id, userId: session.user.id, action: "tenant.rules", entity: "tenant", entityId: tenant.id, after: patch }));
   revalidatePath("/app", "layout");
   return { ok: t("settings.saved") };
+}
+
+/** Desconecta um assistente (revoga todos os tokens dele para este negócio). */
+export async function revokeAssistantAction(form: FormData) {
+  const { tenant, session } = await requireManagerPanel();
+  const clientId = String(form.get("clientId") ?? "");
+  if (!clientId) return;
+  await revokeClientForTenant(tenant.id, clientId);
+  await withTenant(tenant.id, (tx) => audit(tx, { tenantId: tenant.id, userId: session.user.id, action: "assistant.revoke", entity: "oauth_client", entityId: null, after: { clientId } }));
+  revalidatePath("/app/configuracoes");
 }

@@ -21,6 +21,12 @@ import * as exportRoute from "@/app/api/v1/customers/export/route";
 import * as waWebhookRoute from "@/app/api/v1/webhooks/whatsapp/[tenantId]/[secret]/route";
 import * as waitlistRoute from "@/app/api/v1/public/[slug]/waitlist/route";
 import * as manageRoute from "@/app/api/v1/public/[slug]/manage/[token]/route";
+import * as mcpRoute from "@/app/api/mcp/route";
+import * as oauthMetaRoute from "@/app/api/oauth/metadata/route";
+import * as oauthPrRoute from "@/app/api/oauth/protected-resource/route";
+import * as oauthRegisterRoute from "@/app/api/oauth/register/route";
+import * as oauthTokenRoute from "@/app/api/oauth/token/route";
+import * as oauthRevokeRoute from "@/app/api/oauth/revoke/route";
 import { addService } from "@/server/admin-business";
 import { getCustomer } from "@/server/repo/customers";
 import { hashToken } from "@/server/auth/session";
@@ -52,6 +58,13 @@ const MATRIX: Record<string, Entry> = {
   "api/v1/public/[slug]/waitlist/route.ts": { kind: "public-tenant", module: waitlistRoute, methods: ["POST"] },
   "api/v1/customers/export/route.ts": { kind: "tenant", module: exportRoute, methods: ["GET"] },
   "api/v1/public/[slug]/manage/[token]/route.ts": { kind: "public-tenant", module: manageRoute, methods: ["POST"] },
+  // Assistente (MCP + OAuth). O isolamento do /mcp é testado em tests/integration/mcp.test.ts.
+  "api/mcp/route.ts": { kind: "tenant", module: mcpRoute, methods: ["GET", "POST"] },
+  "api/oauth/metadata/route.ts": { kind: "platform", module: oauthMetaRoute, methods: ["GET"] },
+  "api/oauth/protected-resource/route.ts": { kind: "platform", module: oauthPrRoute, methods: ["GET"] },
+  "api/oauth/register/route.ts": { kind: "platform", module: oauthRegisterRoute, methods: ["POST"] },
+  "api/oauth/token/route.ts": { kind: "platform", module: oauthTokenRoute, methods: ["POST"] },
+  "api/oauth/revoke/route.ts": { kind: "platform", module: oauthRevokeRoute, methods: ["POST"] },
 };
 
 const HTTP = ["GET", "POST", "PUT", "PATCH", "DELETE"];

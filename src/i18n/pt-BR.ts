@@ -520,6 +520,26 @@ export const ptBR = {
     past: "Anteriores",
     deviceNote: "Esta lista fica guardada só neste aparelho. Cada horário também tem o seu link no WhatsApp.",
   },
+  assistant: {
+    consentTitle: "Conectar assistente",
+    consentText: "O aplicativo {app} quer acessar a agenda do seu negócio: ver horários, clientes e marcar, remarcar ou cancelar. Antes de mudar algo ele sempre mostra uma prévia e pede o seu \"sim\".",
+    chooseBusiness: "Qual negócio?",
+    allow: "Autorizar",
+    deny: "Negar",
+    invalid: "Este pedido de conexão é inválido ou expirou. Volte ao assistente e tente de novo.",
+    noBusiness: "Você não gerencia nenhum negócio para conectar.",
+    sectionTitle: "Assistente (Claude, ChatGPT…)",
+    sectionText: "Conecte um assistente de IA para conversar com a sua agenda: \"quem vem amanhã?\", \"marca a Ana sexta às 15h\".",
+    step1: "No assistente, adicione um conector personalizado (MCP).",
+    step2: "Cole este endereço:",
+    step3: "Entre com o seu login do Agendinha e autorize este negócio.",
+    connected: "Conectados",
+    none: "Nenhum assistente conectado.",
+    since: "desde {data}",
+    revoke: "Desconectar",
+    copy: "Copiar",
+    copied: "Copiado!",
+  },
 } as const;
 
 export type Messages = typeof ptBR;
