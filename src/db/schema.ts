@@ -131,6 +131,10 @@ export const users = pgTable(
     passwordHash: text("password_hash").notNull(),
     isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),
     lastLoginAt: ts("last_login_at"),
+    /** Aceite dos Termos de Uso e da Política de Privacidade (prova do aceite, LGPD art. 8º). */
+    termsAcceptedAt: ts("terms_accepted_at"),
+    /** Versão dos documentos aceitos (src/config/empresa.ts → DOCUMENTOS_LEGAIS.versao). */
+    termsVersion: text("terms_version"),
     ...timestamps,
   },
   (t) => [uniqueIndex("users_email_key").on(t.email)],

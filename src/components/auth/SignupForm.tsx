@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { t } from "@/i18n";
@@ -86,9 +87,21 @@ export function SignupForm({ baseUrl }: { baseUrl: string }) {
       <Field label={t("auth.password")} error={fe.password}>
         <Input name="password" type="password" autoComplete="new-password" minLength={8} required />
       </Field>
+      <p className="text-sm text-muted">{t("auth.signupPurpose")}</p>
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" name="terms" required className="mt-1 size-5 accent-[var(--accent)]" />
-        <span>{t("auth.termsAccept")}</span>
+        <span>
+          {t("auth.termsAcceptBefore")}
+          {/* Abre em nova aba para não perder o que já foi digitado */}
+          <Link href="/termos" target="_blank" rel="noopener noreferrer" className="underline">
+            {t("auth.termsLink")}
+          </Link>
+          {t("auth.termsAcceptMiddle")}
+          <Link href="/privacidade" target="_blank" rel="noopener noreferrer" className="underline">
+            {t("auth.privacyLink")}
+          </Link>
+          {t("auth.termsAcceptAfter")}
+        </span>
       </label>
       {fe.terms ? <Alert>{fe.terms}</Alert> : null}
       <Button type="submit" disabled={pending} className="w-full">

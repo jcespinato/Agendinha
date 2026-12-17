@@ -1,9 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
 export const USERS = {
-  joao: { email: "joao@barbeariajoao.com.br", password: process.env.SEED_PASSWORD ?? "senha12345" },
-  lucia: { email: "lucia@luciaranails.com.br", password: process.env.SEED_PASSWORD ?? "senha12345" },
-  admin: { email: process.env.ADMIN_EMAIL ?? "admin@exemplo.com.br", password: process.env.ADMIN_PASSWORD ?? "admin12345" },
+  joao: { email: "joao@barbeariajoao.com.br", password: process.env.SEED_PASSWORD || "senha12345" },
+  lucia: { email: "lucia@luciaranails.com.br", password: process.env.SEED_PASSWORD || "senha12345" },
+  admin: { email: process.env.ADMIN_EMAIL || "admin@exemplo.com.br", password: process.env.ADMIN_PASSWORD || "admin12345" },
 };
 
 export async function login(page: Page, who: keyof typeof USERS, next?: string) {

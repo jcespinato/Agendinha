@@ -2,10 +2,12 @@ import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { platformDb } from "@/db/client";
-import { sessions } from "@/db/schema";
+import { platformDb, withTenant } from "@/db/client";
+import { appointments, auditLog, customers, memberships, sessions, users } from "@/db/schema";
 import * as appointmentsRoute from "@/app/api/v1/appointments/route";
 import * as customerByIdRoute from "@/app/api/v1/customers/[id]/route";
+import * as customerExportRoute from "@/app/api/v1/customers/[id]/export/route";
+import * as customerAnonymizeRoute from "@/app/api/v1/customers/[id]/anonymize/route";
 import * as customersRoute from "@/app/api/v1/customers/route";
 import * as professionalsRoute from "@/app/api/v1/professionals/route";
 import * as publicRoute from "@/app/api/v1/public/[slug]/route";
@@ -13,7 +15,8 @@ import * as servicesRoute from "@/app/api/v1/services/route";
 import * as slugCheckRoute from "@/app/api/v1/slug-check/route";
 import * as healthRoute from "@/app/api/health/route";
 import { getCustomer } from "@/server/repo/customers";
-import { hashToken } from "@/server/auth/session";
+import { createSession, hashToken } from "@/server/auth/session";
+import { hashPassword } from "@/server/auth/password";
 import { createTenantFixture, type TenantFixture } from "./fixtures";
 
 /**
@@ -31,6 +34,8 @@ const MATRIX: Record<string, Entry> = {
   "api/v1/appointments/route.ts": { kind: "tenant", module: appointmentsRoute, methods: ["GET"] },
   "api/v1/customers/route.ts": { kind: "tenant", module: customersRoute, methods: ["GET"] },
   "api/v1/customers/[id]/route.ts": { kind: "tenant", module: customerByIdRoute, methods: ["GET", "PATCH"] },
+  "api/v1/customers/[id]/export/route.ts": { kind: "tenant", module: customerExportRoute, methods: ["GET"] },
+  "api/v1/customers/[id]/anonymize/route.ts": { kind: "tenant", module: customerAnonymizeRoute, methods: ["POST"] },
   "api/v1/services/route.ts": { kind: "tenant", module: servicesRoute, methods: ["GET"] },
   "api/v1/professionals/route.ts": { kind: "tenant", module: professionalsRoute, methods: ["GET"] },
 };
@@ -132,6 +137,91 @@ describe("/api/v1/customers/{id}", () => {
   it("sem login → 401", async () => {
     const res = await call(customerByIdRoute, "GET", `/api/v1/customers/${A.customerId}`, { params: { id: A.customerId } });
     expect(res.status).toBe(401);
+  });
+});
+
+describe("LGPD: exportar e anonimizar cliente", () => {
+  const newCustomer = (f: TenantFixture, name: string) =>
+    withTenant(f.tenantId, async (tx) => {
+      const [c] = await tx
+        .insert(customers)
+        .values({ tenantId: f.tenantId, name, phone: `+55119${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`, email: "pessoa@teste.dev", notes: "alergia a X" })
+        .returning();
+      return c.id;
+    });
+
+  it("A exporta o próprio cliente, com os agendamentos e sem tokens internos", async () => {
+    const res = await call(customerExportRoute, "GET", `/api/v1/customers/${A.customerId}/export`, { cookie: A.cookie, params: { id: A.customerId } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-disposition")).toContain("attachment");
+    const body = await res.json();
+    expect(body.cliente.id).toBe(A.customerId);
+    expect(body.agendamentos.map((a: { id: string }) => a.id)).toContain(A.appointmentId);
+    const text = JSON.stringify(body);
+    expect(text).not.toContain("manageTokenHash");
+    expect(text).not.toContain("tenantId");
+  });
+
+  it("A não exporta nem anonimiza o cliente de B (404)", async () => {
+    const exp = await call(customerExportRoute, "GET", `/api/v1/customers/${B.customerId}/export`, { cookie: A.cookie, params: { id: B.customerId } });
+    expect(exp.status).toBe(404);
+    expect(await exp.text()).not.toContain("Cliente rb");
+    const anon = await call(customerAnonymizeRoute, "POST", `/api/v1/customers/${B.customerId}/anonymize`, {
+      cookie: A.cookie,
+      params: { id: B.customerId },
+      body: { confirmar: true },
+    });
+    expect(anon.status).toBe(404);
+    expect((await getCustomer(B.tenantId, B.customerId))?.name).toBe("Cliente rb");
+  });
+
+  it("sem login → 401", async () => {
+    const res = await call(customerExportRoute, "GET", `/api/v1/customers/${A.customerId}/export`, { params: { id: A.customerId } });
+    expect(res.status).toBe(401);
+  });
+
+  it("anonimizar exige confirmação explícita", async () => {
+    const id = await newCustomer(A, "Sem confirmação");
+    const res = await call(customerAnonymizeRoute, "POST", `/api/v1/customers/${id}/anonymize`, { cookie: A.cookie, params: { id }, body: {} });
+    expect(res.status).toBe(400);
+    expect((await getCustomer(A.tenantId, id))?.name).toBe("Sem confirmação");
+  });
+
+  it("anonimizar apaga os dados pessoais, inclusive do log de auditoria, e mantém os agendamentos", async () => {
+    const id = await newCustomer(A, "Maria Pessoa");
+    await withTenant(A.tenantId, (tx) =>
+      tx.insert(auditLog).values({ tenantId: A.tenantId, action: "customer.update", entity: "customer", entityId: id, before: { name: "Maria Pessoa" } }),
+    );
+    const res = await call(customerAnonymizeRoute, "POST", `/api/v1/customers/${id}/anonymize`, { cookie: A.cookie, params: { id }, body: { confirmar: true } });
+    expect(res.status).toBe(200);
+    expect(await getCustomer(A.tenantId, id)).toBeNull();
+    const [row] = await withTenant(A.tenantId, (tx) => tx.select().from(customers).where(eq(customers.id, id)));
+    expect(row).toMatchObject({ name: "Cliente anonimizado", phone: "+999000000000", email: null, notes: null, birthDate: null, messagesConsent: false });
+    expect(row.deletedAt).not.toBeNull();
+    const logs = await withTenant(A.tenantId, (tx) => tx.select().from(auditLog).where(eq(auditLog.entityId, id)));
+    expect(JSON.stringify(logs)).not.toContain("Maria Pessoa");
+    expect(logs.map((l) => l.action)).toContain("customer.anonymize");
+    // o cliente original de A e os agendamentos dele continuam lá
+    const appts = await withTenant(A.tenantId, (tx) => tx.select().from(appointments).where(eq(appointments.customerId, A.customerId)));
+    expect(appts.length).toBeGreaterThan(0);
+  });
+
+  it("profissional (sem papel de dono/gerente) não exporta nem anonimiza", async () => {
+    const [u] = await platformDb()
+      .insert(users)
+      .values({ name: "Profissional A", email: `pro-${Date.now()}@teste.dev`, passwordHash: await hashPassword("senha12345") })
+      .returning();
+    await withTenant(A.tenantId, (tx) => tx.insert(memberships).values({ tenantId: A.tenantId, userId: u.id, role: "professional" }));
+    const { token } = await createSession(u.id, { activeTenantId: A.tenantId });
+    const cookie = `agd_sid=${encodeURIComponent(token)}`;
+    const exp = await call(customerExportRoute, "GET", `/api/v1/customers/${A.customerId}/export`, { cookie, params: { id: A.customerId } });
+    expect(exp.status).toBe(403);
+    const anon = await call(customerAnonymizeRoute, "POST", `/api/v1/customers/${A.customerId}/anonymize`, {
+      cookie,
+      params: { id: A.customerId },
+      body: { confirmar: true },
+    });
+    expect(anon.status).toBe(403);
   });
 });
 

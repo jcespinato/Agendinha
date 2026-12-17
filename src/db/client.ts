@@ -16,7 +16,7 @@ export function getPool(): Pool {
   if (!globalForDb.__agendinhaPool) {
     globalForDb.__agendinhaPool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+      max: Number(process.env.DATABASE_POOL_MAX || 10),
     });
   }
   return globalForDb.__agendinhaPool;

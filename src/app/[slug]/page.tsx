@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { CSSProperties } from "react";
+import { LegalLinks } from "@/components/legal/LegalFooter";
 import { Card } from "@/components/ui";
 import { t } from "@/i18n";
 import { waLink } from "@/lib/phone";
@@ -18,10 +19,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: tenant.name },
     description,
+    alternates: { canonical: `/${tenant.slug}` },
     openGraph: {
       title: tenant.name,
       description,
       type: "website",
+      url: `/${tenant.slug}`,
       images: tenant.coverUrl ? [tenant.coverUrl] : tenant.logoUrl ? [tenant.logoUrl] : [],
     },
   };
@@ -134,7 +137,7 @@ export default async function PublicBusinessPage({ params }: Props) {
 
         {tenant.whatsapp ? (
           <p className="text-center text-sm">
-            <a className="font-medium text-accent underline" href={waLink(tenant.whatsapp)} target="_blank" rel="noopener">
+            <a className="font-medium text-accent underline" href={waLink(tenant.whatsapp)} target="_blank" rel="noopener noreferrer">
               {t("public.whatsappQuestion")}
             </a>
           </p>
@@ -148,6 +151,7 @@ export default async function PublicBusinessPage({ params }: Props) {
             {t("public.footerCtaLink")}
           </Link>
         </p>
+        <LegalLinks className="mt-3" />
       </footer>
     </div>
   );

@@ -26,6 +26,8 @@ describe("validateSlug", () => {
     }
     expect(RESERVED_SLUGS.has("_next")).toBe(true);
     expect(validateSlug("mcp")).toBe("reserved");
+    // páginas legais da plataforma
+    expect(validateSlug("cookies")).toBe("reserved");
   });
 });
 

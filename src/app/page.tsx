@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalFooter } from "@/components/legal/LegalFooter";
 import { buttonClass } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatMoney } from "@/lib/time";
@@ -6,8 +8,15 @@ import { formatMoney } from "@/lib/time";
 // Lê variáveis de ambiente em tempo de execução (preço, URL pública).
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  title: { absolute: `${t("brand.name")} · ${t("landing.title")}` },
+  description: t("brand.tagline"),
+  alternates: { canonical: "/" },
+  openGraph: { title: t("landing.title"), description: t("landing.subtitle"), url: "/" },
+};
+
 export default function Home() {
-  const price = formatMoney(Number(process.env.PLATFORM_PRICE_CENTS ?? 5990));
+  const price = formatMoney(Number(process.env.PLATFORM_PRICE_CENTS || 5990));
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col px-5 py-10">
       <header className="flex items-center justify-between">
@@ -32,6 +41,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <LegalFooter />
     </main>
   );
 }

@@ -20,7 +20,7 @@ export type SessionUser = {
 };
 
 export function sessionTtlMs(): number {
-  return Number(process.env.SESSION_TTL_DAYS ?? 30) * 24 * 60 * 60 * 1000;
+  return Number(process.env.SESSION_TTL_DAYS || 30) * 24 * 60 * 60 * 1000;
 }
 
 export async function createSession(

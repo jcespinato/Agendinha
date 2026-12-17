@@ -18,7 +18,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             <p className="truncate text-xs text-muted">{session.user.name}</p>
           </div>
           <div className="flex items-center gap-1">
-            <Link href={`/${tenant.slug}`} className={buttonClass("ghost")} target="_blank">
+            <Link href={`/${tenant.slug}`} className={buttonClass("ghost")} target="_blank" rel="noopener noreferrer">
               {t("panel.viewPublicPage")}
             </Link>
             <form action={logoutAction}>

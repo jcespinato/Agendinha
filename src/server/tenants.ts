@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
 import { platformDb, withTenant, withUser } from "@/db/client";
 import { memberships, professionals, tenantSlugHistory, tenants, users } from "@/db/schema";
 import { SLUG_RE, validateSlug, type SlugProblem } from "@/lib/slug";
@@ -79,7 +79,7 @@ type CreateTenantInput = {
 export async function createTenant(input: CreateTenantInput): Promise<Tenant> {
   const problem = await checkSlug(input.slug);
   if (problem) throw new SlugError(problem);
-  const trialDays = input.trialDays ?? Number(process.env.TRIAL_DAYS ?? 7);
+  const trialDays = input.trialDays ?? Number(process.env.TRIAL_DAYS || 7);
   const [owner] = await platformDb().select().from(users).where(eq(users.id, input.ownerUserId)).limit(1);
   if (!owner) throw new Error("Dono não encontrado");
 
@@ -92,7 +92,7 @@ export async function createTenant(input: CreateTenantInput): Promise<Tenant> {
         slug: input.slug,
         phone: input.phone ?? null,
         whatsapp: input.phone ?? null,
-        timezone: input.timezone ?? process.env.DEFAULT_TIMEZONE ?? "America/Sao_Paulo",
+        timezone: input.timezone ?? (process.env.DEFAULT_TIMEZONE || "America/Sao_Paulo"),
         status: "trial",
         trialEndsAt: new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000),
       })
@@ -197,4 +197,13 @@ export async function listUserMemberships(userId: string): Promise<UserMembershi
 
 export async function listTenants(): Promise<Tenant[]> {
   return platformDb().select().from(tenants).where(isNull(tenants.deletedAt)).orderBy(asc(tenants.createdAt));
+}
+
+/** Páginas públicas que podem ir para o sitemap (negócios não excluídos e não suspensos). */
+export async function listPublicPages(): Promise<Array<{ slug: string; updatedAt: Date }>> {
+  return platformDb()
+    .select({ slug: tenants.slug, updatedAt: tenants.updatedAt })
+    .from(tenants)
+    .where(and(isNull(tenants.deletedAt), ne(tenants.status, "suspended")))
+    .orderBy(asc(tenants.slug));
 }

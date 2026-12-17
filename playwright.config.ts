@@ -1,7 +1,8 @@
+import "dotenv/config"; // mesmas senhas do seed (ADMIN_PASSWORD, SEED_PASSWORD) nos testes
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.E2E_PORT ?? 3100);
-const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
+const PORT = Number(process.env.E2E_PORT || 3100);
+const baseURL = process.env.E2E_BASE_URL || `http://localhost:${PORT}`;
 
 /**
  * Testes ponta a ponta em celular (mobile first). Rodam contra o banco de DATABASE_URL,

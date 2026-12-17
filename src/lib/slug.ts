@@ -10,6 +10,7 @@ export const RESERVED_SLUGS = new Set([
   "planos",
   "termos",
   "privacidade",
+  "cookies",
   "suporte",
   "static",
   "_next",

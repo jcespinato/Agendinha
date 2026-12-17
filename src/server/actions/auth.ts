@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { DOCUMENTOS_LEGAIS } from "@/config/empresa";
 import { platformDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { t } from "@/i18n";
@@ -106,7 +107,14 @@ export async function signupAction(_prev: FormState, form: FormData): Promise<Fo
 
   const [user] = await db
     .insert(users)
-    .values({ name: data.name, email: data.email, phone, passwordHash: await hashPassword(data.password) })
+    .values({
+      name: data.name,
+      email: data.email,
+      phone,
+      passwordHash: await hashPassword(data.password),
+      termsAcceptedAt: new Date(),
+      termsVersion: DOCUMENTOS_LEGAIS.versao,
+    })
     .returning();
   try {
     const tenant = await createTenant({ name: data.businessName, slug: data.slug, ownerUserId: user.id, phone });
