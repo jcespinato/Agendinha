@@ -1,0 +1,431 @@
+/**
+ * Modelo de dados (SDD §8).
+ *
+ * Regras:
+ * - IDs UUID, valores em centavos (inteiro), datas em UTC (timestamptz).
+ * - Toda tabela de dados do negócio tem `tenant_id` NOT NULL, `created_at`, `updated_at`, `deleted_at`.
+ * - RLS (FORCE) é ligado em toda tabela com `tenant_id` pela migração SQL customizada
+ *   (drizzle/0001_rls.sql). O teste `tests/integration/rls-coverage.test.ts` falha se
+ *   alguma tabela nova com `tenant_id` ficar sem RLS.
+ * - Relações entre tabelas de negócio usam FK composta (tenant_id, id) para que nem por
+ *   UUID conhecido seja possível apontar para um registro de outro negócio.
+ */
+import { sql } from "drizzle-orm";
+import {
+  type AnyPgColumn,
+  boolean,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+
+const timestamps = {
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+  deletedAt: ts("deleted_at"),
+};
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const tenantId = () =>
+  uuid("tenant_id")
+    .notNull()
+    .references((): AnyPgColumn => tenants.id, { onDelete: "cascade" });
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+export const tenantStatus = pgEnum("tenant_status", ["trial", "active", "past_due", "suspended"]);
+export const membershipRole = pgEnum("membership_role", ["owner", "manager", "professional"]);
+export const appointmentStatus = pgEnum("appointment_status", [
+  "pending",
+  "confirmed",
+  "in_service",
+  "completed",
+  "cancelled",
+  "no_show",
+]);
+export const appointmentOrigin = pgEnum("appointment_origin", ["online", "manual", "muse"]);
+export const paymentStatus = pgEnum("payment_status", ["unpaid", "paid", "partial", "courtesy"]);
+export const timeOffKind = pgEnum("time_off_kind", ["block", "day_off", "vacation", "holiday"]);
+export const customerSource = pgEnum("customer_source", ["online", "manual", "import", "muse"]);
+export const auditOrigin = pgEnum("audit_origin", ["panel", "admin", "customer", "muse", "system"]);
+
+// ---------------------------------------------------------------------------
+// Plataforma (sem tenant_id ou com tenant_id só como chave de roteamento)
+// ---------------------------------------------------------------------------
+
+export const tenants = pgTable(
+  "tenants",
+  {
+    id: id(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    status: tenantStatus("status").notNull().default("trial"),
+    timezone: text("timezone").notNull().default("America/Sao_Paulo"),
+    phone: text("phone"), // E.164
+    whatsapp: text("whatsapp"), // E.164
+    email: text("email"),
+    addressLine: text("address_line"),
+    city: text("city"),
+    state: text("state"),
+    postalCode: text("postal_code"),
+    about: text("about"),
+    logoUrl: text("logo_url"),
+    coverUrl: text("cover_url"),
+    primaryColor: text("primary_color").notNull().default("#B4693E"),
+    instagram: text("instagram"),
+    facebook: text("facebook"),
+    // Políticas de agendamento (SDD §5.5 / §8)
+    minAdvanceMinutes: integer("min_advance_minutes").notNull().default(60),
+    maxAdvanceDays: integer("max_advance_days").notNull().default(60),
+    cancelAdvanceMinutes: integer("cancel_advance_minutes").notNull().default(120),
+    slotStepMinutes: integer("slot_step_minutes").notNull().default(15),
+    allowMultipleServices: boolean("allow_multiple_services").notNull().default(true),
+    requireManualApproval: boolean("require_manual_approval").notNull().default(false),
+    trialEndsAt: ts("trial_ends_at"),
+    suspendedAt: ts("suspended_at"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("tenants_slug_key").on(t.slug)],
+);
+
+/** Slugs antigos: redirecionamento 301 por 90 dias (SDD §7.2). Lido antes de saber o tenant. */
+export const tenantSlugHistory = pgTable(
+  "tenant_slug_history",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    changedAt: ts("changed_at").notNull().defaultNow(),
+    expiresAt: ts("expires_at").notNull(),
+  },
+  (t) => [index("tenant_slug_history_slug_idx").on(t.slug)],
+);
+
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    email: text("email").notNull(), // sempre minúsculo
+    phone: text("phone"),
+    passwordHash: text("password_hash").notNull(),
+    isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),
+    lastLoginAt: ts("last_login_at"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("users_email_key").on(t.email)],
+);
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    /** sha256 do token do cookie; o token em si nunca é gravado. */
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    activeTenantId: uuid("active_tenant_id").references(() => tenants.id, { onDelete: "set null" }),
+    expiresAt: ts("expires_at").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+/** Batidas de rate limit (login, cadastro, verificação de slug), por chave. */
+export const rateLimitHits = pgTable(
+  "rate_limit_hits",
+  {
+    id: id(),
+    key: text("key").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("rate_limit_hits_key_idx").on(t.key, t.createdAt)],
+);
+
+// ---------------------------------------------------------------------------
+// Dados do negócio (RLS por tenant_id)
+// ---------------------------------------------------------------------------
+
+export const memberships = pgTable(
+  "memberships",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: membershipRole("role").notNull(),
+    ...timestamps,
+  },
+  (t) => [unique("memberships_tenant_user_key").on(t.tenantId, t.userId), index("memberships_user_idx").on(t.userId)],
+);
+
+export const professionals = pgTable(
+  "professionals",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    photoUrl: text("photo_url"),
+    bio: text("bio"),
+    /** Comissão em pontos-base: 4000 = 40,00%. */
+    commissionBps: integer("commission_bps").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [unique("professionals_tenant_id_key").on(t.tenantId, t.id), index("professionals_tenant_idx").on(t.tenantId)],
+);
+
+/**
+ * Jornada semanal: um registro por intervalo de trabalho, em minutos desde a meia-noite
+ * no fuso do negócio. A pausa (almoço) é o espaço entre dois intervalos do mesmo dia.
+ */
+export const workingHours = pgTable(
+  "working_hours",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    professionalId: uuid("professional_id").notNull(),
+    weekday: smallint("weekday").notNull(), // 0 = domingo … 6 = sábado
+    startMinute: integer("start_minute").notNull(),
+    endMinute: integer("end_minute").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.professionalId],
+      foreignColumns: [professionals.tenantId, professionals.id],
+      name: "working_hours_professional_fk",
+    }).onDelete("cascade"),
+    index("working_hours_prof_idx").on(t.tenantId, t.professionalId, t.weekday),
+  ],
+);
+
+/** Folgas, férias, feriados e bloqueios avulsos. professional_id nulo = negócio inteiro. */
+export const timeOff = pgTable(
+  "time_off",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    professionalId: uuid("professional_id"),
+    kind: timeOffKind("kind").notNull().default("block"),
+    startsAt: ts("starts_at").notNull(),
+    endsAt: ts("ends_at").notNull(),
+    reason: text("reason"),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.professionalId],
+      foreignColumns: [professionals.tenantId, professionals.id],
+      name: "time_off_professional_fk",
+    }).onDelete("cascade"),
+    index("time_off_range_idx").on(t.tenantId, t.startsAt),
+  ],
+);
+
+export const serviceCategories = pgTable(
+  "service_categories",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    name: text("name").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [unique("service_categories_tenant_id_key").on(t.tenantId, t.id)],
+);
+
+export const services = pgTable(
+  "services",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    categoryId: uuid("category_id"),
+    name: text("name").notNull(),
+    description: text("description"),
+    photoUrl: text("photo_url"),
+    durationMinutes: integer("duration_minutes").notNull(),
+    priceCents: integer("price_cents").notNull(),
+    bufferMinutes: integer("buffer_minutes").notNull().default(0),
+    /** Comissão específica do serviço (pontos-base); nulo = usa a do profissional. */
+    commissionBps: integer("commission_bps"),
+    /** Dias para considerar o cliente “sumido” neste serviço (RF-43). */
+    returnAfterDays: integer("return_after_days"),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    unique("services_tenant_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      columns: [t.tenantId, t.categoryId],
+      foreignColumns: [serviceCategories.tenantId, serviceCategories.id],
+      name: "services_category_fk",
+    }),
+    index("services_tenant_idx").on(t.tenantId),
+  ],
+);
+
+export const professionalServices = pgTable(
+  "professional_services",
+  {
+    tenantId: tenantId(),
+    professionalId: uuid("professional_id").notNull(),
+    serviceId: uuid("service_id").notNull(),
+    priceCents: integer("price_cents"),
+    durationMinutes: integer("duration_minutes"),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.professionalId, t.serviceId] }),
+    foreignKey({
+      columns: [t.tenantId, t.professionalId],
+      foreignColumns: [professionals.tenantId, professionals.id],
+      name: "professional_services_professional_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.tenantId, t.serviceId],
+      foreignColumns: [services.tenantId, services.id],
+      name: "professional_services_service_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const customers = pgTable(
+  "customers",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    name: text("name").notNull(),
+    phone: text("phone").notNull(), // E.164
+    email: text("email"),
+    birthDate: date("birth_date", { mode: "string" }),
+    notes: text("notes"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    messagesConsent: boolean("messages_consent").notNull().default(false),
+    optedOutAt: ts("opted_out_at"),
+    blocked: boolean("blocked").notNull().default(false),
+    source: customerSource("source").notNull().default("online"),
+    ...timestamps,
+  },
+  (t) => [
+    unique("customers_tenant_id_key").on(t.tenantId, t.id),
+    uniqueIndex("customers_tenant_phone_key").on(t.tenantId, t.phone).where(sql`deleted_at is null`),
+  ],
+);
+
+export const appointments = pgTable(
+  "appointments",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    customerId: uuid("customer_id").notNull(),
+    professionalId: uuid("professional_id").notNull(),
+    startsAt: ts("starts_at").notNull(),
+    /** Fim do atendimento (soma das durações). */
+    endsAt: ts("ends_at").notNull(),
+    /** Fim do bloqueio na agenda (fim + buffer). Usado pela restrição de exclusão. */
+    blockEndsAt: ts("block_ends_at").notNull(),
+    status: appointmentStatus("status").notNull().default("confirmed"),
+    origin: appointmentOrigin("origin").notNull().default("online"),
+    paymentStatus: paymentStatus("payment_status").notNull().default("unpaid"),
+    totalCents: integer("total_cents").notNull().default(0),
+    /** sha256 do token de gerenciamento (128 bits) enviado ao cliente. */
+    manageTokenHash: text("manage_token_hash"),
+    idempotencyKey: text("idempotency_key"),
+    notes: text("notes"),
+    confirmedAt: ts("confirmed_at"),
+    cancelledAt: ts("cancelled_at"),
+    cancelReason: text("cancel_reason"),
+    createdByUserId: uuid("created_by_user_id"),
+    ...timestamps,
+  },
+  (t) => [
+    unique("appointments_tenant_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      columns: [t.tenantId, t.customerId],
+      foreignColumns: [customers.tenantId, customers.id],
+      name: "appointments_customer_fk",
+    }),
+    foreignKey({
+      columns: [t.tenantId, t.professionalId],
+      foreignColumns: [professionals.tenantId, professionals.id],
+      name: "appointments_professional_fk",
+    }),
+    index("appointments_tenant_start_idx").on(t.tenantId, t.startsAt),
+    index("appointments_customer_idx").on(t.tenantId, t.customerId),
+    uniqueIndex("appointments_manage_token_key").on(t.manageTokenHash),
+    uniqueIndex("appointments_idempotency_key").on(t.tenantId, t.idempotencyKey),
+  ],
+);
+
+export const appointmentItems = pgTable(
+  "appointment_items",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    appointmentId: uuid("appointment_id").notNull(),
+    serviceId: uuid("service_id").notNull(),
+    name: text("name").notNull(),
+    priceCents: integer("price_cents").notNull(),
+    durationMinutes: integer("duration_minutes").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.appointmentId],
+      foreignColumns: [appointments.tenantId, appointments.id],
+      name: "appointment_items_appointment_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.tenantId, t.serviceId],
+      foreignColumns: [services.tenantId, services.id],
+      name: "appointment_items_service_fk",
+    }),
+    index("appointment_items_appointment_idx").on(t.tenantId, t.appointmentId),
+  ],
+);
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    userId: uuid("user_id"),
+    origin: auditOrigin("origin").notNull().default("panel"),
+    action: text("action").notNull(),
+    entity: text("entity").notNull(),
+    entityId: uuid("entity_id"),
+    before: jsonb("before"),
+    after: jsonb("after"),
+    ip: text("ip"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("audit_log_tenant_idx").on(t.tenantId, t.createdAt)],
+);

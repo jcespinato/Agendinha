@@ -1,0 +1,85 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { platformDb, withTenant } from "@/db/client";
+import { appointmentItems, appointments, customers, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
+import { hashPassword } from "@/server/auth/password";
+import { SESSION_COOKIE, createSession } from "@/server/auth/session";
+import { createTenant } from "@/server/tenants";
+
+export type TenantFixture = {
+  tenantId: string;
+  slug: string;
+  userId: string;
+  cookie: string;
+  professionalId: string;
+  serviceId: string;
+  customerId: string;
+  appointmentId: string;
+};
+
+let counter = 0;
+const uniq = () => `${Date.now().toString(36)}${(counter++).toString(36)}${randomUUID().slice(0, 4)}`;
+
+/** Cria um negócio completo (dono logado, profissional, serviço, cliente, agendamento). */
+export async function createTenantFixture(label: string): Promise<TenantFixture> {
+  const id = uniq();
+  const slug = `${label}-${id}`.slice(0, 30).replace(/-+$/, "");
+  const [user] = await platformDb()
+    .insert(users)
+    .values({ name: `Dono ${label}`, email: `${id}@teste.dev`, passwordHash: await hashPassword("senha12345") })
+    .returning();
+  const tenant = await createTenant({ name: `Negócio ${label}`, slug, ownerUserId: user.id });
+  const { token } = await createSession(user.id, { activeTenantId: tenant.id });
+
+  const data = await withTenant(tenant.id, async (tx) => {
+    const [pro] = await tx.select().from(professionals).where(eq(professionals.userId, user.id));
+    await tx.insert(workingHours).values({ tenantId: tenant.id, professionalId: pro.id, weekday: 1, startMinute: 540, endMinute: 1080 });
+    await tx.insert(timeOff).values({
+      tenantId: tenant.id,
+      professionalId: pro.id,
+      startsAt: new Date("2030-01-01T12:00:00Z"),
+      endsAt: new Date("2030-01-01T13:00:00Z"),
+      reason: "Almoço",
+    });
+    const [cat] = await tx.insert(serviceCategories).values({ tenantId: tenant.id, name: "Cabelo" }).returning();
+    const [svc] = await tx
+      .insert(services)
+      .values({ tenantId: tenant.id, categoryId: cat.id, name: `Corte ${label}`, durationMinutes: 30, priceCents: 5000 })
+      .returning();
+    await tx.insert(professionalServices).values({ tenantId: tenant.id, professionalId: pro.id, serviceId: svc.id });
+    const [cust] = await tx
+      .insert(customers)
+      .values({ tenantId: tenant.id, name: `Cliente ${label}`, phone: `+55119${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}` })
+      .returning();
+    const startsAt = new Date(Date.now() + 2 * 864e5);
+    const [appt] = await tx
+      .insert(appointments)
+      .values({
+        tenantId: tenant.id,
+        customerId: cust.id,
+        professionalId: pro.id,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 30 * 60_000),
+        blockEndsAt: new Date(startsAt.getTime() + 30 * 60_000),
+        totalCents: 5000,
+      })
+      .returning();
+    await tx.insert(appointmentItems).values({
+      tenantId: tenant.id,
+      appointmentId: appt.id,
+      serviceId: svc.id,
+      name: svc.name,
+      priceCents: 5000,
+      durationMinutes: 30,
+    });
+    return { professionalId: pro.id, serviceId: svc.id, customerId: cust.id, appointmentId: appt.id };
+  });
+
+  return {
+    tenantId: tenant.id,
+    slug: tenant.slug,
+    userId: user.id,
+    cookie: `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
+    ...data,
+  };
+}

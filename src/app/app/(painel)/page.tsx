@@ -1,0 +1,67 @@
+import { Badge, Card } from "@/components/ui";
+import { t } from "@/i18n";
+import { formatInZone, formatMoney } from "@/lib/time";
+import { requirePanel } from "@/server/context";
+import { loadDashboard } from "@/server/repo/dashboard";
+
+export const metadata = { title: "Início" };
+
+export default async function PanelHome() {
+  const { tenant } = await requirePanel();
+  const tz = tenant.timezone;
+  const { now, today: active, upcomingCount, services, professionals, customerCount } = await loadDashboard(tenant);
+
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          [t("panel.home.today"), active.length],
+          [t("panel.home.upcoming"), upcomingCount],
+          [t("panel.home.customers"), customerCount],
+          [t("panel.home.professionals"), professionals.length],
+        ].map(([label, value]) => (
+          <Card key={String(label)} className="p-4">
+            <p className="text-sm text-muted">{label}</p>
+            <p className="mt-1 font-serif text-3xl font-semibold">{value}</p>
+          </Card>
+        ))}
+      </div>
+
+      <Card>
+        <h2 className="font-serif text-xl font-semibold">
+          {t("panel.home.today")} · {formatInZone(now, "EEEE, d 'de' MMMM", tz)}
+        </h2>
+        {active.length === 0 ? (
+          <p className="mt-3 text-muted">{t("panel.home.none")}</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-line" data-testid="today-list">
+            {active.map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {formatInZone(a.startsAt, "HH:mm", tz)} · {a.customerName}
+                  </p>
+                  <p className="truncate text-sm text-muted">
+                    {a.services.join(" + ")} · {a.professionalName} · {formatMoney(a.totalCents)}
+                  </p>
+                </div>
+                <Badge tone={a.status === "confirmed" ? "ok" : "neutral"}>{t(`status.${a.status}`)}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card>
+        <h2 className="font-serif text-xl font-semibold">{t("panel.home.services")}</h2>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {services.map((s) => (
+            <li key={s.id} className="rounded-2xl bg-accent-soft px-4 py-3 text-sm">
+              <span className="font-medium">{s.name}</span> · {s.durationMinutes} min · {formatMoney(s.priceCents)}
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </>
+  );
+}

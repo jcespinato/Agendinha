@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Ver docs/DECISOES.md (D-03): todas as páginas são dinâmicas (dados por negócio),
+  // por isso o modelo de Cache Components fica desligado.
+  output: "standalone",
+  serverExternalPackages: ["@node-rs/argon2", "pg", "pg-boss"],
   turbopack: {
     rules: {
       "*.css": {
