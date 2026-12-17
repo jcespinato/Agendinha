@@ -6,12 +6,40 @@ import { dateRange } from "@/lib/slots";
 import { formatMoney, localDateKey } from "@/lib/time";
 import { requireManagerPanel } from "@/server/context";
 import { statsCsv, statsReport, type Kpis } from "@/server/stats";
+import { listCustomersWithStats } from "@/server/repo/customers";
+import { formatPhone, waLink } from "@/lib/phone";
 
 export const metadata = { title: "Estatísticas" };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KEYS = ["billedCents", "receivedCents", "appointments", "completed", "avgTicketCents", "newCustomers", "returningCustomers", "online", "noShowRate", "cancelRate"] as const;
 const fmt = (k: keyof Kpis, v: number) => (k.endsWith("Cents") ? formatMoney(v) : k.endsWith("Rate") ? `${(v * 100).toFixed(1).replace(".", ",")}%` : String(v));
+const MISSING_DAYS = 30;
+
+function PeopleList({ title, hint, rows, unit, testid }: { title: string; hint: string; rows: { id: string; name: string; phone: string; n: number }[]; unit: (n: number) => string; testid: string }) {
+  return (
+    <Card className="space-y-2">
+      <h2 className="font-semibold">{title}</h2>
+      <p className="text-xs text-muted">{hint}</p>
+      {rows.length ? (
+        <ol className="divide-y divide-line text-sm" data-testid={testid}>
+          {rows.map((c) => (
+            <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+              <span className="min-w-0">
+                <Link href={`/app/clientes/${c.id}`} className="block truncate font-medium hover:underline">{c.name}</Link>
+                <a href={waLink(c.phone)} target="_blank" rel="noopener" className="text-xs text-accent-ink underline">{formatPhone(c.phone)}</a>
+              </span>
+              <span className="shrink-0 tabular-nums text-muted">{unit(c.n)}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm text-muted">{t("stats.empty")}</p>
+      )}
+    </Card>
+  );
+}
+
 const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -30,6 +58,17 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const r = await statsReport(tenant, from, to);
   const csv = `data:text/csv;charset=utf-8,${encodeURIComponent("\uFEFF" + statsCsv(r))}`;
   const days = t("stats.weekdays").split(",");
+
+  // Listas de clientes (identificados pelo WhatsApp): sumidos, quem mais marca e quem mais cancela.
+  const custs = await listCustomersWithStats(tenant.id, { limit: 500 });
+  const now = Date.parse(`${today}T12:00:00Z`);
+  const away = custs
+    .filter((c) => c.lastVisit && now - c.lastVisit.getTime() > MISSING_DAYS * 864e5)
+    .map((c) => ({ ...c, n: Math.floor((now - c.lastVisit!.getTime()) / 864e5) }))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 10);
+  const top = custs.filter((c) => c.bookings > 0).sort((a, b) => b.bookings - a.bookings || b.spentCents - a.spentCents).slice(0, 10).map((c) => ({ ...c, n: c.bookings }));
+  const cancellers = custs.filter((c) => c.cancels > 0).sort((a, b) => b.cancels - a.cancels).slice(0, 10).map((c) => ({ ...c, n: c.cancels }));
 
   return (
     <div className="space-y-4">
@@ -94,6 +133,11 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
           {r.byPro.length ? <Bars label={t("stats.byPro")} rows={r.byPro.map((p) => ({ name: p.name, value: Number(p.count), text: String(p.count) }))} /> : <p className="text-sm text-muted">{t("stats.empty")}</p>}
           <p className="text-xs text-muted">{t("stats.customersTotal", { n: r.totalCustomers })}</p>
         </Card>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <PeopleList title={t("stats.awayTitle")} hint={t("stats.awayHint", { dias: MISSING_DAYS })} rows={away} unit={(n) => t("stats.daysAgo", { n })} testid="stats-away" />
+        <PeopleList title={t("stats.topTitle")} hint={t("stats.topHint")} rows={top} unit={(n) => t("stats.times", { n })} testid="stats-top" />
+        <PeopleList title={t("stats.cancelTitle")} hint={t("stats.cancelHint")} rows={cancellers} unit={(n) => t("stats.cancels", { n })} testid="stats-cancels" />
       </div>
     </div>
   );

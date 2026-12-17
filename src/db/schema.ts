@@ -96,7 +96,7 @@ export const tenants = pgTable(
     // Políticas de agendamento (SDD §5.5 / §8)
     minAdvanceMinutes: integer("min_advance_minutes").notNull().default(60),
     maxAdvanceDays: integer("max_advance_days").notNull().default(60),
-    cancelAdvanceMinutes: integer("cancel_advance_minutes").notNull().default(120),
+    cancelAdvanceMinutes: integer("cancel_advance_minutes").notNull().default(1440),
     slotStepMinutes: integer("slot_step_minutes").notNull().default(15),
     allowMultipleServices: boolean("allow_multiple_services").notNull().default(true),
     requireManualApproval: boolean("require_manual_approval").notNull().default(false),

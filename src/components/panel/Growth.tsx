@@ -9,13 +9,9 @@ import {
   addCouponAction,
   addGalleryPhotoAction,
   addPackageAction,
-  addPromotionAction,
   bulkPreviewAction,
-  redeemLoyaltyAction,
   removeCouponAction,
   removeGalleryPhotoAction,
-  removePromotionAction,
-  saveLoyaltyAction,
   sendBulkAction,
   setReviewHiddenAction,
   consumePackageSessionAction,
@@ -39,27 +35,6 @@ function useRun() {
 }
 
 const select = "block min-h-11 w-full rounded-2xl border border-line bg-surface px-3";
-
-export function LoyaltyForm({ goal, reward }: { goal: number; reward: string }) {
-  const { run, pending, note } = useRun();
-  const [d, setD] = useState({ goal, reward });
-  return (
-    <div className="space-y-3">
-      {note}
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t("growth.loyaltyGoal")}>
-          <Input type="number" min={0} max={50} value={d.goal} onChange={(e) => setD({ ...d, goal: Number(e.target.value) })} />
-        </Field>
-        <Field label={t("growth.loyaltyReward")}>
-          <Input value={d.reward} onChange={(e) => setD({ ...d, reward: e.target.value })} placeholder="1 corte grátis" />
-        </Field>
-      </div>
-      <Button disabled={pending} onClick={() => run(() => saveLoyaltyAction(d))}>
-        {t("common.save")}
-      </Button>
-    </div>
-  );
-}
 
 export function CouponForm() {
   const { run, pending, note } = useRun();
@@ -92,47 +67,13 @@ export function CouponForm() {
   );
 }
 
-export function RemoveButton({ kind, id }: { kind: "coupon" | "promo" | "photo"; id: string }) {
+export function RemoveButton({ kind, id }: { kind: "coupon" | "photo"; id: string }) {
   const { run, pending } = useRun();
-  const fn = kind === "coupon" ? removeCouponAction : kind === "promo" ? removePromotionAction : removeGalleryPhotoAction;
+  const fn = kind === "coupon" ? removeCouponAction : removeGalleryPhotoAction;
   return (
     <button className="text-sm text-danger underline" disabled={pending} onClick={() => run(() => fn(id))}>
       {t("growth.remove")}
     </button>
-  );
-}
-
-export function PromoForm() {
-  const { run, pending, note } = useRun();
-  const [d, setD] = useState({ weekday: 2, from: "09:00", to: "12:00", percent: 15 });
-  const days = t("stats.weekdays").split(",");
-  return (
-    <div className="space-y-3 rounded-3xl border border-line p-4">
-      {note}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Field label={t("growth.weekday")}>
-          <select className={select} value={d.weekday} onChange={(e) => setD({ ...d, weekday: Number(e.target.value) })}>
-            {days.map((x, i) => (
-              <option key={x} value={i}>
-                {x}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label={t("growth.percent")}>
-          <Input type="number" min={1} max={90} value={d.percent} onChange={(e) => setD({ ...d, percent: Number(e.target.value) })} />
-        </Field>
-        <Field label={t("growth.from")}>
-          <Input type="time" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })} />
-        </Field>
-        <Field label={t("growth.to")}>
-          <Input type="time" value={d.to} onChange={(e) => setD({ ...d, to: e.target.value })} />
-        </Field>
-      </div>
-      <Button disabled={pending} onClick={() => run(() => addPromotionAction(d))}>
-        {t("growth.add")}
-      </Button>
-    </div>
   );
 }
 
@@ -210,18 +151,6 @@ export function GalleryUpload() {
       </div>
       <Button disabled={pending}>{t("growth.upload")}</Button>
     </form>
-  );
-}
-
-export function RedeemButton({ customerId, label }: { customerId: string; label: string }) {
-  const { run, pending, note } = useRun();
-  return (
-    <span className="space-y-2">
-      {note}
-      <Button variant="secondary" disabled={pending} onClick={() => run(() => redeemLoyaltyAction(customerId))}>
-        {label}
-      </Button>
-    </span>
   );
 }
 

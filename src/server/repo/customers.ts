@@ -72,6 +72,8 @@ export async function listCustomersWithStats(tenantId: string, opts: { q?: strin
         customerId: appointments.customerId,
         visits: sql<number>`count(*) filter (where ${appointments.status} = 'completed')::int`,
         noShows: sql<number>`count(*) filter (where ${appointments.status} = 'no_show')::int`,
+        cancels: sql<number>`count(*) filter (where ${appointments.status} = 'cancelled')::int`,
+        bookings: sql<number>`count(*) filter (where ${appointments.status} <> 'cancelled')::int`,
         spent: sql<number>`coalesce(sum(${appointments.totalCents}) filter (where ${appointments.status} = 'completed'), 0)::int`,
         last: sql<Date | null>`max(${appointments.startsAt}) filter (where ${appointments.status} = 'completed')`,
       })
@@ -85,6 +87,9 @@ export async function listCustomersWithStats(tenantId: string, opts: { q?: strin
       ...c,
       visits: s?.visits ?? 0,
       noShows: s?.noShows ?? 0,
+      cancels: s?.cancels ?? 0,
+      /** Vezes que marcou (sem contar os cancelados). */
+      bookings: s?.bookings ?? 0,
       spentCents: s?.spent ?? 0,
       lastVisit: s?.last ? new Date(s.last) : null,
       attention: (s?.noShows ?? 0) >= NO_SHOW_ATTENTION,

@@ -15,6 +15,7 @@ let nextKey = 1;
 export function CreateBusinessForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(createBusinessAction, {});
   const [rows, setRows] = useState<number[]>([0]);
+  const [pros, setPros] = useState<number[]>([]);
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const fe = state.fieldErrors ?? {};
@@ -99,6 +100,58 @@ export function CreateBusinessForm() {
       </Card>
 
       <Card>
+        <h2 className="font-display text-xl font-semibold">{t("adminBiz.sectionPros")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("adminBiz.prosHint")}</p>
+        {fe.professionals ? <div className="mt-3"><Alert>{fe.professionals}</Alert></div> : null}
+        <label className="mt-4 flex items-center gap-3 text-sm">
+          <input type="checkbox" name="ownerWorks" defaultChecked className="size-5 accent-[var(--accent-fill)]" />
+          {t("adminBiz.ownerWorks")}
+        </label>
+        <ol className="mt-4 space-y-4">
+          {pros.map((key) => (
+            <li key={key} className="space-y-3 rounded-2xl border border-line p-4" data-testid="pro-row">
+              <input type="hidden" name="pro_keys" value={key} />
+              {fe[`pro_${key}`] ? <Alert>{fe[`pro_${key}`]}</Alert> : null}
+              <Field label={t("adminBiz.proName")}>
+                <Input name={`pro_${key}_name`} required />
+              </Field>
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold">{t("adminBiz.proDays")}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                    <label key={d} className="flex min-h-10 items-center gap-2 rounded-full border border-line px-3 text-sm">
+                      <input type="checkbox" name={`pro_${key}_d${d}`} defaultChecked={d !== 0} className="size-4 accent-[var(--accent-fill)]" />
+                      {t("adminBiz.weekdaysLong").split(",")[d].slice(0, 3)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Field label={t("adminBiz.proFrom")}>
+                  <Input type="time" name={`pro_${key}_start`} defaultValue="08:00" step={900} />
+                </Field>
+                <Field label={t("adminBiz.proTo")}>
+                  <Input type="time" name={`pro_${key}_end`} defaultValue="18:00" step={900} />
+                </Field>
+                <Field label={t("adminBiz.proLunchFrom")}>
+                  <Input type="time" name={`pro_${key}_lunch_start`} defaultValue="12:00" step={900} />
+                </Field>
+                <Field label={t("adminBiz.proLunchTo")}>
+                  <Input type="time" name={`pro_${key}_lunch_end`} defaultValue="13:00" step={900} />
+                </Field>
+              </div>
+              <Button type="button" variant="ghost" onClick={() => setPros(pros.filter((r) => r !== key))}>
+                {t("adminBiz.removePro")}
+              </Button>
+            </li>
+          ))}
+        </ol>
+        <Button type="button" variant="secondary" className="mt-4" onClick={() => setPros([...pros, nextKey++])} data-testid="add-pro">
+          + {t("adminBiz.addPro")}
+        </Button>
+      </Card>
+
+      <Card>
         <h2 className="font-display text-xl font-semibold">{t("adminBiz.sectionOwner")}</h2>
         <p className="mt-1 text-sm text-muted">{t("adminBiz.ownerHint")}</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -112,7 +165,6 @@ export function CreateBusinessForm() {
             <Input name="ownerPassword" type="password" minLength={8} autoComplete="new-password" />
           </Field>
         </div>
-        <p className="mt-3 text-sm text-muted">{t("adminBiz.hoursNote")}</p>
       </Card>
 
       <Button type="submit" disabled={pending} className="w-full sm:w-auto">

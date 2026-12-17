@@ -32,8 +32,14 @@ export type BusinessProfile = {
   instagram?: string | null;
 };
 
+/** Profissional cadastrado junto com o negócio: nome e jornada (dia, início, fim em minutos). */
+export type ProfessionalInput = { name: string; hours: Array<[number, number, number]> };
+
 export type CreateBusinessInput = BusinessProfile & {
   slug: string;
+  /** O dono também atende (com a jornada padrão). Padrão: sim. */
+  ownerWorks?: boolean;
+  professionals?: ProfessionalInput[];
   owner: { name: string; email: string; password?: string | null };
   logo?: File | null;
   services: ServiceInput[];
@@ -128,9 +134,24 @@ export async function createBusiness(input: CreateBusinessInput, actorUserId: st
     await withTenant(tenant.id, async (tx) => {
       const logoUrl = input.logo && !isEmptyFile(input.logo) ? await storeImage(tx, tenant.id, input.logo, "logo") : null;
       const [pro] = await tx.select({ id: professionals.id }).from(professionals).where(eq(professionals.userId, owner.id));
-      await tx.insert(workingHours).values(
-        DEFAULT_HOURS.map(([weekday, startMinute, endMinute]) => ({ tenantId: tenant.id, professionalId: pro.id, weekday, startMinute, endMinute })),
-      );
+      if (input.ownerWorks === false) {
+        // O dono só administra: some da agenda do cliente.
+        await tx.update(professionals).set({ active: false }).where(eq(professionals.id, pro.id));
+      } else {
+        await tx.insert(workingHours).values(
+          DEFAULT_HOURS.map(([weekday, startMinute, endMinute]) => ({ tenantId: tenant.id, professionalId: pro.id, weekday, startMinute, endMinute })),
+        );
+      }
+      // Demais profissionais (manicures, barbeiros…), cada um com a própria jornada.
+      for (const [i, p] of (input.professionals ?? []).entries()) {
+        const [row] = await tx
+          .insert(professionals)
+          .values({ tenantId: tenant.id, name: p.name.trim(), sortOrder: i + 1 })
+          .returning({ id: professionals.id });
+        if (p.hours.length) {
+          await tx.insert(workingHours).values(p.hours.map(([weekday, startMinute, endMinute]) => ({ tenantId: tenant.id, professionalId: row.id, weekday, startMinute, endMinute })));
+        }
+      }
       const cache = new Map<string, string>();
       for (const [i, svc] of input.services.entries()) await insertService(tx, tenant.id, svc, i, cache);
       await db

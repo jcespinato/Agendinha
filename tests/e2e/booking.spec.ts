@@ -14,9 +14,17 @@ test.describe("agendamento pelo link (celular)", () => {
     await page.getByRole("button", { name: /Continuar/ }).click();
 
     await expect(page.getByText("Passo 2 de 4 · Data")).toBeVisible();
+    // Um dia com folga: o cliente só desmarca sozinho até 1 dia antes.
     const free = page.locator("[data-testid=calendar] button[data-status=free]");
     await expect(free.first()).toBeVisible();
-    await free.first().click();
+    const limit = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
+    let dates = await free.evaluateAll((els) => els.map((e) => e.getAttribute("data-date")!));
+    if (!dates.some((d) => d >= limit)) {
+      await page.getByRole("button", { name: "Próximo mês" }).click();
+      await expect(free.first()).toBeVisible();
+      dates = await free.evaluateAll((els) => els.map((e) => e.getAttribute("data-date")!));
+    }
+    await page.locator(`[data-testid=calendar] button[data-date="${dates.find((d) => d >= limit)}"]`).click();
 
     await expect(page.getByText("Passo 3 de 4 · Horário")).toBeVisible();
     await page.getByTestId("flow-times").first().getByRole("button").first().click();

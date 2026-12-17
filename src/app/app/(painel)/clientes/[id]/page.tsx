@@ -10,8 +10,8 @@ import { anonymizeCustomerAction, toggleBlockedAction } from "@/server/actions/c
 import { requireManagerPanel } from "@/server/context";
 import { ChargeButton, ChargesOffToggle } from "@/components/panel/Finance";
 import { customerBalance } from "@/server/finance";
-import { listPackages, loyaltyStatus } from "@/server/growth";
-import { PackageForm, RedeemButton, UseSessionButton } from "@/components/panel/Growth";
+import { listPackages } from "@/server/growth";
+import { PackageForm, UseSessionButton } from "@/components/panel/Growth";
 import { NO_SHOW_ATTENTION, customerHistory, getCustomer } from "@/server/repo/customers";
 
 export const metadata = { title: "Cliente" };
@@ -29,7 +29,6 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const tz = tenant.timezone;
   const balance = await customerBalance(tenant, c.id);
   const lgpdError = (await searchParams).lgpd === "confirmar";
-  const loyalty = await loyaltyStatus(tenant, c.id);
   const packages = await listPackages(tenant.id, c.id);
   return (
     <div className="space-y-4">
@@ -52,16 +51,6 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           </div>
         ) : null}
         <ChargesOffToggle customerId={c.id} off={c.chargesOff} />
-        {loyalty ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-accent-soft p-3 text-sm" data-testid="loyalty">
-            <span aria-hidden className="tracking-widest text-accent-ink">
-              {"●".repeat(Math.min(loyalty.stamps, loyalty.goal))}
-              {"○".repeat(Math.max(0, loyalty.goal - loyalty.stamps))}
-            </span>
-            <strong>{t("growth.loyaltyStatus", { carimbos: Math.min(loyalty.stamps, loyalty.goal), meta: loyalty.goal })}</strong>
-            {loyalty.canRedeem ? <RedeemButton customerId={c.id} label={t("growth.loyaltyRedeem", { premio: loyalty.reward })} /> : null}
-          </div>
-        ) : null}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             [t("customers.statVisits"), String(done.length)],

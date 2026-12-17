@@ -87,6 +87,36 @@ function readServiceHours(form: FormData, fieldErrors: Record<string, string>) {
   return out;
 }
 
+/** Lê os profissionais do formulário de criação: nome, dias, horário e almoço opcional. */
+function readProfessionals(form: FormData, fieldErrors: Record<string, string>) {
+  const toMin = (v: string) => {
+    const m = /^(\d{2}):(\d{2})$/.exec(v);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+  };
+  const out: { name: string; hours: Array<[number, number, number]> }[] = [];
+  for (const key of form.getAll("pro_keys").map(String)) {
+    const name = str(form, `pro_${key}_name`);
+    if (!name) continue;
+    const start = toMin(str(form, `pro_${key}_start`));
+    const end = toMin(str(form, `pro_${key}_end`));
+    const ls = str(form, `pro_${key}_lunch_start`) ? toMin(str(form, `pro_${key}_lunch_start`)) : null;
+    const le = str(form, `pro_${key}_lunch_end`) ? toMin(str(form, `pro_${key}_lunch_end`)) : null;
+    const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => form.get(`pro_${key}_d${d}`) === "on");
+    const lunchOk = ls === null && le === null ? true : ls !== null && le !== null && start < ls && ls < le && le < end;
+    if (!(start < end) || !lunchOk) {
+      fieldErrors[`pro_${key}`] = t("adminBiz.proHoursInvalid");
+      continue;
+    }
+    if (days.length === 0) {
+      fieldErrors[`pro_${key}`] = t("adminBiz.serviceHoursNone");
+      continue;
+    }
+    const ranges: Array<[number, number]> = ls !== null && le !== null ? [[start, ls], [le, end]] : [[start, end]];
+    out.push({ name, hours: days.flatMap((d) => ranges.map(([a, b]) => [d, a, b] as [number, number, number])) });
+  }
+  return out;
+}
+
 function imageMessage(err: unknown): string | null {
   if (err instanceof ImageError) return err.reason === "too_big" ? t("adminBiz.photoTooBig") : t("adminBiz.invalidPhoto");
   return null;
@@ -119,12 +149,17 @@ export async function createBusinessAction(_prev: FormState, form: FormData): Pr
     });
   });
   if (services.length === 0) fieldErrors.services = t("adminBiz.needOneService");
+
+  // Profissionais: linhas pro_{chave}_*, na ordem de pro_keys.
+  const ownerWorks = form.get("ownerWorks") === "on";
+  const professionals = readProfessionals(form, fieldErrors);
+  if (!ownerWorks && professionals.length === 0) fieldErrors.professionals = t("adminBiz.needOnePro");
   if (Object.keys(fieldErrors).length) return { fieldErrors, error: t("common.checkFields") };
 
   let tenantId: string;
   try {
     const tenant = await createBusiness(
-      { ...profile, slug, owner, logo: fileOf(form.get("logo")), services },
+      { ...profile, slug, owner, logo: fileOf(form.get("logo")), services, ownerWorks, professionals },
       admin.user.id,
     );
     tenantId = tenant.id;

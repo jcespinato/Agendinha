@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { withTenant, type Tx } from "@/db/client";
-import { appointments, coupons, customerPackages, customers, galleryPhotos, loyaltyRedemptions, promotions, reviews } from "@/db/schema";
+import { appointments, coupons, customerPackages, customers, galleryPhotos, reviews } from "@/db/schema";
 import { localDateKey } from "@/lib/time";
 import { audit } from "./audit";
 import { enqueueMessage, missingCustomers } from "./messaging";
@@ -9,44 +9,15 @@ import type { Tenant } from "./tenants";
 
 const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 
-/** Fase 5 (SDD RF-11, RF-17, RF-27–RF-30, RF-47): fidelidade, pacotes, avaliações, galeria, cupons, promoções e envio em massa. */
+/** Fase 5 (SDD RF-11, RF-17, RF-27–RF-30, RF-47): pacotes, avaliações, galeria, cupons e envio em massa. */
 
 export class GrowthError extends Error {
-  constructor(public readonly code: "invalid_coupon" | "not_found" | "invalid" | "no_sessions" | "not_enough_stamps" | "already_answered") {
+  constructor(public readonly code: "invalid_coupon" | "not_found" | "invalid" | "no_sessions" | "already_answered") {
     super(code);
   }
 }
 
 type Actor = { userId?: string | null };
-
-// ---------------------------------------------------------------------------
-// Fidelidade (carimbos)
-// ---------------------------------------------------------------------------
-
-export async function loyaltyStatus(tenant: Tenant, customerId: string) {
-  if (!tenant.loyaltyGoal) return null;
-  return withTenant(tenant.id, async (tx) => {
-    const [{ done }] = await tx
-      .select({ done: sql<number>`count(*)::int` })
-      .from(appointments)
-      .where(and(eq(appointments.customerId, customerId), eq(appointments.status, "completed"), isNull(appointments.deletedAt)));
-    const [{ used }] = await tx
-      .select({ used: sql<number>`count(*)::int` })
-      .from(loyaltyRedemptions)
-      .where(and(eq(loyaltyRedemptions.customerId, customerId), isNull(loyaltyRedemptions.deletedAt)));
-    const stamps = Number(done) - Number(used) * tenant.loyaltyGoal;
-    return { goal: tenant.loyaltyGoal, reward: tenant.loyaltyReward ?? "", stamps: Math.max(0, stamps), canRedeem: stamps >= tenant.loyaltyGoal, redeemed: Number(used) };
-  });
-}
-
-export async function redeemLoyalty(tenant: Tenant, customerId: string, actor: Actor) {
-  const s = await loyaltyStatus(tenant, customerId);
-  if (!s?.canRedeem) throw new GrowthError("not_enough_stamps");
-  await withTenant(tenant.id, async (tx) => {
-    const [row] = await tx.insert(loyaltyRedemptions).values({ tenantId: tenant.id, customerId, note: tenant.loyaltyReward }).returning({ id: loyaltyRedemptions.id });
-    await audit(tx, { tenantId: tenant.id, userId: actor.userId, action: "loyalty.redeem", entity: "customer", entityId: customerId, after: { redemption: row.id } });
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Pacotes e mensalidade do cliente
@@ -162,29 +133,12 @@ export async function listCoupons(tenantId: string) {
   return withTenant(tenantId, (tx) => tx.select().from(coupons).where(isNull(coupons.deletedAt)).orderBy(desc(coupons.createdAt)));
 }
 
-export async function listPromotions(tenantId: string, opts: { activeOnly?: boolean } = {}) {
-  return withTenant(tenantId, (tx) =>
-    tx
-      .select()
-      .from(promotions)
-      .where(and(isNull(promotions.deletedAt), opts.activeOnly ? eq(promotions.active, true) : undefined))
-      .orderBy(asc(promotions.weekday), asc(promotions.startMinute)),
-  );
-}
-
-/** Percentual da promoção que vale para o início escolhido (0 se nenhuma). */
-export function promoPercent(list: { weekday: number; startMinute: number; endMinute: number; percent: number; active: boolean }[], weekday: number, minute: number) {
-  return list.filter((p) => p.active && p.weekday === weekday && minute >= p.startMinute && minute < p.endMinute).reduce((m, p) => Math.max(m, p.percent), 0);
-}
-
 /**
- * Desconto da reserva: o maior entre a promoção do horário e o cupom. O uso do cupom é
+ * Desconto da reserva: só por cupom (a promoção por horário saiu, D-43). O uso do cupom é
  * contado na mesma transação da reserva (com limite de usos atômico).
  */
 export async function bookingDiscount(tx: Tx, tenant: Tenant, input: { date: string; minute: number; weekday: number; priceCents: number; couponCode?: string | null }, now = new Date()) {
-  const promos = await tx.select().from(promotions).where(and(isNull(promotions.deletedAt), eq(promotions.active, true)));
-  const promo = promoPercent(promos, input.weekday, input.minute);
-  let best = { cents: Math.round((input.priceCents * promo) / 100), code: promo ? `PROMO${promo}` : null as string | null };
+  let best = { cents: 0, code: null as string | null };
   const code = input.couponCode ? normalizeCode(input.couponCode) : "";
   if (code) {
     const today = localDateKey(now, tenant.timezone);

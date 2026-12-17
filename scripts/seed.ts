@@ -17,7 +17,6 @@ import {
   expenses,
   payments,
   products,
-  promotions,
   reviews,
   professionalServices,
   professionals,
@@ -210,8 +209,6 @@ async function seedBusiness(b: BusinessSeed) {
       email: b.owner.email,
       pixKey: b.owner.email,
       pixHolder: b.name,
-      loyaltyGoal: b.slug === "barbeariajoao" ? 10 : 8,
-      loyaltyReward: b.slug === "barbeariajoao" ? "1 corte grátis" : "1 esmaltação grátis",
     })
     .where(eq(tenants.id, tenant.id));
   const tz = tenant.timezone;
@@ -388,7 +385,6 @@ async function seedBusiness(b: BusinessSeed) {
     ]);
     // Fase 5: cupom, promoção de horário vago e avaliações dos atendimentos concluídos
     await tx.insert(coupons).values({ tenantId: tenant.id, code: "PRIMEIRA10", percent: 10, maxUses: 50 });
-    await tx.insert(promotions).values({ tenantId: tenant.id, weekday: 2, startMinute: H(9), endMinute: H(12), percent: 15 });
     const done = await tx.select({ id: appointments.id, customerId: appointments.customerId }).from(appointments).where(eq(appointments.status, "completed")).limit(40);
     const COMMENTS = ["Atendimento excelente, super recomendo!", "Pontual e caprichoso. Voltarei!", "Ambiente muito bom e preço justo.", null, "Melhor da região.", null, "Gostei muito, só achei a espera um pouco longa.", null];
     for (const [i, d] of done.entries()) {

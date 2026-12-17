@@ -53,6 +53,12 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
     await rows.nth(1).getByLabel("Duração").selectOption("90");
     await rows.nth(1).getByLabel("Preço (R$)").fill("85");
 
+    // Segunda profissional, com os próprios horários
+    await page.getByTestId("add-pro").click();
+    const pro = page.getByTestId("pro-row").first();
+    await pro.getByLabel("Nome do profissional").fill("Bia Manicure");
+    await pro.getByLabel("Das", { exact: true }).fill("10:00");
+
     await page.getByLabel("Nome do dono").fill("Ana Teste");
     await page.getByLabel("E-mail do dono").fill(`ana-${id}@teste.dev`);
     await page.getByLabel("Senha inicial do dono").fill("senha12345");
@@ -81,6 +87,8 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
     await page.getByLabel("Senha").fill("senha12345");
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page.getByText(`Ana Unhas ${id}`).first()).toBeVisible();
+    await page.goto("/app/equipe");
+    await expect(page.getByText("Bia Manicure")).toBeVisible();
   });
 
   test("admin edita preço de um serviço", async ({ page }) => {

@@ -28,8 +28,6 @@ type Props = {
   professionals: FlowProfessional[];
   /** Remarcação: serviços fixos, termina chamando a API do link do cliente. */
   reschedule?: { token: string; serviceIds: string[]; professionalId: string };
-  /** Promoções de horário vago (mostradas como "−X%" nos horários). */
-  promotions?: Promo[];
 };
 
 type DayStatus = "free" | "short_only" | "full" | "closed";
@@ -43,12 +41,6 @@ type Done = {
   totalCents: number;
   discountCents?: number;
   manageUrl: string | null;
-};
-type Promo = { weekday: number; startMinute: number; endMinute: number; percent: number };
-const promoFor = (list: Promo[] | undefined, date: string | null, minute: number) => {
-  if (!list?.length || !date) return 0;
-  const wd = new Date(`${date}T12:00:00Z`).getUTCDay();
-  return list.filter((p) => p.weekday === wd && minute >= p.startMinute && minute < p.endMinute).reduce((m, p) => Math.max(m, p.percent), 0);
 };
 
 /** Ordem do cliente: serviço, dia, horário e confirmação (remarcar começa no dia). */
@@ -475,7 +467,6 @@ export function BookingFlow(props: Props) {
                         className={cx("min-h-11 rounded-2xl border text-sm font-semibold", minute === s.minute ? "border-accent bg-accent text-accent-contrast" : "border-line bg-surface hover:border-accent")}
                       >
                         {hhmm(s.minute)}
-                        {promoFor(props.promotions, date, s.minute) ? <span className="block text-[10px] font-bold text-ok">−{promoFor(props.promotions, date, s.minute)}%</span> : null}
                       </button>
                     ))}
                   </div>

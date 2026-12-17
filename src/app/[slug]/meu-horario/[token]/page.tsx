@@ -39,7 +39,8 @@ export default async function ManagePage({ params, searchParams }: Props) {
   const changeable = a.status !== "cancelled" && a.status !== "completed" && canChange(tenant, a.startsAt);
   const tz = tenant.timezone;
   const title = `${a.items.map((i) => i.name).join(" + ")} · ${tenant.name}`;
-  const hours = Math.round(tenant.cancelAdvanceMinutes / 60);
+  const adv = tenant.cancelAdvanceMinutes;
+  const hours = adv % 1440 === 0 ? (adv === 1440 ? "1 dia" : `${adv / 1440} dias`) : `${Math.round(adv / 60)}h`;
 
   return (
     <div style={style} className="min-h-dvh">
@@ -76,7 +77,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
         ) : a.status !== "cancelled" ? (
           <>
             <ManageActions slug={tenant.slug} token={token} canChange={changeable} title={title} start={a.startsAt.toISOString()} end={a.endsAt.toISOString()} />
-            {!changeable && a.status !== "completed" ? <p className="text-sm text-muted">{t("manage.tooLate", { horas: `${hours}h` })}</p> : null}
+            {!changeable && a.status !== "completed" ? <p className="text-sm text-muted">{t("manage.tooLate", { horas: hours })}</p> : null}
           </>
         ) : null}
 

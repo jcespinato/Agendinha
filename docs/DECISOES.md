@@ -105,6 +105,16 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Horário por serviço**: cada serviço pode seguir a jornada do negócio ou ter dias e faixas próprios (uma faixa por dia). O horário final é a jornada do profissional ∩ as faixas do serviço; com vários serviços, vale a interseção de todos.
 - **Agenda do dono**: além da grade, o dia escolhido (pelo seletor de data ou pelo mês) mostra a lista de atendimentos com hora, cliente, serviços e valor.
 
+## D-43 Clientes, profissionais e cupons (segunda rodada de ajustes do João)
+
+- **Cliente = WhatsApp**: um cliente por número no negócio (índice único). Se a pessoa digitar o nome de outro jeito, o cadastro continua com o primeiro nome; todas as contas (vezes, gasto, cancelamentos) somam no mesmo cliente.
+- **Estatísticas**: três listas com nome e WhatsApp (link direto): há mais de 30 dias sem atendimento, quem mais marcou e quem mais cancelou.
+- **Profissionais na criação do negócio**: o admin cadastra quantos quiser, cada um com dias, horário e almoço. O dono pode só administrar (fica fora da agenda do cliente). Depois, tudo se ajusta em Equipe.
+- **Desmarcar**: o padrão agora é 1 dia de antecedência (negócios que estavam no padrão antigo de 2h passaram para 1 dia). Depois disso, o link do cliente só mostra o aviso para falar com o estabelecimento; o painel continua podendo cancelar.
+- **Mais de um serviço**: já existia e continua ligado por padrão.
+- **Saíram**: promoção por horário e cartão fidelidade (telas, regras e desconto). As tabelas ficam no banco, sem uso, para não apagar histórico. A mensagem pós-atendimento deixou de pedir avaliação.
+- **Crescimento**: tabela de clientes com vezes que marcou e valor gasto, envio em massa e, por último, os cupons (código e porcentagem).
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

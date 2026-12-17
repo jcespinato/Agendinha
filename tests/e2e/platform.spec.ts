@@ -24,12 +24,17 @@ test.describe("plataforma (celular)", () => {
 });
 
 test.describe("crescimento (celular)", () => {
-  test("página pública abre no cadastro; painel de crescimento mostra cupom e promoção", async ({ page }) => {
+  test("página pública abre no cadastro; crescimento mostra clientes e cupons; estatísticas mostram listas de clientes", async ({ page }) => {
     await page.goto("/barbeariajoao");
     await expect(page.getByTestId("customer-gate")).toBeVisible();
     await login(page, "joao");
     await page.goto("/app/crescimento");
     await expect(page.getByTestId("coupons")).toContainText("PRIMEIRA10");
-    await expect(page.getByTestId("promos")).toContainText("15%");
+    await expect(page.getByTestId("growth-customers")).toBeVisible();
+    await expect(page.getByText("Cartão fidelidade")).toHaveCount(0);
+    await page.goto("/app/estatisticas");
+    await expect(page.getByTestId("stats-top")).toBeVisible();
+    await expect(page.getByText("Há tempo sem marcar")).toBeVisible();
+    await expect(page.getByText("Quem mais cancelou")).toBeVisible();
   });
 });

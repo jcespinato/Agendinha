@@ -3,11 +3,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { withTenant } from "@/db/client";
 import { appointments, coupons, customers, messages, promotions, reviews } from "@/db/schema";
 import { BookingError, createBooking } from "@/server/booking";
-import { addPackage, bulkAudience, consumePackageSession, findReview, GrowthError, listPackages, loyaltyStatus, promoPercent, redeemLoyalty, reviewInvite, sendBulk, submitReview } from "@/server/growth";
+import { addPackage, bulkAudience, consumePackageSession, findReview, GrowthError, listPackages, reviewInvite, sendBulk, submitReview } from "@/server/growth";
+import { listCustomersWithStats } from "@/server/repo/customers";
 import { getTenantById, type Tenant } from "@/server/tenants";
 import { createTenantFixture, type TenantFixture } from "./fixtures";
 
-/** Fase 5: fidelidade, pacotes, avaliações, cupons, promoções, encaixe e envio em massa. */
+/** Fase 5: números por cliente, pacotes, avaliações, cupons, encaixe e envio em massa. */
 let F: TenantFixture;
 let tenant: Tenant;
 const actor = { userId: null };
@@ -23,22 +24,18 @@ beforeAll(async () => {
 const book = (minute: number, extra: Partial<Parameters<typeof createBooking>[1]> = {}) =>
   createBooking(tenant, { serviceIds: [F.serviceId], date: MONDAY, minute, name: "Ana Teste", phone: `+55119${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`, consent: true, ...extra }, NOW);
 
-describe("fidelidade e pacotes", () => {
-  it("carimbos contam concluídos e o prêmio zera o cartão", async () => {
-    const t = { ...tenant, loyaltyGoal: 2, loyaltyReward: "1 corte" };
-    // O fixture tem 1 resgate (para o teste de isolamento); 3 concluídos → 3 − 2 = 1 carimbo.
-    for (const m of [600, 660, 720]) {
-      const r = await book(m);
-      await withTenant(F.tenantId, (tx) => tx.update(appointments).set({ status: "completed", customerId: F.customerId }).where(eq(appointments.id, r.appointmentId)));
+describe("clientes e pacotes", () => {
+  it("vezes e valores por cliente contam pelo WhatsApp, sem duplicar a pessoa", async () => {
+    const phone = "+5511977770001";
+    for (const [m, name] of [[600, "Ana"], [660, "Ana Paula"], [720, "ana p."]] as const) {
+      const r = await book(m, { phone, name });
+      await withTenant(F.tenantId, (tx) => tx.update(appointments).set({ status: "completed" }).where(eq(appointments.id, r.appointmentId)));
     }
-    expect((await loyaltyStatus(t, F.customerId))?.stamps).toBe(1);
-    await expect(redeemLoyalty(t, F.customerId, actor)).rejects.toBeInstanceOf(GrowthError);
-    const r = await book(780);
-    await withTenant(F.tenantId, (tx) => tx.update(appointments).set({ status: "completed", customerId: F.customerId }).where(eq(appointments.id, r.appointmentId)));
-    expect((await loyaltyStatus(t, F.customerId))?.canRedeem).toBe(true);
-    await redeemLoyalty(t, F.customerId, actor);
-    expect((await loyaltyStatus(t, F.customerId))?.stamps).toBe(0);
-    expect(await loyaltyStatus({ ...tenant, loyaltyGoal: 0 }, F.customerId)).toBeNull();
+    const r = await book(780, { phone, name: "Outra Grafia" });
+    await withTenant(F.tenantId, (tx) => tx.update(appointments).set({ status: "cancelled" }).where(eq(appointments.id, r.appointmentId)));
+    const rows = (await listCustomersWithStats(F.tenantId)).filter((c) => c.phone === phone);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ name: "Ana", bookings: 3, visits: 3, cancels: 1, spentCents: 15000 });
   });
 
   it("pacote não passa do total de sessões", async () => {
@@ -75,12 +72,10 @@ describe("cupons, promoções e encaixe", () => {
     await expect(book(930, { couponCode: "NAOEXISTE" })).rejects.toBeInstanceOf(BookingError);
   });
 
-  it("promoção do horário vale sozinha; com cupom vale o maior", async () => {
+  it("promoção por horário não dá mais desconto (saiu do produto)", async () => {
     await withTenant(F.tenantId, (tx) => tx.insert(promotions).values({ tenantId: F.tenantId, weekday: 1, startMinute: 960, endMinute: 1080, percent: 20 }));
     const r = await book(960);
-    expect(r.discountCents).toBe(1000);
-    expect(promoPercent([{ weekday: 1, startMinute: 960, endMinute: 1080, percent: 20, active: true }], 1, 1079)).toBe(20);
-    expect(promoPercent([{ weekday: 1, startMinute: 960, endMinute: 1080, percent: 20, active: true }], 1, 1080)).toBe(0);
+    expect(r.discountCents).toBe(0);
   });
 
   it("encaixe marca fora da jornada, mas nunca por cima de outro cliente", async () => {

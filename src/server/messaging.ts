@@ -55,7 +55,7 @@ export const AUTOMATIONS = {
     config: {},
   },
   post_service: {
-    template: "Obrigado pela visita, {cliente}! Foi um prazer te atender na {negocio}. Conta pra gente como foi: {avaliar}",
+    template: "Obrigado pela visita, {cliente}! Foi um prazer te atender na {negocio}. Quando quiser voltar, é só marcar: {agendar}",
     config: { hoursAfter: 3 },
   },
   no_show: {

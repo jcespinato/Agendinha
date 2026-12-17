@@ -3,13 +3,13 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { platformDb, withTenant } from "@/db/client";
-import { coupons, galleryPhotos, promotions, tenants } from "@/db/schema";
+import { withTenant } from "@/db/client";
+import { coupons, galleryPhotos } from "@/db/schema";
 import { t } from "@/i18n";
 import { parseBRL } from "@/lib/money";
 import { audit } from "../audit";
 import { requireManagerPanel } from "../context";
-import { addPackage, bulkAudience, GrowthError, normalizeCode, redeemLoyalty, sendBulk, setReviewHidden, consumePackageSession, type Audience } from "../growth";
+import { addPackage, bulkAudience, GrowthError, normalizeCode, sendBulk, setReviewHidden, consumePackageSession, type Audience } from "../growth";
 import { ImageError, isEmptyFile, storeImage } from "../media";
 import type { ActionResult } from "./agenda";
 
@@ -27,29 +27,6 @@ const ok = (path = "/app/crescimento"): ActionResult => {
   revalidatePath(path);
   return { ok: true, message: t("growth.saved") };
 };
-
-export async function saveLoyaltyAction(d: { goal: number; reward: string }): Promise<ActionResult> {
-  const { tenant, session } = await requireManagerPanel();
-  try {
-    const goal = z.number().int().min(0).max(50).parse(d.goal);
-    const reward = d.reward.trim().slice(0, 80) || null;
-    await platformDb().update(tenants).set({ loyaltyGoal: goal, loyaltyReward: reward }).where(eq(tenants.id, tenant.id));
-    await withTenant(tenant.id, (tx) => audit(tx, { tenantId: tenant.id, userId: session.user.id, action: "tenant.loyalty", entity: "tenant", entityId: tenant.id, after: { goal, reward } }));
-    return ok();
-  } catch (err) {
-    return fail(err);
-  }
-}
-
-export async function redeemLoyaltyAction(customerId: string): Promise<ActionResult> {
-  const { tenant, session } = await requireManagerPanel();
-  try {
-    await redeemLoyalty(tenant, uuid.parse(customerId), { userId: session.user.id });
-    return ok(`/app/clientes/${customerId}`);
-  } catch (err) {
-    return fail(err);
-  }
-}
 
 export async function addCouponAction(d: { code: string; percent: string; amount: string; validUntil: string; maxUses: string }): Promise<ActionResult> {
   const { tenant, session } = await requireManagerPanel();
@@ -74,34 +51,6 @@ export async function addCouponAction(d: { code: string; percent: string; amount
 export async function removeCouponAction(id: string): Promise<ActionResult> {
   const { tenant } = await requireManagerPanel();
   await withTenant(tenant.id, (tx) => tx.update(coupons).set({ deletedAt: new Date(), active: false }).where(eq(coupons.id, uuid.parse(id))));
-  return ok();
-}
-
-export async function addPromotionAction(d: { weekday: number; from: string; to: string; percent: number }): Promise<ActionResult> {
-  const { tenant, session } = await requireManagerPanel();
-  try {
-    const toMin = (v: string) => {
-      const m = /^(\d{2}):(\d{2})$/.exec(v);
-      if (!m) throw new GrowthError("invalid");
-      return Number(m[1]) * 60 + Number(m[2]);
-    };
-    const values = { tenantId: tenant.id, weekday: z.number().int().min(0).max(6).parse(d.weekday), startMinute: toMin(d.from), endMinute: toMin(d.to), percent: z.number().int().min(1).max(90).parse(d.percent) };
-    if (values.endMinute <= values.startMinute) throw new GrowthError("invalid");
-    await withTenant(tenant.id, async (tx) => {
-      const [row] = await tx.insert(promotions).values(values).returning({ id: promotions.id });
-      await audit(tx, { tenantId: tenant.id, userId: session.user.id, action: "promotion.create", entity: "promotion", entityId: row.id, after: values });
-    });
-    revalidatePath(`/${tenant.slug}`);
-    return ok();
-  } catch (err) {
-    return fail(err);
-  }
-}
-
-export async function removePromotionAction(id: string): Promise<ActionResult> {
-  const { tenant } = await requireManagerPanel();
-  await withTenant(tenant.id, (tx) => tx.update(promotions).set({ deletedAt: new Date(), active: false }).where(eq(promotions.id, uuid.parse(id))));
-  revalidatePath(`/${tenant.slug}`);
   return ok();
 }
 
