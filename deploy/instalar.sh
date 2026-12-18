@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o Agendinha numa VPS Ubuntu/Debian limpa, com HTTPS automático.
+# Instala a Mozzagenda numa VPS Ubuntu/Debian limpa, com HTTPS automático.
 # Uso (como root ou com sudo), dentro da pasta do repositório:
 #   sudo bash deploy/instalar.sh
 # Pode rodar de novo sem medo: reaproveita o .env existente e só atualiza.
@@ -19,7 +19,7 @@ fi
 # 2. .env (só na primeira vez)
 if [ ! -f .env ]; then
   echo "→ Configuração inicial"
-  read -rp "Domínio (ex.: agendinha.mozzatech.com.br): " DOMAIN
+  read -rp "Domínio (ex.: mozzagenda.com.br): " DOMAIN
   read -rp "WhatsApp comercial com DDI e DDD (ex.: 5511999998888, pode deixar vazio): " WHATS
   gen() { openssl rand -hex 24; }
   cp .env.example .env

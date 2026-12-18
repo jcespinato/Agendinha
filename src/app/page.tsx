@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand/BrandMark";
+import { CompanyFooter } from "@/components/brand/CompanyFooter";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { buttonClass } from "@/components/ui";
 import { messages, t } from "@/i18n";
@@ -74,7 +76,7 @@ export default function Home() {
     <div className="overflow-x-clip">
       <header className="sticky top-0 z-10 border-b border-line bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
-          <span className="font-display text-2xl font-bold text-accent-ink">{t("brand.name")}</span>
+          <BrandMark />
           <nav className="hidden gap-6 text-sm font-medium md:flex" aria-label="Seções">
             <a href="#como-funciona">{L.navHow}</a>
             <a href="#recursos">{L.navFeatures}</a>
@@ -192,15 +194,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-line px-5 py-8 text-center text-sm text-muted">
-        <a href="https://mozzatech.com.br" target="_blank" rel="noopener" className="underline">
-          {L.madeBy}
-        </a>
-        <span className="mx-2">·</span>
-        <Link href="/termos" className="underline">{t("legal.terms")}</Link>
-        <span className="mx-2">·</span>
-        <Link href="/privacidade" className="underline">{t("legal.privacy")}</Link>
-      </footer>
+      <CompanyFooter />
     </div>
   );
 }

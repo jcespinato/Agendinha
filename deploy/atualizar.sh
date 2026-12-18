@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Atualiza o Agendinha na VPS para a última versão do GitHub.
+# Atualiza a Mozzagenda na VPS para a última versão do GitHub.
 #   sudo bash deploy/atualizar.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."

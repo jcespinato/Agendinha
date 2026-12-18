@@ -1,14 +1,14 @@
-# Agendinha
+# Mozzagenda
 
-Plataforma SaaS de agendamento para pequenos empreendedores (barbeiros, manicures, prestadores de serviço).
+Plataforma de agendamento online da Mozzatech para salões, barbearias, manicures e prestadores de serviço.
 Um único sistema e um único domínio atendem todos os negócios, separados pelo caminho:
 
 | Endereço | O que é |
 |----------|---------|
-| `EXEMPLO.COM.BR/<slug>` | Página pública do negócio (ex.: `/barbeariajoao`) |
-| `EXEMPLO.COM.BR/app` | Painel do empreendedor |
-| `EXEMPLO.COM.BR/admin` | Painel do dono da plataforma |
-| `EXEMPLO.COM.BR/mcp` | Conector MCP para apps de IA (login OAuth pela conta do painel) |
+| `mozzagenda.com.br/<slug>` | Página pública do negócio (ex.: `/barbeariajoao`) |
+| `mozzagenda.com.br/app` | Painel do empreendedor |
+| `mozzagenda.com.br/admin` | Painel do dono da plataforma |
+| `mozzagenda.com.br/mcp` | Conector MCP para apps de IA (login OAuth pela conta do painel) |
 
 - Especificação: SDD “Plataforma de agendamento multi-negócio”.
 - Plano por fase e status: [docs/PLANO.md](docs/PLANO.md).
@@ -148,7 +148,7 @@ Fica em `APP_URL/mcp` (HTTP streamable), com login OAuth 2.1 + PKCE pela conta d
 
 Alvo: Ubuntu 24.04, 2 vCPU / 4 GB, região Brasil. O HTTPS sai sozinho (Caddy + Let's Encrypt).
 
-1. No painel do seu domínio, crie um registro **A** apontando (ex.: `agendinha.mozzatech.com.br`) para o IP da VPS.
+1. No painel do seu domínio, crie um registro **A** apontando (ex.: `mozzagenda.com.br`) para o IP da VPS.
 2. Entre na VPS por SSH e rode:
 
    ```bash

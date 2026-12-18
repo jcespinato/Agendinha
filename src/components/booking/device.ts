@@ -26,9 +26,9 @@ export function buildIcs(e: { title: string; start: string; end: string; url?: s
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Agendinha//PT-BR",
+    "PRODID:-//Mozzagenda//PT-BR",
     "BEGIN:VEVENT",
-    `UID:${icsDate(e.start)}-${Math.random().toString(36).slice(2)}@agendinha`,
+    `UID:${icsDate(e.start)}-${Math.random().toString(36).slice(2)}@mozzagenda`,
     `DTSTAMP:${icsDate(new Date().toISOString())}`,
     `DTSTART:${icsDate(e.start)}`,
     `DTEND:${icsDate(e.end)}`,

@@ -1,6 +1,6 @@
 # WhatsApp oficial (API da Meta): passo a passo
 
-Com o WhatsApp oficial, **um número da Agendinha** manda as mensagens de todos os negócios
+Com o WhatsApp oficial, **um número da Mozzagenda** manda as mensagens de todos os negócios
 (confirmação, lembretes, cancelamento, cobranças, avisos ao dono). O cliente responde nesse mesmo
 número: `1` confirma, `2` cancela e `SAIR` para de receber. A resposta vai para o negócio que mandou a
 última mensagem para aquele telefone.
@@ -28,7 +28,7 @@ O que muda em relação ao WhatsApp comum (Evolution):
 2. Em <https://developers.facebook.com/apps>, **Criar app** → caso de uso **"Conectar-se com clientes
    pelo WhatsApp"** → escolha o portfólio do passo 1.
 3. No app, menu **WhatsApp → Configuração da API**: clique em **Adicionar número de telefone**, preencha
-   o nome que aparece para o cliente (ex.: "Agendinha") e confirme o código.
+   o nome que aparece para o cliente (ex.: "Mozzagenda") e confirme o código.
 4. Na mesma tela, anote:
    - **Identificação do número de telefone** → `WHATSAPP_CLOUD_PHONE_ID`
    - **Identificação da conta do WhatsApp Business** → `WHATSAPP_CLOUD_WABA_ID`
@@ -95,7 +95,7 @@ Por fim, deixe o app no modo **Ao vivo** (chave no topo da página do app).
 ## 6. Testar
 
 1. Faça um agendamento na página de um negócio usando o seu próprio WhatsApp.
-2. A confirmação chega do número da Agendinha. No painel, em **Automações → Histórico**, aparece como enviada.
+2. A confirmação chega do número da Mozzagenda. No painel, em **Automações → Histórico**, aparece como enviada.
 3. Responda `SAIR` e veja a resposta automática.
 
 Se uma mensagem ficar com erro no histórico, o texto do erro diz o motivo (modelo ainda em análise,

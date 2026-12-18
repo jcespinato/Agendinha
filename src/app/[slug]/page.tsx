@@ -9,6 +9,7 @@ import { waLink } from "@/lib/phone";
 import { daysLabel, hoursLabel, weekLines } from "@/lib/hours-summary";
 import { loadPublicPage } from "@/server/public-page";
 import { listProducts } from "@/server/finance";
+import { PoweredBy } from "@/components/brand/CompanyFooter";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { InstallApp } from "@/components/booking/InstallApp";
 import { CustomerGate } from "@/components/booking/CustomerGate";
@@ -209,6 +210,7 @@ export default async function PublicBusinessPage({ params }: Props) {
               {t("public.footerCtaLink")}
             </Link>
           </p>
+          <PoweredBy className="mt-3" />
         </footer>
       </CustomerGate>
     </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PoweredBy } from "@/components/brand/CompanyFooter";
 import { PanelNav } from "@/components/panel/PanelNav";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Alert, buttonClass } from "@/components/ui";
@@ -82,6 +83,9 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         ) : null}
         {blocked ? null : children}
       </main>
+      <footer className="pb-8 text-center">
+        <PoweredBy />
+      </footer>
     </div>
   );
 }

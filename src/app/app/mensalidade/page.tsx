@@ -40,7 +40,7 @@ export default async function BillingPage() {
                 {t("billing.pay")}
               </a>
             ) : null}
-            <a href={contactUrl(`Olá! Quero pagar a mensalidade do Agendinha (${tenant.name}).`)} className={buttonClass("secondary")} target="_blank" rel="noopener">
+            <a href={contactUrl(`Olá! Quero pagar a mensalidade da Mozzagenda (${tenant.name}).`)} className={buttonClass("secondary")} target="_blank" rel="noopener">
               {t("billing.talk")}
             </a>
           </div>

@@ -16,7 +16,7 @@ const rpcResult = (id: Rpc["id"], result: unknown) => ({ jsonrpc: "2.0", id: id 
 const rpcError = (id: Rpc["id"], code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
 function unauthorized() {
-  return NextResponse.json(rpcError(null, -32001, "Conecte o assistente ao Agendinha."), {
+  return NextResponse.json(rpcError(null, -32001, "Conecte o assistente à Mozzagenda."), {
     status: 401,
     headers: { ...CORS, "WWW-Authenticate": `Bearer resource_metadata="${baseUrl()}/.well-known/oauth-protected-resource"` },
   });
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     if (msg.id === undefined) continue; // notificações (ex.: notifications/initialized)
     switch (msg.method) {
       case "initialize":
-        out.push(rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: "agendinha", version: "1.0.0" }, instructions: `Assistente da agenda de ${tenant.name}. Para ações que mudam a agenda, mostre a prévia ao dono e só chame de novo com confirmar=true depois do "sim" dele.` }));
+        out.push(rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: "mozzagenda", version: "1.0.0" }, instructions: `Assistente da agenda de ${tenant.name}. Para ações que mudam a agenda, mostre a prévia ao dono e só chame de novo com confirmar=true depois do "sim" dele.` }));
         break;
       case "ping":
         out.push(rpcResult(msg.id, {}));

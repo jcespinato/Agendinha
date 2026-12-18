@@ -39,7 +39,7 @@ export function authServerMetadata() {
 
 export function protectedResourceMetadata() {
   const b = baseUrl();
-  return { resource: `${b}/mcp`, authorization_servers: [b], scopes_supported: ["agenda"], bearer_methods_supported: ["header"], resource_name: "Agendinha" };
+  return { resource: `${b}/mcp`, authorization_servers: [b], scopes_supported: ["agenda"], bearer_methods_supported: ["header"], resource_name: "Mozzagenda" };
 }
 
 export class OAuthError extends Error {

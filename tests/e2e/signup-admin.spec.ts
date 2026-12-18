@@ -17,6 +17,11 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
     await expect(page.getByRole("heading", { name: "Como funciona" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Um plano só, com tudo incluído" })).toBeVisible();
     await expect(page.getByText("R$ 59,90/mês")).toBeVisible();
+    await expect(page).toHaveTitle(/^Mozzagenda/);
+    const footer = page.getByTestId("company-footer");
+    await expect(footer).toContainText("CNPJ 70.684.564/0001-76");
+    await expect(footer).toContainText("+55 27 99839-1371");
+    await expect(footer.getByRole("img", { name: "Mozzatech" })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 

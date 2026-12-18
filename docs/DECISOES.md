@@ -5,7 +5,7 @@ Regra usada: a opção mais simples que atende aos requisitos.
 
 | # | Decisão | Por quê | Fase |
 |---|---------|---------|------|
-| D-01 | Nome provisório do produto: **Agendinha** (nome do projeto). Fica só em `src/i18n/pt-BR.ts` (`brand.name`). | O SDD deixa nome e domínio em aberto (§11). Trocar é editar uma linha. | 0 |
+| D-01 | Nome provisório do produto: **Mozzagenda** (nome do projeto). Fica só em `src/i18n/pt-BR.ts` (`brand.name`). | O SDD deixa nome e domínio em aberto (§11). Trocar é editar uma linha. | 0 |
 | D-02 | Next.js **16.5** (App Router), React 19, Tailwind 4, Vitest 5. Playwright fixado em **1.63.0**. | Versões atuais em dez/2026. O Playwright foi fixado na versão cujo Chromium estava disponível no ambiente de desenvolvimento; pode subir sem mudar os testes. | 0 |
 | D-03 | **Cache Components desligado** (`cacheComponents` fora do `next.config.ts`). Páginas com dados são dinâmicas. | Toda página depende do negócio e da sessão; o modelo de cache novo exigiria `Suspense`/`use cache` em tudo sem ganho real agora. Dá para ligar depois na página pública (RNF-01). | 0 |
 | D-04 | **Drizzle ORM** (não Prisma), migrações SQL versionadas em `drizzle/`. | SQL explícito e migrações à mão no mesmo fluxo (RLS, restrição de exclusão, funções), sem motor binário. | 0 |
@@ -132,6 +132,13 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Celular do Brasil sem o nono dígito** no webhook é corrigido antes de procurar o cliente.
 - `pnpm whatsapp:modelos` cadastra os modelos na Meta e mostra a situação de cada um.
 - O `docker-compose.yml` passou a repassar ao app as variáveis de WhatsApp, Pix da plataforma e webhook de erros (antes ficavam de fora).
+
+## D-46 Nome Mozzagenda e dados da empresa
+
+- O produto passou a se chamar **Mozzagenda** (domínio `mozzagenda.com.br`). Nomes internos que o usuário não vê (papéis do banco `agendinha_*`, pasta, projeto do Docker, chaves do navegador) ficaram como estavam, para não quebrar instalações e dados.
+- **Dados da empresa** em `src/lib/company.ts` (Mozzatech Ltda., CNPJ, WhatsApp, e-mail, Instagram): rodapé da página inicial, termos e privacidade. Sem `CONTACT_WHATSAPP` no `.env`, os botões de contato usam o WhatsApp da Mozzatech.
+- **Logo da Mozzatech** igual ao do site, discreta: no rodapé da página inicial e das páginas legais, e um "Mozzagenda · por Mozzatech" pequeno no fim da página do negócio, do login e do painel.
+- Página inicial atualizada: escolha do profissional pela foto e WhatsApp oficial. Saiu a promessa "sem taxa por mensagem", que deixou de valer com a API da Meta.
 
 ## Pendências conhecidas (para revisar nas próximas fases)
 

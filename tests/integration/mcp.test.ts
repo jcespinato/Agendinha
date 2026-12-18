@@ -81,7 +81,7 @@ describe("OAuth + /mcp", () => {
   it("fluxo completo: initialize, lista, leitura, prévia e confirmação, refresh e revogação", async () => {
     const t = await connect(A);
     const init = await rpc(t.access_token, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "x", version: "1" } });
-    expect(init.body.result.serverInfo.name).toBe("agendinha");
+    expect(init.body.result.serverInfo.name).toBe("mozzagenda");
     const notif = await mcpRoute.POST(new Request("http://localhost/mcp", { method: "POST", headers: { authorization: `Bearer ${t.access_token}` }, body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) }));
     expect(notif.status).toBe(202);
     const list = await rpc(t.access_token, "tools/list");

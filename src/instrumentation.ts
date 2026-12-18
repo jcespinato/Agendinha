@@ -13,7 +13,7 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
     await fetch(hook, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: `Agendinha: erro em ${request.method} ${request.path} (${digest ?? "sem digest"}): ${message.slice(0, 300)}` }),
+      body: JSON.stringify({ content: `Mozzagenda: erro em ${request.method} ${request.path} (${digest ?? "sem digest"}): ${message.slice(0, 300)}` }),
     }).catch(() => {});
   }
 };

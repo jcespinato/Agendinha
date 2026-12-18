@@ -1,6 +1,6 @@
 /**
  * Plano B do assistente (SDD §5.4): se o conector MCP deixar de ser suportado pelos apps de IA,
- * o Agendinha pode falar com um modelo por API e expor as MESMAS ferramentas (tools.ts) num chat
+ * a Mozzagenda pode falar com um modelo por API e expor as MESMAS ferramentas (tools.ts) num chat
  * próprio do painel ou pelo WhatsApp do dono. Fica desligado: só a interface está pronta.
  */
 export interface AssistantProvider {
