@@ -156,12 +156,12 @@ Alvo: Ubuntu 24.04, 2 vCPU / 4 GB, região Brasil. O HTTPS sai sozinho (Caddy + 
    sudo bash deploy/instalar.sh
    ```
 
-   O script instala o Docker, pergunta o domínio e o WhatsApp comercial, gera senhas aleatórias no `.env` (que fica só na VPS), libera no firewall só as portas 22, 80 e 443, sobe tudo e cria a sua conta do `/admin`. Os negócios de exemplo **não** são criados em produção.
+   O script instala o Docker, pergunta o domínio e o WhatsApp comercial, gera senhas aleatórias no `.env` (que fica só na VPS), libera no firewall só a porta do SSH (a que o servidor usa, como a 22022 da HostGator), 80 e 443, sobe tudo e cria a sua conta do `/admin`. Os negócios de exemplo **não** são criados em produção.
 3. Abra `https://SEU-DOMINIO/admin` e cadastre os empreendimentos.
 
 Atualizar para a última versão (depois de cada mudança enviada ao GitHub): `sudo bash deploy/atualizar.sh`. As migrações rodam sozinhas e os dados ficam intactos.
 
-Na hora de contratar a VPS, escolha Ubuntu 24.04 **sem painel** (cPanel/Plesk ocupam as portas 80 e 443, que o Caddy usa para o HTTPS).
+Na hora de contratar a VPS, escolha Ubuntu (22.04 ou 24.04) **sem painel** (cPanel/Plesk ocupam as portas 80 e 443, que o Caddy usa para o HTTPS).
 
 Backup diário com 14 dias de histórico em `/var/backups/agendinha`:
 

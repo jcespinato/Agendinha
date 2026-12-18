@@ -40,8 +40,12 @@ else
 fi
 
 # 3. Firewall: só SSH, HTTP e HTTPS
+# A porta do SSH vem da configuração do servidor (a HostGator usa 22022, não 22),
+# para o firewall nunca trancar o acesso.
 if command -v ufw >/dev/null 2>&1; then
-  ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443 >/dev/null
+  SSH_PORTS=$(sshd -T 2>/dev/null | awk '/^port /{print $2}')
+  for P in ${SSH_PORTS:-22}; do ufw allow "$P/tcp" >/dev/null; done
+  ufw allow 80/tcp >/dev/null; ufw allow 443 >/dev/null
   ufw --force enable >/dev/null
 fi
 
