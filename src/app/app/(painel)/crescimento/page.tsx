@@ -72,7 +72,7 @@ export default async function GrowthPage() {
                 {c.maxUses ? `/${c.maxUses}` : ""}
                 {c.validUntil ? ` · ${c.validUntil.split("-").reverse().join("/")}` : ""}
               </span>
-              <RemoveButton kind="coupon" id={c.id} />
+              <RemoveButton id={c.id} />
             </li>
           ))}
         </ul>

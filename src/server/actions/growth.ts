@@ -1,16 +1,16 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withTenant } from "@/db/client";
-import { coupons, galleryPhotos } from "@/db/schema";
+import { coupons } from "@/db/schema";
 import { t } from "@/i18n";
 import { parseBRL } from "@/lib/money";
 import { audit } from "../audit";
 import { requireManagerPanel } from "../context";
-import { addPackage, bulkAudience, GrowthError, normalizeCode, sendBulk, setReviewHidden, consumePackageSession, type Audience } from "../growth";
-import { ImageError, isEmptyFile, storeImage } from "../media";
+import { addPackage, bulkAudience, GrowthError, normalizeCode, sendBulk, consumePackageSession, type Audience } from "../growth";
+import { ImageError } from "../media";
 import type { ActionResult } from "./agenda";
 
 const uuid = z.uuid();
@@ -68,38 +68,6 @@ export async function sendBulkAction(d: { audience: Audience; tag: string; text:
   } catch (err) {
     return fail(err);
   }
-}
-
-export async function setReviewHiddenAction(id: string, hidden: boolean): Promise<ActionResult> {
-  const { tenant, session } = await requireManagerPanel();
-  await setReviewHidden(tenant, uuid.parse(id), hidden, { userId: session.user.id });
-  revalidatePath(`/${tenant.slug}`);
-  return ok();
-}
-
-export async function addGalleryPhotoAction(form: FormData): Promise<ActionResult> {
-  const { tenant, session } = await requireManagerPanel();
-  try {
-    const file = form.get("photo");
-    if (isEmptyFile(file) || !(file instanceof File)) throw new GrowthError("invalid");
-    const caption = String(form.get("caption") ?? "").trim().slice(0, 120) || null;
-    await withTenant(tenant.id, async (tx) => {
-      const url = await storeImage(tx, tenant.id, file, "service");
-      const [row] = await tx.insert(galleryPhotos).values({ tenantId: tenant.id, url, caption }).returning({ id: galleryPhotos.id });
-      await audit(tx, { tenantId: tenant.id, userId: session.user.id, action: "gallery.add", entity: "gallery_photo", entityId: row.id });
-    });
-    revalidatePath(`/${tenant.slug}`);
-    return ok();
-  } catch (err) {
-    return fail(err);
-  }
-}
-
-export async function removeGalleryPhotoAction(id: string): Promise<ActionResult> {
-  const { tenant } = await requireManagerPanel();
-  await withTenant(tenant.id, (tx) => tx.update(galleryPhotos).set({ deletedAt: new Date() }).where(and(eq(galleryPhotos.id, uuid.parse(id)))));
-  revalidatePath(`/${tenant.slug}`);
-  return ok();
 }
 
 export async function addPackageAction(d: { customerId: string; name: string; kind: "package" | "monthly"; sessions: number; price: string; validUntil: string }): Promise<ActionResult> {

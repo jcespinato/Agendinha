@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTenant } from "@/db/client";
-import { appointments, coupons, customers, messages, promotions, reviews } from "@/db/schema";
+import { appointments, coupons, customers, messages, promotions } from "@/db/schema";
 import { BookingError, createBooking } from "@/server/booking";
-import { addPackage, bulkAudience, consumePackageSession, findReview, GrowthError, listPackages, reviewInvite, sendBulk, submitReview } from "@/server/growth";
+import { addPackage, bulkAudience, consumePackageSession, listPackages, sendBulk } from "@/server/growth";
 import { listCustomersWithStats } from "@/server/repo/customers";
 import { getTenantById, type Tenant } from "@/server/tenants";
 import { createTenantFixture, type TenantFixture } from "./fixtures";
@@ -44,22 +44,6 @@ describe("clientes e pacotes", () => {
     await consumePackageSession(tenant, p.id, actor);
     await consumePackageSession(tenant, p.id, actor);
     await expect(consumePackageSession(tenant, p.id, actor)).rejects.toMatchObject({ code: "no_sessions" });
-  });
-});
-
-describe("avaliações", () => {
-  it("convite único por atendimento, resposta uma vez só", async () => {
-    const r = await book(840);
-    const url = await withTenant(F.tenantId, (tx) => reviewInvite(tx, tenant, r.appointmentId, F.customerId));
-    expect(url).toMatch(/\/avaliar\//);
-    expect(await withTenant(F.tenantId, (tx) => reviewInvite(tx, tenant, r.appointmentId, F.customerId))).toBeNull();
-    const token = url!.split("/").pop()!;
-    expect((await findReview(tenant, token))?.answeredAt).toBeNull();
-    await expect(submitReview(tenant, token, 6, null)).rejects.toBeInstanceOf(GrowthError);
-    await submitReview(tenant, token, 5, "Ótimo!");
-    await expect(submitReview(tenant, token, 4, null)).rejects.toMatchObject({ code: "already_answered" });
-    const [row] = await withTenant(F.tenantId, (tx) => tx.select().from(reviews).where(eq(reviews.appointmentId, r.appointmentId)));
-    expect(row).toMatchObject({ rating: 5, comment: "Ótimo!" });
   });
 });
 

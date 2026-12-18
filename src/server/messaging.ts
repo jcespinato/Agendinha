@@ -19,7 +19,6 @@ import { formatInZone, localDateKey, zonedDateTimeToUtc } from "@/lib/time";
 import { audit } from "./audit";
 import { canChange } from "./booking";
 import { receivables } from "./finance";
-import { reviewInvite } from "./growth";
 import type { Tenant } from "./tenants";
 import { whatsapp } from "./whatsapp";
 
@@ -417,8 +416,7 @@ export async function runScheduledAutomations(tenant: Tenant, now = new Date()) 
       for (const d of done) {
         const info = await apptVars(tx, tenant, d.id);
         if (!info || info.a.optedOutAt || !info.a.consent) continue;
-        const reviewUrl = (await reviewInvite(tx, tenant, d.id, info.a.customerId)) ?? info.vars.agendar;
-        await add({ kind: "post_service", toPhone: info.a.customerPhone, customerId: info.a.customerId, appointmentId: d.id, body: render(post.template, { ...info.vars, avaliar: reviewUrl }), dedupeKey: `post_service:${d.id}` });
+        await add({ kind: "post_service", toPhone: info.a.customerPhone, customerId: info.a.customerId, appointmentId: d.id, body: render(post.template, info.vars), dedupeKey: `post_service:${d.id}` });
       }
     }
 

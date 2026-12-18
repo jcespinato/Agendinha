@@ -8,13 +8,13 @@ Um único sistema e um único domínio atendem todos os negócios, separados pel
 | `EXEMPLO.COM.BR/<slug>` | Página pública do negócio (ex.: `/barbeariajoao`) |
 | `EXEMPLO.COM.BR/app` | Painel do empreendedor |
 | `EXEMPLO.COM.BR/admin` | Painel do dono da plataforma |
-| `EXEMPLO.COM.BR/mcp` | Servidor MCP para o Muse da Meta (Fase 2) |
+| `EXEMPLO.COM.BR/mcp` | Conector MCP para apps de IA (login OAuth pela conta do painel) |
 
 - Especificação: SDD “Plataforma de agendamento multi-negócio”.
 - Plano por fase e status: [docs/PLANO.md](docs/PLANO.md).
 - Decisões tomadas durante a implementação: [docs/DECISOES.md](docs/DECISOES.md).
 
-> **Status:** Fase 0 (Fundação) concluída, com a página inicial de apresentação e o cadastro de empreendimentos pelo /admin. Página pública ainda sem o fluxo de agendamento (Fase 1), WhatsApp e conector MCP ainda não implementados (Fase 2).
+> **Status:** fases 0 a 5 concluídas (agendamento, painel, WhatsApp, financeiro, mensalidade, crescimento) e os ajustes pedidos depois (D-42 a D-44 em `docs/DECISOES.md`). Pronto para ir para uma VPS.
 
 ---
 
@@ -78,6 +78,9 @@ As senhas podem ser trocadas com `SEED_PASSWORD` e `ADMIN_PASSWORD` no `.env`.
 1. Entre em `/admin` com a conta de dono da plataforma.
 2. **+ Novo empreendimento**: nome, WhatsApp, cor, logo, endereço da página (`/slug`), os serviços (nome, categoria, duração, preço e foto) e o acesso do dono ao painel.
 3. Ao salvar, a página `/<slug>` já fica no ar. Em **Gerenciar** dá para editar os dados, trocar fotos, mudar preços, ocultar ou excluir serviços e copiar o link para mandar ao cliente.
+4. O dono do negócio entra em `/login` e cuida do resto no painel: agenda, serviços, equipe (com foto e horário de cada profissional), clientes, financeiro, estatísticas e cupons.
+
+Como o cliente agenda: cadastro com nome e WhatsApp → foto do profissional (só se houver mais de um) → serviços → dia → horário → confirmação. O cliente desmarca pelo link até 1 dia antes; depois disso, só o painel.
 
 O auto-cadastro público fica fechado enquanto `SIGNUP_OPEN=false`; a página inicial é só a apresentação, com botões para o WhatsApp comercial (`CONTACT_WHATSAPP`).
 
@@ -107,32 +110,38 @@ O que os testes de integração garantem hoje:
 | Slugs reservados | `src/lib/slug.ts` |
 | Modelo de dados | `src/db/schema.ts` + migrações em `drizzle/` (RLS e restrições em `drizzle/0001_rls_and_constraints.sql`) |
 | Fila de jobs e agendas (cron) | `src/jobs/queue.ts` e `src/jobs/worker.ts` |
-| Configurações de cada negócio (políticas de agendamento, cores, textos) | No banco, editáveis pelo painel (telas na Fase 1) |
+| Configurações de cada negócio (políticas de agendamento, cores, textos, mensagens automáticas) | No banco, editáveis pelo painel (`/app/configuracoes` e `/app/automacoes`) |
 
 ## Estrutura
 
 ```
 src/
   app/                 rotas (página pública [slug], /app, /admin, /login, /cadastro, /api/v1)
-  components/          interface (ui, painel, admin, auth)
+  components/          interface (ui, booking = página do cliente, panel = painel, admin, auth, theme)
   db/                  schema Drizzle e cliente (withTenant)
   i18n/                textos pt-BR
   jobs/                fila (pg-boss) e worker
-  lib/                 slug, telefone E.164, datas/fuso
-  server/              autenticação, sessões, negócios, repositórios, server actions
+  lib/                 funções puras: motor de horários (slots), slug, telefone E.164, datas/fuso, dinheiro
+  server/              regras de negócio (booking, team, finance, growth, messaging…), repositórios, server actions
+    whatsapp/          interface do provedor (Evolution API ou simulado)
+    mcp/               conector MCP + OAuth
+    billing/           mensalidade da plataforma
 drizzle/               migrações versionadas
 scripts/               migrate, seed, reset-db, create-admin
 tests/unit|integration|e2e
 docs/                  PLANO.md e DECISOES.md
 ```
 
-## Conectar o WhatsApp de teste
+## WhatsApp
 
-*Disponível na Fase 2.* O plano: o compose ganha um container do gateway de código aberto (Evolution API), e no painel em **Configurações → WhatsApp** o empreendedor escaneia o QR code com o celular. Esta seção vai trazer o passo a passo com um número de teste.
+As mensagens (confirmação, lembrete, pós-atendimento, envio em massa) passam pela interface `src/server/whatsapp/provider.ts`.
 
-## Testar o conector MCP (Muse)
+- `WHATSAPP_PROVIDER=memory`: simulado, nada sai de verdade (padrão no desenvolvimento).
+- `WHATSAPP_PROVIDER=evolution`: usa um gateway [Evolution API](https://github.com/EvolutionAPI/evolution-api) em `EVOLUTION_API_URL` com `EVOLUTION_API_KEY`. O empreendedor conecta o número escaneando o QR code no painel. O gateway não vem no compose: suba-o à parte e preencha as duas variáveis.
 
-*Disponível na Fase 2.* O servidor MCP ficará em `/mcp` (HTTP streamable) com login OAuth 2.1 + PKCE pela conta do painel. Esta seção vai explicar como testar com o MCP Inspector e com o Muse.
+## Conector MCP
+
+Fica em `APP_URL/mcp` (HTTP streamable), com login OAuth 2.1 + PKCE pela conta do painel. O dono do negócio adiciona esse endereço como conector no app de IA e passa a consultar e marcar horários conversando.
 
 ## Deploy numa VPS
 
@@ -149,7 +158,9 @@ Alvo: Ubuntu 24.04, 2 vCPU / 4 GB, região Brasil. O HTTPS sai sozinho (Caddy + 
    O script instala o Docker, pergunta o domínio e o WhatsApp comercial, gera senhas aleatórias no `.env` (que fica só na VPS), libera no firewall só as portas 22, 80 e 443, sobe tudo e cria a sua conta do `/admin`. Os negócios de exemplo **não** são criados em produção.
 3. Abra `https://SEU-DOMINIO/admin` e cadastre os empreendimentos.
 
-Atualizar para a última versão: `sudo bash deploy/atualizar.sh` (as migrações rodam sozinhas).
+Atualizar para a última versão (depois de cada mudança enviada ao GitHub): `sudo bash deploy/atualizar.sh`. As migrações rodam sozinhas e os dados ficam intactos.
+
+Na hora de contratar a VPS, escolha Ubuntu 24.04 **sem painel** (cPanel/Plesk ocupam as portas 80 e 443, que o Caddy usa para o HTTPS).
 
 Backup diário com 14 dias de histórico em `/var/backups/agendinha`:
 

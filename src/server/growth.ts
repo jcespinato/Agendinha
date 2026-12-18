@@ -1,15 +1,13 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { withTenant, type Tx } from "@/db/client";
-import { appointments, coupons, customerPackages, customers, galleryPhotos, reviews } from "@/db/schema";
+import { coupons, customerPackages, customers } from "@/db/schema";
 import { localDateKey } from "@/lib/time";
 import { audit } from "./audit";
 import { enqueueMessage, missingCustomers } from "./messaging";
 import type { Tenant } from "./tenants";
 
-const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
-
-/** Fase 5 (SDD RF-11, RF-17, RF-27–RF-30, RF-47): pacotes, avaliações, galeria, cupons e envio em massa. */
+/** Fase 5 (SDD RF-11, RF-17, RF-27–RF-30, RF-47): pacotes, cupons e envio em massa. */
 
 export class GrowthError extends Error {
   constructor(public readonly code: "invalid_coupon" | "not_found" | "invalid" | "no_sessions" | "already_answered") {
@@ -49,78 +47,6 @@ export async function consumePackageSession(tenant: Tenant, packageId: string, a
     await audit(tx, { tenantId: tenant.id, userId: actor.userId, action: "package.use", entity: "customer_package", entityId: packageId, after: { used: row.sessionsUsed } });
     return row;
   });
-}
-
-// ---------------------------------------------------------------------------
-// Avaliações (convite pós-atendimento) e galeria
-// ---------------------------------------------------------------------------
-
-/** Cria (uma vez por atendimento) o convite de avaliação e devolve o link. */
-export async function reviewInvite(tx: Tx, tenant: Tenant, appointmentId: string, customerId: string) {
-  const token = randomBytes(16).toString("base64url");
-  const rows = await tx.insert(reviews).values({ tenantId: tenant.id, appointmentId, customerId, tokenHash: hashToken(token) }).onConflictDoNothing().returning({ id: reviews.id });
-  if (!rows.length) return null;
-  const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
-  return `${base}/${tenant.slug}/avaliar/${token}`;
-}
-
-export async function findReview(tenant: Tenant, token: string) {
-  if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null;
-  return withTenant(tenant.id, async (tx) => {
-    const [r] = await tx
-      .select({ id: reviews.id, rating: reviews.rating, comment: reviews.comment, answeredAt: reviews.answeredAt, startsAt: appointments.startsAt, customerName: customers.name })
-      .from(reviews)
-      .innerJoin(appointments, eq(appointments.id, reviews.appointmentId))
-      .innerJoin(customers, eq(customers.id, reviews.customerId))
-      .where(eq(reviews.tokenHash, hashToken(token)));
-    return r ?? null;
-  });
-}
-
-export async function submitReview(tenant: Tenant, token: string, rating: number, comment: string | null) {
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new GrowthError("invalid");
-  return withTenant(tenant.id, async (tx) => {
-    const [r] = await tx
-      .update(reviews)
-      .set({ rating, comment: comment?.trim().slice(0, 600) || null, answeredAt: new Date() })
-      .where(and(eq(reviews.tokenHash, hashToken(token)), isNull(reviews.answeredAt)))
-      .returning({ id: reviews.id });
-    if (!r) throw new GrowthError("already_answered");
-    return r.id;
-  });
-}
-
-export async function listReviews(tenantId: string, opts: { publicOnly?: boolean; limit?: number } = {}) {
-  return withTenant(tenantId, (tx) =>
-    tx
-      .select({ id: reviews.id, rating: reviews.rating, comment: reviews.comment, answeredAt: reviews.answeredAt, hidden: reviews.hidden, customerName: customers.name })
-      .from(reviews)
-      .innerJoin(customers, eq(customers.id, reviews.customerId))
-      .where(and(sql`${reviews.answeredAt} is not null`, opts.publicOnly ? eq(reviews.hidden, false) : undefined))
-      .orderBy(desc(reviews.answeredAt))
-      .limit(opts.limit ?? 50),
-  );
-}
-
-export async function reviewSummary(tenantId: string) {
-  const [r] = await withTenant(tenantId, (tx) =>
-    tx
-      .select({ avg: sql<number>`coalesce(avg(${reviews.rating}),0)::float`, n: sql<number>`count(*)::int` })
-      .from(reviews)
-      .where(and(sql`${reviews.answeredAt} is not null`, eq(reviews.hidden, false))),
-  );
-  return { average: Number(r.avg), count: Number(r.n) };
-}
-
-export async function setReviewHidden(tenant: Tenant, id: string, hidden: boolean, actor: Actor) {
-  await withTenant(tenant.id, async (tx) => {
-    await tx.update(reviews).set({ hidden }).where(eq(reviews.id, id));
-    await audit(tx, { tenantId: tenant.id, userId: actor.userId, action: "review.hide", entity: "review", entityId: id, after: { hidden } });
-  });
-}
-
-export async function listGallery(tenantId: string) {
-  return withTenant(tenantId, (tx) => tx.select().from(galleryPhotos).where(isNull(galleryPhotos.deletedAt)).orderBy(asc(galleryPhotos.sortOrder), desc(galleryPhotos.createdAt)));
 }
 
 // ---------------------------------------------------------------------------

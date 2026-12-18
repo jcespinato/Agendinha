@@ -7,13 +7,10 @@ import { t } from "@/i18n";
 import type { ActionResult } from "@/server/actions/agenda";
 import {
   addCouponAction,
-  addGalleryPhotoAction,
   addPackageAction,
   bulkPreviewAction,
   removeCouponAction,
-  removeGalleryPhotoAction,
   sendBulkAction,
-  setReviewHiddenAction,
   consumePackageSessionAction,
 } from "@/server/actions/growth";
 
@@ -67,11 +64,10 @@ export function CouponForm() {
   );
 }
 
-export function RemoveButton({ kind, id }: { kind: "coupon" | "photo"; id: string }) {
+export function RemoveButton({ id }: { id: string }) {
   const { run, pending } = useRun();
-  const fn = kind === "coupon" ? removeCouponAction : removeGalleryPhotoAction;
   return (
-    <button className="text-sm text-danger underline" disabled={pending} onClick={() => run(() => fn(id))}>
+    <button className="text-sm text-danger underline" disabled={pending} onClick={() => run(() => removeCouponAction(id))}>
       {t("growth.remove")}
     </button>
   );
@@ -116,41 +112,6 @@ export function BulkForm({ tags }: { tags: string[] }) {
         {t("growth.send")}
       </Button>
     </div>
-  );
-}
-
-export function ReviewToggle({ id, hidden }: { id: string; hidden: boolean }) {
-  const { run, pending } = useRun();
-  return (
-    <button className="text-sm underline" disabled={pending} onClick={() => run(() => setReviewHiddenAction(id, !hidden))}>
-      {hidden ? t("growth.show") : t("growth.hide")}
-    </button>
-  );
-}
-
-export function GalleryUpload() {
-  const { run, pending, note } = useRun();
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const form = e.currentTarget;
-        const fd = new FormData(form);
-        run(() => addGalleryPhotoAction(fd), () => form.reset());
-      }}
-    >
-      {note}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("growth.upload")}>
-          <input type="file" name="photo" accept="image/*" required className="block w-full text-sm" />
-        </Field>
-        <Field label={t("growth.caption")}>
-          <Input name="caption" maxLength={120} />
-        </Field>
-      </div>
-      <Button disabled={pending}>{t("growth.upload")}</Button>
-    </form>
   );
 }
 

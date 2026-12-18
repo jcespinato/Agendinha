@@ -17,7 +17,6 @@ import {
   expenses,
   payments,
   products,
-  reviews,
   professionalServices,
   professionals,
   serviceCategories,
@@ -383,14 +382,8 @@ async function seedBusiness(b: BusinessSeed) {
       { tenantId: tenant.id, description: "Material", category: "Insumos", amountCents: 32000, spentOn: `${month}10` },
       { tenantId: tenant.id, description: "Energia", category: "Fixo", amountCents: 21000, spentOn: `${month}12` },
     ]);
-    // Fase 5: cupom, promoção de horário vago e avaliações dos atendimentos concluídos
+    // Fase 5: cupom de boas-vindas
     await tx.insert(coupons).values({ tenantId: tenant.id, code: "PRIMEIRA10", percent: 10, maxUses: 50 });
-    const done = await tx.select({ id: appointments.id, customerId: appointments.customerId }).from(appointments).where(eq(appointments.status, "completed")).limit(40);
-    const COMMENTS = ["Atendimento excelente, super recomendo!", "Pontual e caprichoso. Voltarei!", "Ambiente muito bom e preço justo.", null, "Melhor da região.", null, "Gostei muito, só achei a espera um pouco longa.", null];
-    for (const [i, d] of done.entries()) {
-      if (i % 3 === 2) continue;
-      await tx.insert(reviews).values({ tenantId: tenant.id, appointmentId: d.id, customerId: d.customerId, tokenHash: createHash("sha256").update(randomBytes(16)).digest("hex"), rating: i % 7 === 6 ? 4 : 5, comment: COMMENTS[i % COMMENTS.length], answeredAt: new Date() });
-    }
     return { services: svc.length, professionals: pros.length, customers: cust.length, appointments: created };
   });
   console.log(`✓ /${b.slug}: ${counts.professionals} profissionais, ${counts.services} serviços, ${counts.customers} clientes, ${counts.appointments} agendamentos`);
