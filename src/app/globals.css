@@ -24,6 +24,7 @@
   --accent-ink-dark: #2f80ff;
   --accent-ink: var(--accent-ink-light);
   --accent-soft: color-mix(in srgb, var(--brand) 10%, var(--surface));
+  --font-brand: "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root[data-theme="dark"] {
@@ -40,6 +41,8 @@
 /* As variáveis de cor do negócio podem vir num elemento; o tema decide qual tom de texto usar. */
 * {
   --accent-ink: var(--accent-ink-light);
+  /* Recalcula o tom suave dentro do contêiner do negócio, que traz a própria --brand. */
+  --accent-soft: color-mix(in srgb, var(--brand) 10%, var(--surface));
 }
 [data-theme="dark"] * {
   --accent-ink: var(--accent-ink-dark);
@@ -59,7 +62,8 @@
   --color-danger: var(--danger);
   --color-ok: var(--ok);
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  /* Fonte dos títulos: a do negócio na página pública (brandStyle), Space Grotesk no resto. */
+  --font-display: var(--font-brand);
 }
 
 body {

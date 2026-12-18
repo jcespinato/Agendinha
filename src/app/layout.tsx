@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
+// Fontes que o negócio pode escolher para os títulos (src/lib/fonts.ts)
+import "@fontsource-variable/playfair-display";
+import "@fontsource-variable/nunito";
+import "@fontsource-variable/montserrat";
+import "@fontsource-variable/dancing-script";
 import "./globals.css";
 import { themeScript } from "@/components/theme/theme-script";
 import { t } from "@/i18n";

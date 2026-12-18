@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { MyBookings } from "@/components/booking/MyBookings";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { t } from "@/i18n";
-import { accentStyle } from "@/lib/color";
+import { brandStyle } from "@/lib/color";
 import { loadPublicPage } from "@/server/public-page";
 
 export const metadata: Metadata = { title: "Meus horários", robots: { index: false } };
@@ -15,7 +15,7 @@ export default async function MyBookingsPage({ params }: { params: Promise<{ slu
   if (data.kind !== "page") notFound();
   const { tenant } = data;
   return (
-    <div style={accentStyle(tenant.primaryColor) as CSSProperties} className="min-h-dvh">
+    <div style={brandStyle(tenant) as CSSProperties} className="min-h-dvh">
       <header className="mx-auto flex max-w-xl items-center justify-between px-5 pt-5">
         <Link href={`/${tenant.slug}`} className="font-display text-lg font-semibold">{tenant.name}</Link>
         <ThemeToggle />

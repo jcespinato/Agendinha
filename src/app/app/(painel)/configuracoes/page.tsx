@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { ProfileEditor } from "@/components/admin/BusinessEditor";
 import { CopyLink } from "@/components/admin/CopyLink";
+import { AppearanceEditor } from "@/components/panel/AppearanceEditor";
 import { RulesForm } from "@/components/panel/RulesForm";
 import { PixForm } from "@/components/panel/Finance";
 import { Card } from "@/components/ui";
@@ -23,6 +24,11 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.settings")}</h1>
+      <Card className="space-y-3" data-testid="appearance">
+        <h2 className="font-display text-xl font-semibold">{t("settings.appearanceTitle")}</h2>
+        <p className="text-sm text-muted">{t("settings.appearanceIntro")}</p>
+        <AppearanceEditor biz={{ name: tenant.name, primaryColor: tenant.primaryColor, font: tenant.font, logoUrl: tenant.logoUrl, coverUrl: tenant.coverUrl }} />
+      </Card>
       <Card className="space-y-4">
         <h2 className="font-display text-xl font-semibold">{t("settings.share")}</h2>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -48,9 +54,9 @@ export default async function SettingsPage() {
         <PixForm pixKey={tenant.pixKey ?? ""} pixHolder={tenant.pixHolder ?? ""} />
       </Card>
       <Card className="space-y-3">
-        <h2 className="font-display text-xl font-semibold">{t("settings.appearance")}</h2>
+        <h2 className="font-display text-xl font-semibold">{t("settings.businessData")}</h2>
         <p className="text-sm text-muted">{t("settings.appearanceHint")}</p>
-        <ProfileEditor biz={tenant} />
+        <ProfileEditor biz={tenant} simple />
       </Card>
       <Card className="space-y-3" >
         <h2 className="font-display text-xl font-semibold">{t("assistant.sectionTitle")}</h2>

@@ -49,14 +49,15 @@ function Feedback({ state }: { state: FormState }) {
   return null;
 }
 
-export function ProfileEditor({ biz }: { biz: Biz }) {
+/** `simple`: no painel do empreendedor, cor e foto ficam na Aparência. */
+export function ProfileEditor({ biz, simple }: { biz: Biz; simple?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(updateBusinessAction, {});
   return (
     <form onSubmit={submitKeeping(action)} className="space-y-4">
       <input type="hidden" name="tenantId" value={biz.id} />
       <Feedback state={state} />
-      <ProfileFields v={biz} fe={state.fieldErrors} />
-      <PhotoInput name="logo" label={t("adminBiz.logo")} current={biz.logoUrl} round />
+      <ProfileFields v={biz} fe={state.fieldErrors} hideColor={simple} />
+      {simple ? null : <PhotoInput name="logo" label={t("adminBiz.logo")} current={biz.logoUrl} round />}
       <Button type="submit" disabled={pending}>
         {t("adminBiz.saveProfile")}
       </Button>

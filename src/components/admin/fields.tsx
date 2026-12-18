@@ -33,7 +33,7 @@ type Profile = {
 };
 
 /** Campos do negócio usados na criação e na edição. */
-export function ProfileFields({ v = {}, fe = {} }: { v?: Profile; fe?: Record<string, string> }) {
+export function ProfileFields({ v = {}, fe = {}, hideColor }: { v?: Profile; fe?: Record<string, string>; hideColor?: boolean }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field label={t("auth.businessName")} error={fe.name}>
@@ -42,14 +42,16 @@ export function ProfileFields({ v = {}, fe = {} }: { v?: Profile; fe?: Record<st
       <Field label={t("auth.phone")} error={fe.whatsapp}>
         <Input name="whatsapp" type="tel" inputMode="tel" required placeholder="(11) 98765-4321" defaultValue={v.whatsapp ?? ""} />
       </Field>
-      <Field label={t("adminBiz.color")}>
-        <input
-          name="primaryColor"
-          type="color"
-          defaultValue={v.primaryColor ?? "#2f80ff"}
-          className="block h-11 w-24 cursor-pointer rounded-2xl border border-line bg-surface p-1"
-        />
-      </Field>
+      {hideColor ? null : (
+        <Field label={t("adminBiz.color")}>
+          <input
+            name="primaryColor"
+            type="color"
+            defaultValue={v.primaryColor ?? "#2f80ff"}
+            className="block h-11 w-24 cursor-pointer rounded-2xl border border-line bg-surface p-1"
+          />
+        </Field>
+      )}
       <Field label={t("adminBiz.instagram")}>
         <Input name="instagram" defaultValue={v.instagram ?? ""} />
       </Field>

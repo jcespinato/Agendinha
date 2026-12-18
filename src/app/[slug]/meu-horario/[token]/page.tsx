@@ -7,7 +7,7 @@ import { ManageActions } from "@/components/booking/ManageActions";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge, Card } from "@/components/ui";
 import { t } from "@/i18n";
-import { accentStyle } from "@/lib/color";
+import { brandStyle } from "@/lib/color";
 import { waLink } from "@/lib/phone";
 import { formatInZone, formatMoney } from "@/lib/time";
 import { canChange, findByToken } from "@/server/booking";
@@ -27,7 +27,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
   if (data.kind !== "page") notFound();
   const { tenant } = data;
   const a = await findByToken(tenant, token);
-  const style = accentStyle(tenant.primaryColor) as CSSProperties;
+  const style = brandStyle(tenant) as CSSProperties;
   if (!a) {
     return (
       <main style={style} className="mx-auto max-w-md px-5 py-16 text-center">

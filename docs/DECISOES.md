@@ -140,6 +140,13 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Logo da Mozzatech** igual ao do site, discreta: no rodapé da página inicial e das páginas legais, e um "Mozzagenda · por Mozzatech" pequeno no fim da página do negócio, do login e do painel.
 - Página inicial atualizada: escolha do profissional pela foto e WhatsApp oficial. Saiu a promessa "sem taxa por mensagem", que deixou de valer com a API da Meta.
 
+## D-47 Aparência escolhida pelo empreendedor
+
+- Em **Configurações**, o primeiro cartão é "Aparência da sua página": 12 cores prontas mais "Outra cor", 5 estilos de letra, foto (ou logo) e foto de capa, com prévia ao vivo antes de salvar.
+- As letras vêm do `@fontsource-variable` (instaladas no projeto, sem buscar fonte de fora) e mudam só os **títulos**, pela variável CSS `--font-brand`. O texto corrido continua na fonte padrão, para manter a leitura fácil no celular.
+- A capa aparece no topo da página do negócio com a foto por cima. Sem capa, a página fica como antes.
+- A cor e a fonte valem só para a página do negócio. O painel do empreendedor segue o visual da Mozzagenda.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

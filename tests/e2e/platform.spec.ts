@@ -38,3 +38,36 @@ test.describe("crescimento (celular)", () => {
     await expect(page.getByText("Quem mais cancelou")).toBeVisible();
   });
 });
+
+test.describe("aparência da página (celular)", () => {
+  test("empreendedor troca cor, fonte e capa; a página do cliente muda; depois volta ao original", async ({ page }) => {
+    const sharp = (await import("sharp")).default;
+    const cover = await sharp({ create: { width: 1200, height: 600, channels: 3, background: "#c2185b" } }).jpeg().toBuffer();
+    await login(page, "joao");
+    await page.goto("/app/configuracoes");
+    const form = page.getByTestId("appearance-form");
+    await form.getByRole("button", { name: "#c2185b" }).click();
+    await form.getByTestId("font-elegante").click();
+    await form.getByLabel("Foto de capa (opcional, aparece no topo)").setInputFiles({ name: "capa.jpg", mimeType: "image/jpeg", buffer: cover });
+    // A prévia muda antes de salvar
+    await expect(page.getByTestId("appearance-preview")).toHaveAttribute("style", /--brand: ?#c2185b/i);
+    await page.getByTestId("appearance-save").click();
+    await expect(page.getByText("Aparência salva.")).toBeVisible();
+
+    await page.goto("/barbeariajoao");
+    const root = page.locator("div[style*='--brand']").first();
+    await expect(root).toHaveAttribute("style", /#c2185b/i);
+    await expect(root).toHaveAttribute("style", /Playfair Display/);
+    await expect(page.getByTestId("business-cover")).toBeVisible();
+    const family = await page.getByRole("heading", { name: "Barbearia do João" }).evaluate((h) => getComputedStyle(h).fontFamily);
+    expect(family).toContain("Playfair Display");
+
+    // Volta ao original para os outros testes
+    await page.goto("/app/configuracoes");
+    await form.getByRole("button", { name: "#1f4e5f" }).click();
+    await form.getByTestId("font-moderna").click();
+    await form.getByText("Tirar a foto de capa").click();
+    await page.getByTestId("appearance-save").click();
+    await expect(page.getByText("Aparência salva.")).toBeVisible();
+  });
+});

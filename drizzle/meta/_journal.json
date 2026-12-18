@@ -99,6 +99,13 @@
       "when": 1797594397753,
       "tag": "0013_message_vars",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797610748366,
+      "tag": "0014_tenant_font",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import type { CSSProperties } from "react";
 import { t } from "@/i18n";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { accentStyle } from "@/lib/color";
+import { brandStyle } from "@/lib/color";
 import { waLink } from "@/lib/phone";
 import { daysLabel, hoursLabel, weekLines } from "@/lib/hours-summary";
 import { loadPublicPage } from "@/server/public-page";
@@ -57,7 +57,9 @@ export default async function PublicBusinessPage({ params }: Props) {
   const address = [tenant.addressLine, tenant.city, tenant.state].filter(Boolean).join(", ");
   const hoursText = hoursLabel(hours);
   const daysText = daysLabel(hours);
-  const photo = tenant.logoUrl ?? tenant.coverUrl;
+  // Com capa, a capa vai no topo e a foto redonda é a logo; sem capa, a foto pode ser qualquer uma das duas.
+  const cover = tenant.coverUrl;
+  const photo = cover ? tenant.logoUrl : (tenant.logoUrl ?? tenant.coverUrl);
   const insta = tenant.instagram?.replace(/^@/, "") ?? null;
 
   const jsonLd = {
@@ -105,12 +107,16 @@ export default async function PublicBusinessPage({ params }: Props) {
 
   const hero = (
     <section className="mx-auto max-w-xl px-5 pb-10 pt-10 text-center" data-testid="business-hero">
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={cover} alt="" className="-mt-4 mb-[-4.5rem] h-44 w-full rounded-3xl object-cover sm:h-56" data-testid="business-cover" />
+      ) : null}
       <div className="relative mx-auto w-fit">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt={tenant.name} className="size-40 rounded-full object-cover ring-4 ring-surface sm:size-48" />
+          <img src={photo} alt={tenant.name} className={`${cover ? "size-32 ring-background" : "size-40 ring-surface sm:size-48"} rounded-full object-cover ring-4`} />
         ) : (
-          <span aria-hidden className="grid size-40 place-items-center rounded-full bg-accent font-display text-6xl text-accent-contrast ring-4 ring-surface">
+          <span aria-hidden className={`${cover ? "size-32 ring-background" : "size-40 ring-surface"} grid place-items-center rounded-full bg-accent font-display text-6xl text-accent-contrast ring-4`}>
             {tenant.name.charAt(0)}
           </span>
         )}
@@ -162,7 +168,7 @@ export default async function PublicBusinessPage({ params }: Props) {
   );
 
   return (
-    <div style={accentStyle(tenant.primaryColor) as CSSProperties} className="min-h-dvh">
+    <div style={brandStyle(tenant) as CSSProperties} className="min-h-dvh">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <CustomerGate
         slug={tenant.slug}

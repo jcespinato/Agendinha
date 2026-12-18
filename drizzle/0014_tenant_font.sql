@@ -1,0 +1,1 @@
+ALTER TABLE "tenants" ADD COLUMN "font" text DEFAULT 'moderna' NOT NULL;

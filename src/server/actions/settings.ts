@@ -9,6 +9,9 @@ import { t } from "@/i18n";
 import { audit } from "../audit";
 import { requireManagerPanel, requirePanel } from "../context";
 import { revokeClientForTenant } from "../mcp/oauth";
+import { isFontKey } from "@/lib/fonts";
+import { updateAppearance } from "../admin-business";
+import { ImageError } from "../media";
 import type { FormState } from "./auth";
 
 const rules = z.object({
@@ -43,4 +46,27 @@ export async function revokeAssistantAction(form: FormData) {
   await revokeClientForTenant(tenant.id, clientId);
   await withTenant(tenant.id, (tx) => audit(tx, { tenantId: tenant.id, userId: session.user.id, action: "assistant.revoke", entity: "oauth_client", entityId: null, after: { clientId } }));
   revalidatePath("/app/configuracoes");
+}
+
+const fileOf = (v: FormDataEntryValue | null) => (v && typeof v !== "string" && v.size > 0 ? v : null);
+
+/** Aparência da página (cor, fonte, foto e capa), editada pelo dono ou gerente. */
+export async function saveAppearanceAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const { tenant, session } = await requireManagerPanel();
+  const color = String(form.get("primaryColor") ?? "");
+  const font = String(form.get("font") ?? "");
+  if (!/^#[0-9a-fA-F]{6}$/.test(color) || !isFontKey(font)) return { error: t("common.checkFields") };
+  try {
+    await updateAppearance(
+      tenant.id,
+      { primaryColor: color.toLowerCase(), font, logo: fileOf(form.get("logo")), cover: fileOf(form.get("cover")), removeCover: form.get("removeCover") === "on" },
+      session.user.id,
+    );
+  } catch (err) {
+    if (err instanceof ImageError) return { error: err.reason === "too_big" ? t("adminBiz.photoTooBig") : t("adminBiz.invalidPhoto") };
+    throw err;
+  }
+  revalidatePath("/app", "layout");
+  revalidatePath(`/${tenant.slug}`);
+  return { ok: t("settings.appearanceSaved") };
 }

@@ -1,3 +1,5 @@
+import { fontFamily } from "./fonts";
+
 /**
  * Cores acessíveis (RNF-08, WCAG 2.1 AA). A cor de destaque escolhida por cada negócio
  * pode ser clara ou escura demais; aqui derivamos variantes que sempre passam em 4,5:1.
@@ -66,6 +68,11 @@ export function accentVars(hex: string): AccentVars {
 }
 
 /** Variáveis CSS para aplicar a cor de um negócio num elemento (style=). */
+/** Cor e fonte do negócio para o contêiner da página pública (e da prévia no painel). */
+export function brandStyle(b: { primaryColor: string; font?: string | null }): Record<string, string> {
+  return { ...accentStyle(b.primaryColor), "--font-brand": fontFamily(b.font) };
+}
+
 export function accentStyle(hex: string): Record<string, string> {
   const v = accentVars(hex);
   return {

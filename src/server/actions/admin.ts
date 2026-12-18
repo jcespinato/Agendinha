@@ -31,6 +31,8 @@ const profileSchema = z.object({
 });
 
 function readProfile(form: FormData, fieldErrors: Record<string, string>) {
+  // Sem o campo de cor (painel do empreendedor), a cor atual fica como está.
+  const hasColor = form.has("primaryColor");
   const raw = { name: str(form, "name"), primaryColor: str(form, "primaryColor") || "#2f80ff", whatsapp: str(form, "whatsapp") };
   const parsed = profileSchema.safeParse(raw);
   if (!parsed.success) for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] ??= t("common.required");
@@ -38,7 +40,7 @@ function readProfile(form: FormData, fieldErrors: Record<string, string>) {
   if (raw.whatsapp && !whatsapp) fieldErrors.whatsapp = t("auth.invalidPhone");
   return {
     name: raw.name,
-    primaryColor: raw.primaryColor,
+    primaryColor: hasColor ? raw.primaryColor : undefined,
     whatsapp,
     about: opt(form, "about"),
     addressLine: opt(form, "addressLine"),
