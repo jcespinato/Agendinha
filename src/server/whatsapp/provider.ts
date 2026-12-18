@@ -1,8 +1,10 @@
 /**
  * Interface do gateway de WhatsApp (decisão 7 do SDD). O sistema só conversa com esta interface;
- * hoje há o gateway Evolution API (código aberto, roda no compose) e um provider em memória
- * para testes e para a demonstração.
+ * há o WhatsApp oficial (Cloud API da Meta), o gateway Evolution API (código aberto) e um
+ * provider em memória para testes e para a demonstração.
  */
+import type { TemplateSend } from "./templates";
+
 export type ConnectionState = "disconnected" | "connecting" | "connected" | "expired";
 
 export interface WhatsAppProvider {
@@ -13,6 +15,8 @@ export interface WhatsAppProvider {
   connect(instance: string): Promise<{ qr: string | null; state: ConnectionState }>;
   state(instance: string): Promise<ConnectionState>;
   sendText(instance: string, toE164: string, text: string): Promise<{ id: string | null }>;
+  /** Só no WhatsApp oficial: envia um modelo aprovado pela Meta. */
+  sendTemplate?(instance: string, toE164: string, template: TemplateSend): Promise<{ id: string | null }>;
   logout(instance: string): Promise<void>;
 }
 

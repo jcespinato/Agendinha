@@ -92,6 +92,13 @@
       "when": 1797548379321,
       "tag": "0012_cancel_1_day",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797594397753,
+      "tag": "0013_message_vars",
+      "breakpoints": true
     }
   ]
 }

@@ -24,20 +24,30 @@ export default async function AutomationsPage() {
   ]);
   const tz = tenant.timezone;
   const kinds = Object.keys(AUTOMATIONS) as AutomationKind[];
+  const cloud = whatsappKind() === "cloud";
   return (
     <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.automations")}</h1>
       <Card className="space-y-3">
         <h2 className="font-display text-xl font-semibold">{t("automations.whatsapp")}</h2>
         {whatsappKind() === "memory" ? <p className="rounded-2xl bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">{t("automations.simulated")}</p> : null}
-        <p className="text-sm text-muted">{t("automations.whatsappHint")}</p>
-        <WhatsappConnect state={conn?.status ?? "disconnected"} phone={conn?.phone ?? null} />
-        <p className="text-xs text-muted">{t("automations.risk")}</p>
+        {cloud ? (
+          <p className="rounded-2xl bg-ok/10 px-3 py-2 text-sm" data-testid="whatsapp-cloud">
+            {t("automations.cloudOn", { numero: process.env.WHATSAPP_CLOUD_DISPLAY_NUMBER ? ` (${process.env.WHATSAPP_CLOUD_DISPLAY_NUMBER})` : "" })}
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-muted">{t("automations.whatsappHint")}</p>
+            <WhatsappConnect state={conn?.status ?? "disconnected"} phone={conn?.phone ?? null} />
+            <p className="text-xs text-muted">{t("automations.risk")}</p>
+          </>
+        )}
       </Card>
 
       <Card className="space-y-4">
         <h2 className="font-display text-xl font-semibold">{t("automations.list")}</h2>
         <p className="text-sm text-muted">{t("automations.rules")}</p>
+        {cloud ? <p className="text-sm text-muted">{t("automations.cloudTexts")}</p> : null}
         {kinds.map((k) => {
           const a = auto.get(k)!;
           return (

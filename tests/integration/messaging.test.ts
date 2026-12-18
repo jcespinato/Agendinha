@@ -170,3 +170,48 @@ describe("lista de espera", () => {
     expect(await msgs(and(eq(messages.kind, "waitlist"), eq(messages.toPhone, waiting)))).toHaveLength(1);
   });
 });
+
+describe("WhatsApp oficial (Meta)", () => {
+  it("manda o modelo aprovado com as variáveis, sem precisar de QR code, e a resposta volta para o negócio certo", async () => {
+    const { routeInboundPhone } = await import("@/server/messaging");
+    const sent: { to: string; name: string; params: Record<string, string> }[] = [];
+    const texts: string[] = [];
+    const cloud = {
+      name: "cloud",
+      ensureInstance: async () => {},
+      connect: async () => ({ qr: null, state: "connected" as const }),
+      state: async () => "connected" as const,
+      logout: async () => {},
+      sendText: async (_i: string, _to: string, text: string) => (texts.push(text), { id: "t" }),
+      sendTemplate: async (_i: string, to: string, t: { name: string; params: Record<string, string> }) => (sent.push({ to, name: t.name, params: t.params }), { id: "m" }),
+    };
+    process.env.WHATSAPP_PROVIDER = "cloud";
+    setWhatsAppProvider(cloud);
+    try {
+      const G = await createTenantFixture("cloud");
+      const g = (await getTenantById(G.tenantId))!;
+      await withTenant(G.tenantId, (tx) => tx.delete(whatsappConnections)); // sem conexão nenhuma
+      const p = phone();
+      const r = await createBooking(g, { serviceIds: [G.serviceId], date: "2030-01-07", minute: 600, name: "Bia Nuvem", phone: p, consent: true }, NOW);
+      await onAppointmentEvent(g, r.appointmentId, "created");
+      const [conf] = await withTenant(G.tenantId, (tx) => tx.select().from(messages).where(and(eq(messages.appointmentId, r.appointmentId), eq(messages.kind, "confirmation"))));
+      expect(conf.body).toMatch(/^Olá, Bia! Seu horário na /); // histórico guarda o texto do modelo
+      expect(conf.vars?.cliente).toBe("Bia");
+      await sendDueMessages(g, new Date(), { pauseMs: () => 0 });
+      const mine = sent.find((s) => s.to === p)!;
+      expect(mine.name).toBe("agd_confirmacao");
+      expect(mine.params).toMatchObject({ cliente: "Bia", hora: "10:00", negocio: g.name });
+
+      // Resposta "1" chega no número único e vai para este negócio
+      expect((await routeInboundPhone(p))?.id).toBe(G.tenantId);
+      expect(await routeInboundPhone("+5511900000000")).toBeNull();
+      const res = await handleInbound(g, p, "1", "wamid.1");
+      expect(res.outcome).toBe("confirmed");
+      await sendDueMessages(g, new Date(), { pauseMs: () => 0 });
+      expect(texts.some((t) => t.startsWith("Confirmado!"))).toBe(true); // resposta é texto livre (janela de 24h)
+    } finally {
+      delete process.env.WHATSAPP_PROVIDER;
+      setWhatsAppProvider(wa);
+    }
+  });
+});

@@ -124,7 +124,7 @@ export async function sendBulk(tenant: Tenant, input: { audience: Audience; tag:
   await withTenant(tenant.id, async (tx) => {
     for (const c of list) {
       const body = text.replace(/\{cliente\}/g, c.name.split(" ")[0]).replace(/\{negocio\}/g, tenant.name).replace(/\{agendar\}/g, `${base}/${tenant.slug}`);
-      if (await enqueueMessage(tx, { tenant, kind: "manual", toPhone: c.phone, customerId: c.id, body, dedupeKey: `bulk:${batch}:${c.id}`, at: now })) queued++;
+      if (await enqueueMessage(tx, { tenant, kind: "manual", toPhone: c.phone, customerId: c.id, body, vars: { cliente: c.name.split(" ")[0], negocio: tenant.name, texto: body }, dedupeKey: `bulk:${batch}:${c.id}`, at: now })) queued++;
     }
     await audit(tx, { tenantId: tenant.id, userId: actor.userId, action: "messages.bulk", entity: "message", after: { audience: input.audience, tag: input.tag, queued } });
   });

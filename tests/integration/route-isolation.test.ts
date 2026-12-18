@@ -19,6 +19,7 @@ import * as dayRoute from "@/app/api/v1/public/[slug]/day/route";
 import * as bookingsRoute from "@/app/api/v1/public/[slug]/bookings/route";
 import * as exportRoute from "@/app/api/v1/customers/export/route";
 import * as waWebhookRoute from "@/app/api/v1/webhooks/whatsapp/[tenantId]/[secret]/route";
+import * as metaWebhookRoute from "@/app/api/v1/webhooks/meta/route";
 import * as waitlistRoute from "@/app/api/v1/public/[slug]/waitlist/route";
 import * as signupRoute from "@/app/api/v1/public/[slug]/cadastro/route";
 import * as manageRoute from "@/app/api/v1/public/[slug]/manage/[token]/route";
@@ -56,6 +57,7 @@ const MATRIX: Record<string, Entry> = {
   "api/v1/public/[slug]/day/route.ts": { kind: "public-tenant", module: dayRoute, methods: ["GET"] },
   "api/v1/public/[slug]/bookings/route.ts": { kind: "public-tenant", module: bookingsRoute, methods: ["POST"] },
   "api/v1/webhooks/whatsapp/[tenantId]/[secret]/route.ts": { kind: "public-tenant", module: waWebhookRoute, methods: ["POST"] },
+  "api/v1/webhooks/meta/route.ts": { kind: "platform", module: metaWebhookRoute, methods: ["GET", "POST"] },
   "api/v1/public/[slug]/waitlist/route.ts": { kind: "public-tenant", module: waitlistRoute, methods: ["POST"] },
   "api/v1/public/[slug]/cadastro/route.ts": { kind: "public-tenant", module: signupRoute, methods: ["POST"] },
   "api/v1/customers/export/route.ts": { kind: "tenant", module: exportRoute, methods: ["GET"] },
@@ -310,6 +312,24 @@ describe("POST /api/v1/webhooks/whatsapp/{tenantId}/{segredo}", () => {
     for (const [tenantId, secret] of [[A.tenantId, "errado"], [B.tenantId, "errado"], ["x", "y"]]) {
       const res = await call(waWebhookRoute, "POST", `/api/v1/webhooks/whatsapp/${tenantId}/${secret}`, { params: { tenantId, secret }, body });
       expect(res.status).toBe(404);
+    }
+  });
+});
+
+describe("/api/v1/webhooks/meta (WhatsApp oficial)", () => {
+  it("verificação só com o token certo; POST sem a assinatura da Meta → 403, sem efeito", async () => {
+    process.env.WHATSAPP_CLOUD_VERIFY_TOKEN = "tok-verif";
+    process.env.WHATSAPP_CLOUD_APP_SECRET = "seg-app";
+    try {
+      const ok = await call(metaWebhookRoute, "GET", "/api/v1/webhooks/meta?hub.mode=subscribe&hub.verify_token=tok-verif&hub.challenge=123");
+      expect(ok.status).toBe(200);
+      expect(await ok.text()).toBe("123");
+      expect((await call(metaWebhookRoute, "GET", "/api/v1/webhooks/meta?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1")).status).toBe(403);
+      const body = { entry: [{ changes: [{ value: { messages: [{ from: "5511999999999", id: "x", type: "text", text: { body: "SAIR" } }] } }] }] };
+      expect((await call(metaWebhookRoute, "POST", "/api/v1/webhooks/meta", { body })).status).toBe(403);
+    } finally {
+      delete process.env.WHATSAPP_CLOUD_VERIFY_TOKEN;
+      delete process.env.WHATSAPP_CLOUD_APP_SECRET;
     }
   });
 });

@@ -20,7 +20,8 @@ import { audit } from "./audit";
 import { canChange } from "./booking";
 import { receivables } from "./finance";
 import type { Tenant } from "./tenants";
-import { whatsapp } from "./whatsapp";
+import { whatsapp, whatsappKind } from "./whatsapp";
+import { renderTemplate, templateFor } from "./whatsapp/templates";
 
 /**
  * Mensagens e automações (Fase 2, SDD §5.3). Tudo passa pela tabela `messages`, que é a caixa de
@@ -186,18 +187,25 @@ type Enqueue = {
   dedupeKey?: string | null;
   at?: Date;
   toOwner?: boolean;
+  /** Variáveis do texto; com o WhatsApp oficial viram os parâmetros do modelo aprovado. */
+  vars?: Record<string, string | number>;
 };
 
 export async function enqueueMessage(tx: Tx, m: Enqueue) {
   const at = m.at ?? new Date();
   const scheduledFor = m.toOwner ? at : respectQuietHours(at, m.tenant.timezone);
+  const vars = m.vars ? Object.fromEntries(Object.entries(m.vars).map(([k, v]) => [k, String(v)])) : null;
+  // No WhatsApp oficial o texto que sai é o do modelo aprovado: guarda esse no histórico.
+  const tpl = whatsappKind() === "cloud" ? templateFor(m.kind, vars) : null;
+  const body = tpl ? renderTemplate(tpl) : m.body;
   const rows = await tx
     .insert(messages)
     .values({
       tenantId: m.tenant.id,
       kind: m.kind,
       toPhone: m.toPhone,
-      body: m.body,
+      body,
+      vars,
       customerId: m.customerId ?? null,
       appointmentId: m.appointmentId ?? null,
       dedupeKey: m.dedupeKey ?? null,
@@ -285,13 +293,13 @@ export async function onAppointmentEvent(tenant: Tenant, appointmentId: string, 
         const cfg = auto.get(kind)!;
         if (!cfg.enabled || a.optedOutAt || opts.skipCustomer) return;
         if (MARKETING.has(kind) && !a.consent) return;
-        await enqueueMessage(tx, { tenant, kind, toPhone: a.customerPhone, body: render(cfg.template, vars), customerId: a.customerId, appointmentId: a.id, dedupeKey: `${kind}:${a.id}:${stamp}` });
+        await enqueueMessage(tx, { tenant, kind, toPhone: a.customerPhone, body: render(cfg.template, vars), vars, customerId: a.customerId, appointmentId: a.id, dedupeKey: `${kind}:${a.id}:${stamp}` });
       };
       const toOwner = async (kind: AutomationKind) => {
         const cfg = auto.get(kind)!;
         if (!cfg.enabled || opts.byOwner) return;
         for (const phone of owners) {
-          await enqueueMessage(tx, { tenant, kind, toPhone: phone, body: render(cfg.template, vars), appointmentId: a.id, dedupeKey: `${kind}:${a.id}:${stamp}:${phone}`, toOwner: true });
+          await enqueueMessage(tx, { tenant, kind, toPhone: phone, body: render(cfg.template, vars), vars, appointmentId: a.id, dedupeKey: `${kind}:${a.id}:${stamp}:${phone}`, toOwner: true });
         }
       };
       if (event === "created") {
@@ -350,12 +358,14 @@ export async function notifyWaitlist(tenant: Tenant, appointmentId: string) {
     const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
     for (const w of waiting) {
       if (w.optedOutAt) continue;
+      const vars = { cliente: w.name.split(" ")[0], negocio: tenant.name, data: formatInZone(a.startsAt, "dd/MM", tenant.timezone), agendar: `${base}/${tenant.slug}` };
       await enqueueMessage(tx, {
         tenant,
         kind: "waitlist",
         toPhone: w.phone,
         customerId: w.customerId,
-        body: render(cfg.template, { cliente: w.name.split(" ")[0], negocio: tenant.name, data: formatInZone(a.startsAt, "dd/MM", tenant.timezone), agendar: `${base}/${tenant.slug}` }),
+        body: render(cfg.template, vars),
+        vars,
         dedupeKey: `waitlist:${w.id}`,
       });
       await tx.update(waitlist).set({ notifiedAt: new Date() }).where(eq(waitlist.id, w.id));
@@ -401,7 +411,7 @@ export async function runScheduledAutomations(tenant: Tenant, now = new Date()) 
         const info = await apptVars(tx, tenant, u.id);
         if (!info || info.a.optedOutAt) continue;
         // Lembrete na madrugada chegaria tarde: manda no fim da tarde anterior se cair no silêncio.
-        await add({ kind, toPhone: info.a.customerPhone, customerId: info.a.customerId, appointmentId: u.id, body: render(cfg.template, info.vars), dedupeKey: `${kind}:${u.id}:${u.startsAt.toISOString()}` });
+        await add({ kind, toPhone: info.a.customerPhone, customerId: info.a.customerId, appointmentId: u.id, body: render(cfg.template, info.vars), vars: info.vars, dedupeKey: `${kind}:${u.id}:${u.startsAt.toISOString()}` });
       }
     }
 
@@ -416,7 +426,7 @@ export async function runScheduledAutomations(tenant: Tenant, now = new Date()) 
       for (const d of done) {
         const info = await apptVars(tx, tenant, d.id);
         if (!info || info.a.optedOutAt || !info.a.consent) continue;
-        await add({ kind: "post_service", toPhone: info.a.customerPhone, customerId: info.a.customerId, appointmentId: d.id, body: render(post.template, info.vars), dedupeKey: `post_service:${d.id}` });
+        await add({ kind: "post_service", toPhone: info.a.customerPhone, customerId: info.a.customerId, appointmentId: d.id, body: render(post.template, info.vars), vars: info.vars, dedupeKey: `post_service:${d.id}` });
       }
     }
 
@@ -429,11 +439,13 @@ export async function runScheduledAutomations(tenant: Tenant, now = new Date()) 
     if (missing.enabled && localHour === (missing.config.hour ?? 10)) {
       for (const c of await missingCustomers(tx, missing.config.days ?? 30, now)) {
         if (!c.consent || c.optedOutAt) continue;
+        const vars = { cliente: c.name.split(" ")[0], negocio: tenant.name, agendar: `${base}/${tenant.slug}` };
         await add({
           kind: "missing",
           toPhone: c.phone,
           customerId: c.id,
-          body: render(missing.template, { cliente: c.name.split(" ")[0], negocio: tenant.name, agendar: `${base}/${tenant.slug}` }),
+          body: render(missing.template, vars),
+          vars,
           // No máximo um convite por cliente a cada 30 dias.
           dedupeKey: `missing:${c.id}:${Math.floor(now.getTime() / (30 * 864e5))}`,
         });
@@ -450,7 +462,8 @@ export async function runScheduledAutomations(tenant: Tenant, now = new Date()) 
         .where(and(isNull(customers.deletedAt), sql`to_char(${customers.birthDate}, 'MM-DD') = ${mmdd}`));
       for (const c of list) {
         if (!c.consent || c.optedOutAt) continue;
-        await add({ kind: "birthday", toPhone: c.phone, customerId: c.id, body: render(bday.template, { cliente: c.name.split(" ")[0], negocio: tenant.name }), dedupeKey: `birthday:${c.id}:${today}` });
+        const vars = { cliente: c.name.split(" ")[0], negocio: tenant.name };
+        await add({ kind: "birthday", toPhone: c.phone, customerId: c.id, body: render(bday.template, vars), vars, dedupeKey: `birthday:${c.id}:${today}` });
       }
     }
 
@@ -470,12 +483,14 @@ export async function runScheduledAutomations(tenant: Tenant, now = new Date()) 
         )
         .orderBy(asc(appointments.startsAt));
       const value = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(dayAppts.reduce((s, x) => s + x.totalCents, 0) / 100);
+      const vars = { negocio: tenant.name, quantidade: dayAppts.length, valor: value, primeiro: dayAppts[0] ? formatInZone(dayAppts[0].startsAt, "HH:mm", tz) : "nenhum" };
       for (const phone of owners) {
         await add({
           kind: "daily_summary",
           toPhone: phone,
           toOwner: true,
-          body: render(summary.template, { negocio: tenant.name, quantidade: dayAppts.length, valor: value, primeiro: dayAppts[0] ? formatInZone(dayAppts[0].startsAt, "HH:mm", tz) : "nenhum" }),
+          body: render(summary.template, vars),
+          vars,
           dedupeKey: `daily_summary:${today}:${phone}`,
         });
       }
@@ -535,13 +550,16 @@ export async function sendDueMessages(tenant: Tenant, now = new Date(), opts: { 
       .update(messages)
       .set({ status: "skipped", error: "WhatsApp desconectado" })
       .where(and(eq(messages.status, "queued"), lt(messages.scheduledFor, new Date(now.getTime() - EXPIRE_AFTER_MS))));
-    if (!conn || conn.status !== "connected") return;
+    // WhatsApp oficial: um número da plataforma, sempre ligado, sem limite anti-bloqueio por negócio.
+    const cloud = provider.name === "cloud";
+    if (!cloud && (!conn || conn.status !== "connected")) return;
+    const instance = conn?.instanceName ?? "";
 
     const counts = await tx.execute<{ hour: number; day: number }>(sql`
       select count(*) filter (where sent_at > ${new Date(now.getTime() - 3600_000)})::int as hour,
              count(*) filter (where sent_at > ${new Date(now.getTime() - 864e5)})::int as day
         from messages where status = 'sent' and direction = 'out'`);
-    let budget = Math.min(LIMIT_PER_HOUR - counts.rows[0].hour, LIMIT_PER_DAY - counts.rows[0].day);
+    let budget = cloud ? 200 : Math.min(LIMIT_PER_HOUR - counts.rows[0].hour, LIMIT_PER_DAY - counts.rows[0].day);
     if (budget <= 0) return;
 
     const due = await tx
@@ -560,7 +578,8 @@ export async function sendDueMessages(tenant: Tenant, now = new Date(), opts: { 
         continue;
       }
       try {
-        const r = await provider.sendText(conn.instanceName, m.toPhone, m.body);
+        const tpl = provider.sendTemplate ? templateFor(m.kind, m.vars) : null;
+        const r = tpl && provider.sendTemplate ? await provider.sendTemplate(instance, m.toPhone, tpl) : await provider.sendText(instance, m.toPhone, m.body);
         await tx.update(messages).set({ status: "sent", sentAt: new Date(), providerMessageId: r.id, attempts: m.attempts + 1, error: null }).where(eq(messages.id, m.id));
         sent++;
       } catch (err) {
@@ -578,7 +597,7 @@ export async function sendDueMessages(tenant: Tenant, now = new Date(), opts: { 
         failed++;
       }
       // Intervalo aleatório entre envios para não parecer robô.
-      const pause = opts.pauseMs ? opts.pauseMs() : 1500 + Math.random() * 3500;
+      const pause = opts.pauseMs ? opts.pauseMs() : cloud ? 0 : 1500 + Math.random() * 3500;
       if (pause > 0) await new Promise((r) => setTimeout(r, pause));
     }
   });
@@ -644,6 +663,32 @@ export async function handleInbound(tenant: Tenant, fromE164: string, text: stri
   return { outcome: final, appointmentId: appointmentId as string | null };
 }
 
+/**
+ * WhatsApp oficial: um número só recebe as respostas de todos os negócios. A resposta vai para o
+ * negócio que mandou a última mensagem para esse telefone (ou, sem mensagem, onde ele é cliente
+ * mais recente). Percorre os negócios um a um, cada um dentro do próprio RLS.
+ */
+export async function routeInboundPhone(fromE164: string): Promise<Tenant | null> {
+  let best: { tenant: Tenant; at: number; sent: boolean } | null = null;
+  for (const tenant of await activeTenants()) {
+    const found = await withTenant(tenant.id, async (tx) => {
+      const [m] = await tx
+        .select({ at: messages.createdAt })
+        .from(messages)
+        .where(and(eq(messages.toPhone, fromE164), eq(messages.direction, "out")))
+        .orderBy(sql`${messages.createdAt} desc`)
+        .limit(1);
+      if (m) return { at: m.at.getTime(), sent: true };
+      const [c] = await tx.select({ at: customers.createdAt }).from(customers).where(and(eq(customers.phone, fromE164), isNull(customers.deletedAt))).limit(1);
+      return c ? { at: c.at.getTime(), sent: false } : null;
+    });
+    if (!found) continue;
+    // Quem recebeu mensagem ganha de quem só é cliente; entre iguais, a mais recente.
+    if (!best || (found.sent && !best.sent) || (found.sent === best.sent && found.at > best.at)) best = { tenant, ...found };
+  }
+  return best?.tenant ?? null;
+}
+
 // ---------------------------------------------------------------------------
 // Fallback sem conexão: link wa.me com o texto pronto (§5.3)
 // ---------------------------------------------------------------------------
@@ -706,8 +751,9 @@ async function scheduleCharges(tx: Tx, tenant: Tenant, auto: Map<AutomationKind,
     const [c] = await tx.select({ optedOutAt: customers.optedOutAt }).from(customers).where(eq(customers.id, customerId));
     if (c?.optedOutAt) continue;
     const total = debts.reduce((s, d) => s + d.balanceCents, 0);
-    const body = render(auto.get(pick.k!)!.template, { cliente: first.customerName.split(" ")[0], negocio: tenant.name, valor: brl(total), pix: pixText(tenant), vencimento: pick.d.dueDate ? brDate(pick.d.dueDate) : "" });
-    const id = await enqueueMessage(tx, { tenant, kind: pick.k!, toPhone: first.customerPhone, customerId, appointmentId: pick.d.appointmentId, body, dedupeKey: `charge:${customerId}:${today}` });
+    const vars = { cliente: first.customerName.split(" ")[0], negocio: tenant.name, valor: brl(total), pix: pixText(tenant), vencimento: pick.d.dueDate ? brDate(pick.d.dueDate) : "" };
+    const body = render(auto.get(pick.k!)!.template, vars);
+    const id = await enqueueMessage(tx, { tenant, kind: pick.k!, toPhone: first.customerPhone, customerId, appointmentId: pick.d.appointmentId, body, vars, dedupeKey: `charge:${customerId}:${today}` });
     if (id) created++;
   }
   // Resumo semanal para o dono (segunda-feira).
@@ -715,8 +761,9 @@ async function scheduleCharges(tx: Tx, tenant: Tenant, auto: Map<AutomationKind,
   if (weekly.enabled && list.length && owners.length && formatInZone(now, "i", tz) === "1" && localHour === (weekly.config.hour ?? 8)) {
     const total = list.reduce((s, d) => s + d.balanceCents, 0);
     const late = list.filter((d) => d.group === "overdue").reduce((s, d) => s + d.balanceCents, 0);
+    const vars = { negocio: tenant.name, valor: brl(total), quantidade: new Set(list.map((d) => d.customerId)).size, atrasado: brl(late) };
     for (const phone of owners) {
-      const id = await enqueueMessage(tx, { tenant, kind: "owner_weekly_charges", toPhone: phone, toOwner: true, body: render(weekly.template, { negocio: tenant.name, valor: brl(total), quantidade: new Set(list.map((d) => d.customerId)).size, atrasado: brl(late) }), dedupeKey: `owner_weekly_charges:${today}:${phone}` });
+      const id = await enqueueMessage(tx, { tenant, kind: "owner_weekly_charges", toPhone: phone, toOwner: true, body: render(weekly.template, vars), vars, dedupeKey: `owner_weekly_charges:${today}:${phone}` });
       if (id) created++;
     }
   }
@@ -730,11 +777,14 @@ export async function chargeNow(tenant: Tenant, customerId: string, now = new Da
   const total = list.reduce((s, d) => s + d.balanceCents, 0);
   return withTenant(tenant.id, async (tx) => {
     const auto = await loadAutomations(tx);
-    const body = render(auto.get("charge_now")!.template, { cliente: list[0].customerName.split(" ")[0], negocio: tenant.name, valor: brl(total), pix: pixText(tenant), vencimento: "" });
+    const vars = { cliente: list[0].customerName.split(" ")[0], negocio: tenant.name, valor: brl(total), pix: pixText(tenant), vencimento: "" };
+    let body = render(auto.get("charge_now")!.template, vars);
     const [conn] = await tx.select({ status: whatsappConnections.status }).from(whatsappConnections).limit(1);
     let queued = false;
-    if (conn?.status === "connected") {
-      queued = !!(await enqueueMessage(tx, { tenant, kind: "charge_now", toPhone: list[0].customerPhone, customerId, body, dedupeKey: `charge_now:${customerId}:${localDateKey(now, tenant.timezone)}` }));
+    if (conn?.status === "connected" || whatsappKind() === "cloud") {
+      const tpl = whatsappKind() === "cloud" ? templateFor("charge_now", vars) : null;
+      if (tpl) body = renderTemplate(tpl);
+      queued = !!(await enqueueMessage(tx, { tenant, kind: "charge_now", toPhone: list[0].customerPhone, customerId, body, vars, dedupeKey: `charge_now:${customerId}:${localDateKey(now, tenant.timezone)}` }));
     }
     return { queued, body, phone: list[0].customerPhone, link: waLink(list[0].customerPhone, body) };
   });

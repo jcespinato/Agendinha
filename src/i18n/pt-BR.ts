@@ -329,6 +329,8 @@ export const ptBR = {
   automations: {
     whatsapp: "WhatsApp do negócio",
     whatsappHint: "Conecte o WhatsApp do estabelecimento para mandar confirmações e lembretes sozinho. As respostas 1 (confirmar), 2 (cancelar) e SAIR já mudam a agenda.",
+    cloudOn: "As mensagens saem pelo WhatsApp oficial da Agendinha{numero}. Não precisa escanear QR code: já está ligado.",
+    cloudTexts: "No WhatsApp oficial, cada mensagem usa o texto aprovado pela Meta (o que aparece no histórico). Aqui você liga, desliga e ajusta os horários; os textos abaixo valem só se o negócio voltar a usar o próprio WhatsApp.",
     simulated: "Modo demonstração: as mensagens aparecem no histórico, mas nada é enviado de verdade.",
     risk: "Aviso: a conexão usa o WhatsApp comum por um gateway não oficial. Use com moderação: mensagens em massa podem levar a bloqueio do número.",
     state: { connected: "Conectado", connecting: "Aguardando leitura do QR code", disconnected: "Desconectado", expired: "Conexão expirada" },

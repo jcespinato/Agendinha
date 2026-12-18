@@ -136,6 +136,7 @@ docs/                  PLANO.md e DECISOES.md
 
 As mensagens (confirmação, lembrete, pós-atendimento, envio em massa) passam pela interface `src/server/whatsapp/provider.ts`.
 
+- `WHATSAPP_PROVIDER=cloud`: **WhatsApp oficial da Meta**, um número para todos os negócios, com modelos aprovados. Passo a passo completo em [docs/WHATSAPP-OFICIAL.md](docs/WHATSAPP-OFICIAL.md).
 - `WHATSAPP_PROVIDER=memory`: simulado, nada sai de verdade (padrão no desenvolvimento).
 - `WHATSAPP_PROVIDER=evolution`: usa um gateway [Evolution API](https://github.com/EvolutionAPI/evolution-api) em `EVOLUTION_API_URL` com `EVOLUTION_API_KEY`. O empreendedor conecta o número escaneando o QR code no painel. O gateway não vem no compose: suba-o à parte e preencha as duas variáveis.
 

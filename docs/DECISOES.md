@@ -124,6 +124,15 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Um profissional só**: o passo é pulado.
 - **Foto**: enviada na criação do negócio (em cada profissional) e em Equipe. Sem foto, aparecem as iniciais.
 
+## D-45 WhatsApp oficial (Cloud API da Meta)
+
+- **Um número da plataforma para todos os negócios** (`WHATSAPP_PROVIDER=cloud`). Cada negócio com o próprio número exigiria ser parceiro tecnológico da Meta (Embedded Signup e revisão do app); fica para depois e a interface do provedor já comporta.
+- **Modelos aprovados**: fora da janela de 24h a Meta só aceita modelos. Há um por tipo de mensagem em `src/server/whatsapp/templates.ts` (22 no total, variáveis nomeadas). A fila guarda as variáveis (`messages.vars`) e, no oficial, o histórico mostra o texto do modelo. Os textos personalizados do painel continuam valendo para o Evolution.
+- **Respostas** (1, 2, SAIR) chegam num webhook único (`/api/v1/webhooks/meta`, assinatura `X-Hub-Signature-256`). O negócio é o que mandou a última mensagem para aquele telefone; sem mensagem, onde ele é cliente. Percorre os negócios um a um dentro do RLS (simples; se passar de algumas centenas de negócios, trocar por uma tabela de rotas).
+- **Celular do Brasil sem o nono dígito** no webhook é corrigido antes de procurar o cliente.
+- `pnpm whatsapp:modelos` cadastra os modelos na Meta e mostra a situação de cada um.
+- O `docker-compose.yml` passou a repassar ao app as variáveis de WhatsApp, Pix da plataforma e webhook de erros (antes ficavam de fora).
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

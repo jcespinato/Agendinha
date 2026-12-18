@@ -533,6 +533,8 @@ export const messages = pgTable(
     /** Mensagem para o dono (não respeita silêncio noturno, se configurado). */
     toOwner: boolean("to_owner").notNull().default(false),
     costCents: integer("cost_cents").notNull().default(0),
+    /** Variáveis do texto ({cliente}, {data}…): o WhatsApp oficial envia o modelo aprovado com elas. */
+    vars: jsonb("vars").$type<Record<string, string>>(),
     ...timestamps,
   },
   (t) => [
