@@ -5,6 +5,10 @@ import { inZone, localDateKey } from "@/lib/time";
 import { requirePanel } from "@/server/context";
 import { loadAgenda } from "@/server/repo/agenda";
 import { listServices } from "@/server/repo/catalog";
+import { listWaitlist } from "@/server/messaging";
+import { Card } from "@/components/ui";
+import { t } from "@/i18n";
+import { formatPhone, waLink } from "@/lib/phone";
 
 export const metadata = { title: "Agenda" };
 
@@ -67,22 +71,45 @@ export default async function AgendaPage({ searchParams }: Props) {
     return { id: b.id, professionalId: b.professionalId, date: s.date, endDate: e.date, startMinute: s.minute, endMinute: e.minute, reason: b.reason };
   });
 
+  const waiting = view === "dia" ? await listWaitlist(tenant.id, date) : [];
+
   return (
-    <AgendaView
-      view={view}
-      date={date}
-      today={today}
-      rangeFrom={localDate(from)}
-      days={view === "dia" ? 1 : view === "semana" ? 7 : 42}
-      month={date.slice(0, 7)}
-      prev={localDate(view === "dia" ? addDays(base, -1) : view === "semana" ? addDays(base, -7) : addMonths(base, -1))}
-      next={localDate(view === "dia" ? addDays(base, 1) : view === "semana" ? addDays(base, 7) : addMonths(base, 1))}
-      stepMinutes={tenant.slotStepMinutes}
-      professionals={data.professionals}
-      hours={data.hours}
-      appointments={appts}
-      blocks={blocks}
-      services={services.map((s) => ({ id: s.id, name: s.name, durationMinutes: s.durationMinutes, priceCents: s.priceCents }))}
-    />
+    <>
+      <AgendaView
+        view={view}
+        date={date}
+        today={today}
+        rangeFrom={localDate(from)}
+        days={view === "dia" ? 1 : view === "semana" ? 7 : 42}
+        month={date.slice(0, 7)}
+        prev={localDate(view === "dia" ? addDays(base, -1) : view === "semana" ? addDays(base, -7) : addMonths(base, -1))}
+        next={localDate(view === "dia" ? addDays(base, 1) : view === "semana" ? addDays(base, 7) : addMonths(base, 1))}
+        stepMinutes={tenant.slotStepMinutes}
+        professionals={data.professionals}
+        hours={data.hours}
+        appointments={appts}
+        blocks={blocks}
+        services={services.map((s) => ({ id: s.id, name: s.name, durationMinutes: s.durationMinutes, priceCents: s.priceCents }))}
+      />
+      {waiting.length ? (
+        <Card className="space-y-2" data-testid="waitlist">
+          <h2 className="font-display text-lg font-semibold">{t("agenda.waitlistTitle", { n: waiting.length })}</h2>
+          <p className="text-sm text-muted">{t("agenda.waitlistHint")}</p>
+          <ul className="divide-y divide-line">
+            {waiting.map((w) => (
+              <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0 truncate font-medium">{w.name}</span>
+                <span className="flex shrink-0 items-center gap-3">
+                  {w.notifiedAt ? <span className="text-xs text-ok">{t("agenda.waitlistNotified")}</span> : null}
+                  <a href={waLink(w.phone)} target="_blank" rel="noopener" className="font-semibold text-accent-ink underline">
+                    {formatPhone(w.phone)}
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+    </>
   );
 }

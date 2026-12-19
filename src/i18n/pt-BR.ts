@@ -560,6 +560,9 @@ export const ptBR = {
     notFound: "Profissional não encontrado.",
   },
   agenda: {
+    waitlistTitle: "Lista de espera ({n})",
+    waitlistHint: "Clientes que queriam este dia e estava lotado. Se alguém desmarcar, eles são avisados no WhatsApp.",
+    waitlistNotified: "✓ avisado",
     prev: "Anterior",
     next: "Próximo",
     today: "Hoje",

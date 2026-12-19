@@ -178,3 +178,11 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).
 - **2FA opcional** (SDD §10): não entrou. Com login por e-mail e senha forte e limite de tentativas, fica para depois do lançamento.
 - **Gateway de cobrança** (Asaas/Mercado Pago): a interface `BillingProvider` está pronta; falta criar a conta e as credenciais.
+
+## D-52 · Backup no Google Drive, app no celular e prévia do link
+
+- **Backup:** `deploy/ativar-backup.sh` agenda o `backup.sh` (3h) e o teste de restauração (domingo 4h). As fotos ficam no banco, então o dump já leva tudo. A cópia externa usa o rclone com o Google Drive do dono (`deploy/conectar-google-drive.sh`), 30 dias guardados. O `.env` (senhas) fica só na VPS, de propósito.
+- **App no celular:** cada negócio tem dois manifestos, o da página do cliente (`/<slug>/manifest.webmanifest`) e o do painel (`/<slug>/painel.webmanifest`, início em `/app`). O do painel fica sob o slug porque o celular baixa o manifesto sem o cookie de login. O ícone (`/<slug>/icone/<tamanho>`) é a foto do negócio em PNG ou, sem foto, a inicial sobre a cor da marca, desenhada com a fonte embutida do Next (a imagem Docker não tem fontes). No iPhone não existe botão de instalar: o cartão ensina o caminho pelo Compartilhar.
+- **Prévia do link:** `/<slug>/previa.jpg` (1200×630, JPEG leve para o WhatsApp mostrar grande), com capa, foto e nome.
+- **Alertas:** `ERROR_WEBHOOK_URL` aceita ntfy.sh (notificação no celular, sem conta) além de Discord/Slack; o mesmo aviso repete no máximo a cada 10 minutos. Site fora do ar fica com um monitor externo (UptimeRobot), porque um aviso de dentro da VPS não dispara se ela cair.
+- **Lista de espera:** já existia na página do cliente e no envio; agora aparece no painel, na agenda do dia.

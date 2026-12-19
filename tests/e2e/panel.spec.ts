@@ -79,4 +79,21 @@ test.describe("equipe e automações ficam com a Mozzatech (celular)", () => {
     await page.getByTestId("automation").first().locator("summary").click();
     await expect(page.getByTestId("automation").first().locator("textarea")).toBeVisible();
   });
+
+  test("painel oferece salvar como app, com ícone, manifesto e prévia do link", async ({ page, request }) => {
+    await login(page, "lucia");
+    await expect(page.getByTestId("install-app")).toContainText("Lúcia");
+    await page.getByTestId("install-app-button").click();
+    await expect(page.getByTestId("install-app-help")).toBeVisible();
+    const manifest = await (await request.get("/luciaranails/painel.webmanifest")).json();
+    expect(manifest.start_url).toBe("/app");
+    expect(manifest.name).toContain("Lúcia");
+    const icon = await request.get(manifest.icons[0].src);
+    expect(icon.headers()["content-type"]).toBe("image/png");
+    const preview = await request.get("/luciaranails/previa.jpg");
+    expect(preview.headers()["content-type"]).toBe("image/jpeg");
+    await page.goto("/luciaranails");
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/luciaranails\/previa\.jpg/);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/luciaranails/icone/180");
+  });
 });

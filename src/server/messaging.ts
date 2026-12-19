@@ -789,3 +789,15 @@ export async function chargeNow(tenant: Tenant, customerId: string, now = new Da
     return { queued, body, phone: list[0].customerPhone, link: waLink(list[0].customerPhone, body) };
   });
 }
+
+/** Quem está na lista de espera de um dia, para o painel (agenda do dia). */
+export async function listWaitlist(tenantId: string, date: string) {
+  return withTenant(tenantId, (tx) =>
+    tx
+      .select({ id: waitlist.id, name: customers.name, phone: customers.phone, notifiedAt: waitlist.notifiedAt })
+      .from(waitlist)
+      .innerJoin(customers, eq(customers.id, waitlist.customerId))
+      .where(and(eq(waitlist.date, date), isNull(waitlist.deletedAt)))
+      .orderBy(asc(waitlist.createdAt)),
+  );
+}
