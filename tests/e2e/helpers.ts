@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 export const USERS = {
   joao: { email: "joao@barbeariajoao.com.br", password: process.env.SEED_PASSWORD ?? "senha12345" },
@@ -22,4 +23,13 @@ export async function passGate(page: Page, name = "Cliente E2E", phone = "(21) 9
   await gate.getByLabel("Seu WhatsApp").fill(phone);
   await page.getByTestId("gate-submit").click();
   await expect(gate).toHaveCount(0);
+}
+
+/** Foto de teste (cor lisa) para os campos de upload. */
+export async function png(color: string) {
+  return {
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: await sharp({ create: { width: 900, height: 700, channels: 3, background: color } }).png().toBuffer(),
+  };
 }

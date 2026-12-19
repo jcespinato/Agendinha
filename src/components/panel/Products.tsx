@@ -1,15 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { PhotoInput } from "@/components/admin/PhotoInput";
 import { Alert, Badge, Button, Card, Field, Input } from "@/components/ui";
 import { t } from "@/i18n";
 import { centsToInput } from "@/lib/money";
 import { removeProductAction, saveProductAction } from "@/server/actions/finance";
 
-export type ProductRow = { id: string; name: string; description: string | null; priceCents: number; costCents: number; stock: number; minStock: number; commissionBps: number; showInShop: boolean; active: boolean };
+export type ProductRow = { id: string; name: string; description: string | null; priceCents: number; costCents: number; stock: number; minStock: number; commissionBps: number; showInShop: boolean; active: boolean; photoUrl: string | null };
 
-const blank = { id: null as string | null, name: "", description: "", price: "", cost: "", stock: 0, minStock: 0, commission: 0, showInShop: true, active: true };
+const blank = { id: null as string | null, name: "", description: "", price: "", cost: "", stock: 1, minStock: 0, commission: 0, showInShop: true, active: true };
 
 export function ProductEditor({ p }: { p?: ProductRow }) {
   const router = useRouter();
@@ -18,6 +19,8 @@ export function ProductEditor({ p }: { p?: ProductRow }) {
     p ? { id: p.id, name: p.name, description: p.description ?? "", price: centsToInput(p.priceCents), cost: centsToInput(p.costCents), stock: p.stock, minStock: p.minStock, commission: p.commissionBps / 100, showInShop: p.showInShop, active: p.active } : blank,
   );
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const files = useRef<HTMLFormElement>(null);
+  const [photoKey, setPhotoKey] = useState(0);
   const low = p && p.minStock > 0 && p.stock <= p.minStock;
   return (
     <Card className="space-y-3" >
@@ -26,6 +29,14 @@ export function ProductEditor({ p }: { p?: ProductRow }) {
         {low ? <Badge tone="warn">{t("productsPage.low")}</Badge> : null}
       </div>
       {msg ? <Alert tone={msg.ok ? "ok" : "danger"}>{msg.text}</Alert> : null}
+      <form ref={files} key={photoKey} onSubmit={(e) => e.preventDefault()} className="space-y-2">
+        <PhotoInput name="photo" label={t("productsPage.photo")} current={p?.photoUrl} round />
+        {p?.photoUrl ? (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="removePhoto" /> {t("productsPage.removePhoto")}
+          </label>
+        ) : null}
+      </form>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="col-span-2">
           <Field label={t("productsPage.name")}>
@@ -66,10 +77,11 @@ export function ProductEditor({ p }: { p?: ProductRow }) {
           disabled={pending}
           onClick={() =>
             start(async () => {
-              const r = await saveProductAction(d);
+              const r = await saveProductAction(d, files.current ? new FormData(files.current) : undefined);
               setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
               if (r.ok) {
                 if (!p) setD(blank);
+                setPhotoKey((k) => k + 1);
                 router.refresh();
               }
             })

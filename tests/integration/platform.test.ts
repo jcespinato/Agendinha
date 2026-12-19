@@ -8,7 +8,7 @@ import { anonymizeCustomer, exportCustomerData } from "@/server/repo/customers";
 import { getTenantById } from "@/server/tenants";
 import { createTenantFixture, type TenantFixture } from "./fixtures";
 
-/** Fase 4: mensalidade (fatura → inadimplente → bloqueio → pago reativa), exclusão em 90 dias, LGPD e CSRF. */
+/** Fase 4: mensalidade (fatura → inadimplente → bloqueio → pago reativa), exclusão em 60 dias, LGPD e CSRF. */
 let F: TenantFixture;
 
 beforeAll(async () => {
@@ -49,12 +49,12 @@ describe("mensalidade", () => {
     expect(m.mrrCents).toBeGreaterThan(0);
   });
 
-  it("exclusão pedida apaga tudo depois de 90 dias", async () => {
+  it("exclusão pedida apaga tudo depois de 60 dias", async () => {
     const G = await createTenantFixture("del");
     await platformDb().update(tenants).set({ deletionRequestedAt: new Date("2031-01-01T00:00:00Z") }).where(eq(tenants.id, G.tenantId));
-    await runBillingCycle(new Date("2031-03-15T00:00:00Z"));
+    await runBillingCycle(new Date("2031-02-25T00:00:00Z"));
     expect(await getTenantById(G.tenantId)).not.toBeNull();
-    await runBillingCycle(new Date("2031-04-02T00:00:00Z"));
+    await runBillingCycle(new Date("2031-03-04T00:00:00Z"));
     expect(await getTenantById(G.tenantId)).toBeNull();
     expect(await platformDb().select().from(invoices).where(eq(invoices.tenantId, G.tenantId))).toHaveLength(0);
   });

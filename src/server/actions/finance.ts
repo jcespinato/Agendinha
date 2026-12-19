@@ -22,6 +22,7 @@ import {
   setComandaDetails,
   type PaymentMethod,
 } from "../finance";
+import { ImageError, isEmptyFile, storeImage } from "../media";
 import { chargeNow } from "../messaging";
 import type { ActionResult } from "./agenda";
 
@@ -31,6 +32,7 @@ const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 function fail(err: unknown): ActionResult {
   if (err instanceof FinanceError) return { ok: false, error: t(`finance.errors.${err.code}`) };
   if (err instanceof z.ZodError) return { ok: false, error: err.issues[0]?.message ?? t("common.checkFields") };
+  if (err instanceof ImageError) return { ok: false, error: err.reason === "too_big" ? t("adminBiz.photoTooBig") : t("adminBiz.invalidPhoto") };
   console.error(err);
   return { ok: false, error: t("common.unexpectedError") };
 }
@@ -178,7 +180,7 @@ const productSchema = z.object({
   active: z.boolean(),
 });
 
-export async function saveProductAction(input: z.input<typeof productSchema>): Promise<ActionResult> {
+export async function saveProductAction(input: z.input<typeof productSchema>, files?: FormData): Promise<ActionResult> {
   const { tenant, session } = await requireManagerPanel();
   try {
     const d = productSchema.parse(input);
@@ -193,7 +195,12 @@ export async function saveProductAction(input: z.input<typeof productSchema>): P
       showInShop: d.showInShop,
       active: d.active,
     };
+    const photo = files?.get("photo");
     await withTenant(tenant.id, async (tx) => {
+      const photoValues: { photoUrl?: string | null } = {};
+      if (photo instanceof File && !isEmptyFile(photo)) photoValues.photoUrl = await storeImage(tx, tenant.id, photo, "service");
+      else if (files?.get("removePhoto") === "on") photoValues.photoUrl = null;
+      Object.assign(values, photoValues);
       let id = d.id;
       if (id) await tx.update(products).set(values).where(eq(products.id, id));
       else [{ id }] = await tx.insert(products).values({ tenantId: tenant.id, ...values }).returning({ id: products.id });
@@ -201,6 +208,7 @@ export async function saveProductAction(input: z.input<typeof productSchema>): P
     });
     revalidatePath("/app/produtos");
     revalidatePath(`/${tenant.slug}/loja`);
+    revalidatePath(`/${tenant.slug}`);
     return { ok: true, message: t("productsPage.saved") };
   } catch (err) {
     return fail(err);

@@ -1,22 +1,13 @@
 import { expect, test } from "@playwright/test";
-import sharp from "sharp";
-import { login, passGate } from "./helpers";
-
-async function png(color: string) {
-  return {
-    name: "foto.png",
-    mimeType: "image/png",
-    buffer: await sharp({ create: { width: 900, height: 700, channels: 3, background: color } }).png().toBuffer(),
-  };
-}
+import { login, passGate, png } from "./helpers";
 
 test.describe("apresentação pública e cadastro pelo admin", () => {
   test("página inicial apresenta o sistema e o auto-cadastro está fechado", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Sua agenda online, pronta em minutos" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Sua agenda online\.\s*Pronta em minutos\./ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Como funciona" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Um plano só, com tudo incluído" })).toBeVisible();
-    await expect(page.getByText("R$ 59,90/mês")).toBeVisible();
+    await expect(page.getByText("R$ 69,90/mês")).toBeVisible();
     await expect(page).toHaveTitle(/^Mozzagenda/);
     const footer = page.getByTestId("company-footer");
     await expect(footer).toContainText("CNPJ 70.684.564/0001-76");

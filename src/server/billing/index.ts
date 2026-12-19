@@ -18,12 +18,12 @@ export function billing(): BillingProvider {
   return new ManualBillingProvider();
 }
 
-export const priceCents = () => Number(process.env.PLATFORM_PRICE_CENTS ?? 5990);
+export const priceCents = () => Number(process.env.PLATFORM_PRICE_CENTS ?? 6990);
 /** Dias antes do fim do período em que a fatura é gerada. */
 export const INVOICE_AHEAD_DAYS = 5;
 /** Dias depois do vencimento até o bloqueio automático. */
 export const GRACE_DAYS = 7;
-export const DELETE_AFTER_DAYS = 90;
+export const DELETE_AFTER_DAYS = 60;
 
 const addMonths = (d: Date, n: number) => {
   const r = new Date(d);
@@ -48,7 +48,7 @@ export async function ensureSubscription(tenant: Tenant) {
 /**
  * Ciclo diário (RF-32): gera a fatura do próximo mês 5 dias antes do fim do período, marca
  * inadimplente no dia seguinte ao vencimento e bloqueia depois da carência. Apaga de vez os
- * negócios com exclusão pedida há mais de 90 dias. Idempotente.
+ * negócios com exclusão pedida há mais de 60 dias. Idempotente.
  */
 export async function runBillingCycle(now = new Date()) {
   const db = platformDb();

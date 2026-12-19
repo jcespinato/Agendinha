@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { CSSProperties } from "react";
+import { ShopBubble } from "@/components/shop/ShopBubble";
 import { t } from "@/i18n";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { brandStyle } from "@/lib/color";
@@ -53,7 +54,7 @@ export default async function PublicBusinessPage({ params }: Props) {
     );
   }
   const { tenant, services, professionals, hours, proHours } = data;
-  const hasShop = (await listProducts(tenant.id, { shopOnly: true })).length > 0;
+  const shopItems = (await listProducts(tenant.id, { shopOnly: true })).map((p) => ({ id: p.id, name: p.name, description: p.description, photoUrl: p.photoUrl, priceCents: p.priceCents, stock: p.stock }));
   const address = [tenant.addressLine, tenant.city, tenant.state].filter(Boolean).join(", ");
   const hoursText = hoursLabel(hours);
   const daysText = daysLabel(hours);
@@ -200,15 +201,11 @@ export default async function PublicBusinessPage({ params }: Props) {
                   {t("public.whatsappQuestion")}
                 </a>
               ) : null}
-              {hasShop ? (
-                <Link href={`/${tenant.slug}/loja`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 font-medium">
-                  {t("shop.title")}
-                </Link>
-              ) : null}
               <InstallApp />
             </div>
           </div>
         </main>
+        <ShopBubble items={shopItems} phone={tenant.whatsapp ?? tenant.phone} businessName={tenant.name} />
         <footer className="border-t border-line bg-background px-5 py-8 text-center text-sm text-muted">
           <p>
             {t("public.footerCta")}{" "}

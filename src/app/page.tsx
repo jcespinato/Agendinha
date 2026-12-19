@@ -70,7 +70,7 @@ function PhoneMock() {
 }
 
 export default function Home() {
-  const price = formatMoney(Number(process.env.PLATFORM_PRICE_CENTS ?? 5990));
+  const price = formatMoney(Number(process.env.PLATFORM_PRICE_CENTS ?? 6990));
   const contact = contactUrl();
   return (
     <div className="overflow-x-clip">
@@ -93,34 +93,60 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-12 md:grid-cols-[1.1fr_0.9fr] md:pt-20">
-          <div>
-            <p className="text-sm font-semibold text-accent-ink">{L.eyebrow}</p>
-            <h1 className="mt-3 font-display text-[clamp(2.3rem,6vw,3.6rem)] font-bold leading-[1.05]">{L.title}</h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">{L.subtitle}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href={contact} target="_blank" rel="noopener" className={buttonClass("primary", "px-7 text-base")}>
-                {L.ctaPrimary}
-              </a>
-              <a href="#como-funciona" className={buttonClass("secondary", "px-7 text-base")}>
-                {L.ctaSecondary}
-              </a>
+        <section className="bg-grid">
+          <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-12 md:grid-cols-[1.1fr_0.9fr] md:pt-24">
+            <div>
+              <p className="eyebrow">{L.eyebrow}</p>
+              <h1 className="mt-5 font-display text-[clamp(2.5rem,5.6vw,4.25rem)] font-semibold leading-[1.02]">
+                {L.titleA}{" "}
+                <span className="block text-accent-ink">{L.titleB}</span>
+              </h1>
+              <p className="mt-6 max-w-xl text-lg text-muted">{L.subtitle}</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href={contact} target="_blank" rel="noopener" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-foreground px-7 font-semibold text-background transition hover:opacity-90">
+                  {L.ctaPrimary} <span aria-hidden>↗</span>
+                </a>
+                <a href="#como-funciona" className="inline-flex min-h-12 items-center justify-center rounded-full border border-line px-7 font-semibold transition hover:bg-accent-soft">
+                  {L.ctaSecondary}
+                </a>
+              </div>
+              <p className="mt-5 font-mono text-xs uppercase tracking-[0.14em] text-muted">{L.trustLine}</p>
             </div>
-            <p className="mt-4 text-sm text-muted">{L.trustLine}</p>
+            <PhoneMock />
           </div>
-          <PhoneMock />
         </section>
 
-        <section id="como-funciona" className="scroll-mt-20 border-y border-line bg-surface">
-          <div className="mx-auto max-w-6xl px-5 py-16">
-            <h2 className="font-display text-3xl font-bold">{L.howTitle}</h2>
-            <ol className="mt-8 grid gap-6 md:grid-cols-3">
+        <div className="overflow-hidden border-y border-line py-6 select-none" aria-hidden="true">
+          {[false, true].map((outline) => (
+            <div key={String(outline)} className={`marquee ${outline ? "marquee-reverse" : ""}`}>
+              {[0, 1].map((copy) => (
+                <span key={copy} className={`flex shrink-0 items-center font-display text-[clamp(2.4rem,7vw,5rem)] font-bold uppercase leading-[1.05] ${outline ? "text-outline" : ""}`}>
+                  {L.marquee.map((w) => (
+                    <span key={w} className="flex items-center">
+                      <span className="px-6">{w}</span>
+                      <span className={`size-3 rounded-full ${outline ? "bg-line" : "bg-accent"}`} />
+                    </span>
+                  ))}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <section id="como-funciona" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <p className="eyebrow">{L.howEyebrow}</p>
+            <h2 className="mt-4 font-display text-[clamp(2rem,4.5vw,2.8rem)] font-semibold">{L.howTitle}</h2>
+            <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-6">
               {L.how.map(([title, text], i) => (
-                <li key={title} className="rounded-3xl border border-line p-6">
-                  <span className="grid size-10 place-items-center rounded-full bg-accent font-display text-lg font-bold text-accent-contrast">
-                    {i + 1}
+                <li key={title} className="relative pl-8 md:pl-0 md:pt-10">
+                  {/* Linha do tempo: vertical no celular, horizontal no computador */}
+                  <span aria-hidden className="absolute top-0 left-[5px] h-full w-px bg-line md:top-[5px] md:left-0 md:h-px md:w-full" />
+                  <span aria-hidden className="absolute top-0 left-0 size-[11px] rounded-full border border-line bg-background md:top-0">
+                    <span className="m-auto mt-[3px] block size-[3px] rounded-full bg-accent" />
                   </span>
-                  <h3 className="mt-4 font-display text-xl font-semibold">{title}</h3>
+                  <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted">{t("landing.stepLabel", { n: String(i + 1).padStart(2, "0") })}</p>
+                  <h3 className="mt-2 font-display text-xl font-semibold">{title}</h3>
                   <p className="mt-2 text-muted">{text}</p>
                 </li>
               ))}
@@ -128,12 +154,14 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="recursos" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
-          <h2 className="font-display text-3xl font-bold">{L.featuresTitle}</h2>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {L.features.map(([title, text]) => (
-              <li key={title} className="rounded-3xl border border-line bg-surface p-6">
-                <h3 className="font-display text-lg font-semibold">{title}</h3>
+        <section id="recursos" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20">
+          <p className="eyebrow">{L.featuresEyebrow}</p>
+          <h2 className="mt-4 font-display text-[clamp(2rem,4.5vw,2.8rem)] font-semibold">{L.featuresTitle}</h2>
+          <ul className="mt-10 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+            {L.features.map(([title, text], i) => (
+              <li key={title} className="bg-background p-7 transition hover:bg-surface">
+                <p className="font-mono text-xs text-accent-ink">{String(i + 1).padStart(2, "0")}</p>
+                <h3 className="mt-6 font-display text-lg font-semibold">{title}</h3>
                 <p className="mt-2 text-muted">{text}</p>
               </li>
             ))}
@@ -143,7 +171,8 @@ export default function Home() {
         <section id="preco" className="scroll-mt-20 bg-[#14151c] text-white">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2">
             <div>
-              <h2 className="font-display text-3xl font-bold">{L.priceTitle}</h2>
+              <p className="eyebrow !text-white/60">{L.priceEyebrow}</p>
+              <h2 className="mt-4 font-display text-[clamp(2rem,4.5vw,2.8rem)] font-semibold">{L.priceTitle}</h2>
               <p className="mt-4 font-display text-5xl font-bold text-[#2f80ff]">{t("landing.priceValue", { preco: price })}</p>
               <p className="mt-3 text-white/70">{L.priceNote}</p>
             </div>
@@ -167,7 +196,8 @@ export default function Home() {
         </section>
 
         <section id="duvidas" className="mx-auto max-w-3xl scroll-mt-20 px-5 py-16">
-          <h2 className="font-display text-3xl font-bold">{L.faqTitle}</h2>
+          <p className="eyebrow">{L.faqEyebrow}</p>
+          <h2 className="mt-4 font-display text-[clamp(2rem,4.5vw,2.8rem)] font-semibold">{L.faqTitle}</h2>
           <div className="mt-6 divide-y divide-line rounded-3xl border border-line bg-surface">
             {L.faq.map(([q, a]) => (
               <details key={q} className="group px-5">
@@ -185,7 +215,8 @@ export default function Home() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 pb-20">
-          <div className="rounded-[2rem] bg-accent px-6 py-12 text-center text-accent-contrast">
+          <div className="relative overflow-hidden rounded-[2rem] bg-accent px-6 py-14 text-center text-accent-contrast">
+            <div aria-hidden className="pointer-events-none absolute inset-0 opacity-20 [background-image:linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,#000,transparent_70%)]" />
             <h2 className="font-display text-[clamp(1.8rem,4vw,2.6rem)] font-bold leading-tight">{L.finalTitle}</h2>
             <a href={contact} target="_blank" rel="noopener" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 font-semibold text-[#14151c]">
               {L.finalCta}
@@ -195,6 +226,18 @@ export default function Home() {
       </main>
 
       <CompanyFooter />
+
+      <a
+        href={contact}
+        target="_blank"
+        rel="noopener"
+        aria-label={L.whatsappFloat}
+        className="fixed right-4 bottom-4 z-20 grid size-14 place-items-center rounded-full border border-line bg-surface text-foreground shadow-lg transition hover:scale-105"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="currentColor">
+          <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3c.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" />
+        </svg>
+      </a>
     </div>
   );
 }

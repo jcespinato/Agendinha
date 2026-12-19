@@ -13,7 +13,7 @@ export default function TermsPage() {
       <ul>
         <li>O teste grátis dura 7 dias. Depois, a mensalidade é cobrada todo mês, de forma antecipada.</li>
         <li>Com a mensalidade vencida há mais de 7 dias, a conta é bloqueada até o pagamento. Os dados ficam guardados.</li>
-        <li>O empreendedor pode pedir a exclusão do negócio a qualquer momento. Os dados são apagados em até 90 dias.</li>
+        <li>O empreendedor pode pedir a exclusão do negócio a qualquer momento. Os dados são apagados em até 60 dias.</li>
       </ul>
       <h2>WhatsApp</h2>
       <p>As mensagens automáticas (confirmação, lembretes, avisos e cobranças) saem pelo WhatsApp oficial da Mozzagenda, pela plataforma da Meta, com textos aprovados por ela. O cliente pode responder SAIR a qualquer momento para não receber mais. A Mozzagenda respeita horário de silêncio, mas não garante a entrega, que depende da Meta e do celular do cliente.</p>

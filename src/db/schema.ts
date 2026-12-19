@@ -110,7 +110,7 @@ export const tenants = pgTable(
     /** Fidelidade (Fase 5): a cada N atendimentos concluídos, um prêmio. 0 = desligado. */
     loyaltyGoal: integer("loyalty_goal").notNull().default(0),
     loyaltyReward: text("loyalty_reward"),
-    /** Exclusão pedida: o negócio fica fora do ar e os dados são apagados 90 dias depois. */
+    /** Exclusão pedida: o negócio fica fora do ar e os dados são apagados 60 dias depois. */
     deletionRequestedAt: ts("deletion_requested_at"),
     ...timestamps,
   },

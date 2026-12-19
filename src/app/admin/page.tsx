@@ -7,7 +7,7 @@ import { adminSetStatusAction } from "@/server/actions/admin";
 import { requireAdmin } from "@/server/context";
 import { listTenants } from "@/server/tenants";
 import { runCycleAction, startSupportAction } from "@/server/actions/billing";
-import { messagesLast30, platformMetrics } from "@/server/billing";
+import { DELETE_AFTER_DAYS, messagesLast30, platformMetrics } from "@/server/billing";
 import { formatMoney } from "@/lib/time";
 
 export const metadata = { title: "Admin" };
@@ -77,7 +77,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     /{tn.slug}
                   </Link>{" "}
                   · {t("admin.columns.createdAt").toLowerCase()} {formatInZone(tn.createdAt, "dd/MM/yyyy")} · {t("adminOps.messages", { n: msgs.get(tn.id) ?? 0 })}
-                  {tn.deletionRequestedAt ? ` · ${t("adminOps.deletionOn", { data: formatInZone(new Date(tn.deletionRequestedAt.getTime() + 90 * 864e5), "dd/MM/yyyy") })}` : ""}
+                  {tn.deletionRequestedAt ? ` · ${t("adminOps.deletionOn", { data: formatInZone(new Date(tn.deletionRequestedAt.getTime() + DELETE_AFTER_DAYS * 864e5), "dd/MM/yyyy") })}` : ""}
                 </p>
               </div>
               <Badge tone={tn.status === "suspended" ? "danger" : tn.status === "active" ? "ok" : "neutral"}>

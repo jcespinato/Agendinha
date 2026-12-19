@@ -153,6 +153,13 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Painel no celular:** barra fixa embaixo com Início, Agenda, Clientes, Financeiro e "Mais" (lista completa, minha página, trocar senha e sair). As abas do topo ficam só em telas largas. O cabeçalho no celular mostra só o nome do negócio e o botão de tema.
 - Testes de mensagens que dependiam da hora do dia (silêncio das 21h às 8h) agora passam em qualquer horário.
 
+## D-49 Preço, exclusão, conveniência e visual Mozzatech
+
+- **Mensalidade R$ 69,90** (`PLATFORM_PRICE_CENTS=6990`). A migração 0016 atualiza assinaturas e faturas em aberto que estavam em R$ 59,90.
+- **Exclusão do negócio em 60 dias** (antes 90), nos termos, no painel e no ciclo diário.
+- **Produtos como "Conveniência":** bolinha flutuante no canto inferior direito da página do negócio (com a foto do primeiro produto ou um ícone), que abre a lista para reservar pelo WhatsApp. Produto ganhou foto. No menu, Produtos fica logo depois de Serviços. Salvar um produto atualiza a página pública na hora (antes só a /loja).
+- **Visual no estilo do site da Mozzatech:** rótulos em fonte mono ("// COMO FUNCIONA"), títulos com espaçamento apertado, grade fina com brilho azul no topo, faixa de palavras grandes em movimento (parada para quem pediu menos animação), passos em linha do tempo, recursos em grade com bordas finas e botão flutuante do WhatsApp na página inicial.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

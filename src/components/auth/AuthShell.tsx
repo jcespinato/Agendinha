@@ -7,7 +7,7 @@ import { t } from "@/i18n";
 
 export function AuthShell({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-10">
+    <main className="bg-grid mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-10">
       <div className="flex items-center justify-between">
         <Link href="/" aria-label={t("brand.name")}>
           <BrandMark />

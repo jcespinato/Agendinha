@@ -96,7 +96,7 @@ Critério do SDD: *cobrança recorrente real aprovada em produção* (depende da
 |---|--------|------------|--------|
 | 4.1 | Interface `BillingProvider` + provider `manual` (marcar pago no /admin); estrutura para gateway brasileiro (Asaas/Mercado Pago) | RF-32, decisão 10 | ✅ (manual; gateway quando houver credenciais) |
 | 4.2 | Assinaturas e faturas, trial de 7 dias, job diário de vencimento → inadimplente → bloqueio automático (página pública e painel) | RF-32 | ✅ |
-| 4.3 | /admin: negócios ativos, MRR, churn, uso de mensagens, excluir negócio (exclusão em 90 dias) | RF-31, RF-33 | ✅ |
+| 4.3 | /admin: negócios ativos, MRR, churn, uso de mensagens, excluir negócio (exclusão em 60 dias) | RF-31, RF-33 | ✅ |
 | 4.4 | Impersonação para suporte com log de auditoria | RF-34 | ✅ |
 | 4.5 | LGPD: exportar/anonimizar cliente, termos, política de privacidade, aviso de risco do WhatsApp não oficial | RNF-07 | ✅ |
 | 4.6 | Segurança e operação: CSRF, cabeçalhos, anti-robô, logs estruturados, rastreio de erros, backups diários com teste de restauração | RNF-02, RNF-06, RNF-10 | ✅ |

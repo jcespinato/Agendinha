@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/jetbrains-mono";
 // Fontes que o negócio pode escolher para os títulos (src/lib/fonts.ts)
 import "@fontsource-variable/playfair-display";
 import "@fontsource-variable/nunito";
