@@ -71,6 +71,8 @@ services:
 
   worker:
     image: agendinha-tools
+    # A imagem é construída pelo serviço migrate; não existe para baixar.
+    pull_policy: never
     restart: unless-stopped
     environment: *app-env
     command: ["pnpm", "worker"]
