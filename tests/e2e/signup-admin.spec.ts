@@ -99,7 +99,35 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
     await page.getByLabel("E-mail").fill(`ana-${id}@teste.dev`);
     await page.getByLabel("Senha").fill("senha12345");
     await page.getByRole("button", { name: "Entrar" }).click();
+
+    // Senha inicial veio do admin: troca obrigatória antes de usar o painel
+    await expect(page).toHaveURL(/\/app\/senha/);
+    await expect(page.getByRole("heading", { name: "Crie a sua senha" })).toBeVisible();
+    await page.goto("/app/agenda");
+    await expect(page).toHaveURL(/\/app\/senha/);
+    const pw = page.getByTestId("password-form");
+    await pw.getByLabel("Senha inicial (a que você recebeu)").fill("senha12345");
+    await pw.getByLabel("Nova senha (pelo menos 8 caracteres)").fill("senha12345");
+    await pw.getByLabel("Repita a nova senha").fill("senha12345");
+    await pw.getByRole("button", { name: "Salvar nova senha" }).click();
+    await expect(pw.getByText("Escolha uma senha diferente da atual.")).toBeVisible();
+    await pw.getByLabel("Senha inicial (a que você recebeu)").fill("senha12345");
+    await pw.getByLabel("Nova senha (pelo menos 8 caracteres)").fill("minha-senha-nova");
+    await pw.getByLabel("Repita a nova senha").fill("minha-senha-nova");
+    await pw.getByRole("button", { name: "Salvar nova senha" }).click();
+    await expect(page.getByTestId("password-changed")).toBeVisible();
     await expect(page.getByText(`Ana Unhas ${id}`).first()).toBeVisible();
+
+    // A senha inicial deixa de funcionar; a nova entra direto no painel
+    await page.context().clearCookies();
+    await page.goto("/login");
+    await page.getByLabel("E-mail").fill(`ana-${id}@teste.dev`);
+    await page.getByLabel("Senha").fill("senha12345");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
+    await page.getByLabel("Senha").fill("minha-senha-nova");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page).toHaveURL(/\/app$/);
     await page.goto("/app/equipe");
     await expect(page.getByText("Bia Manicure")).toBeVisible();
   });

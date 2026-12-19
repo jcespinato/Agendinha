@@ -43,6 +43,10 @@ test.describe("painel do empreendedor (celular)", () => {
 
   test("sair encerra a sessão", async ({ page }) => {
     await login(page, "joao");
+    // No celular, o Sair fica no menu "Mais" da barra de baixo
+    await page.getByTestId("mobile-more").click();
+    await expect(page.getByTestId("mobile-menu")).toBeVisible();
+    await expect(page.getByTestId("mobile-menu").getByRole("link", { name: "Serviços" })).toBeVisible();
     await page.getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto("/app");

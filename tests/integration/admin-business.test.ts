@@ -29,13 +29,14 @@ describe("cadastro de empreendimento pelo admin", () => {
   it("cria negócio, dono, logo, jornada e serviços com fotos redimensionadas", async () => {
     const actor = await admin();
     const slug = `studio-${uniq()}`;
+    const ownerEmail = `bela-${uniq()}@teste.dev`;
     const tenant = await createBusiness(
       {
         name: "Studio Bela",
         slug,
         whatsapp: "+5531998761234",
         primaryColor: "#e91e63",
-        owner: { name: "Bela", email: `bela-${uniq()}@teste.dev`, password: "senha12345" },
+        owner: { name: "Bela", email: ownerEmail, password: "senha12345" },
         logo: await photo(1200, 1200),
         services: [
           { name: "Escova", category: "Cabelo", durationMinutes: 45, priceCents: 6000, photo: await photo() },
@@ -46,6 +47,9 @@ describe("cadastro de empreendimento pelo admin", () => {
       actor,
     );
     expect(tenant.slug).toBe(slug);
+    // Senha inicial escolhida pelo admin: a dona troca no primeiro acesso.
+    const [owner] = await platformDb().select().from(users).where(eq(users.email, ownerEmail));
+    expect(owner.mustChangePassword).toBe(true);
     expect(tenant.primaryColor).toBe("#e91e63");
     expect(tenant.logoUrl).toMatch(new RegExp(`^/api/v1/media/${tenant.id}/`));
 

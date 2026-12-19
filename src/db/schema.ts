@@ -141,6 +141,8 @@ export const users = pgTable(
     phone: text("phone"),
     passwordHash: text("password_hash").notNull(),
     isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),
+    /** Senha inicial definida por outra pessoa (admin ou dono): troca obrigatória no primeiro acesso. */
+    mustChangePassword: boolean("must_change_password").notNull().default(false),
     lastLoginAt: ts("last_login_at"),
     ...timestamps,
   },

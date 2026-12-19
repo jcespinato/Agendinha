@@ -111,7 +111,7 @@ export async function createBusiness(input: CreateBusinessInput, actorUserId: st
     if (!input.owner.password || input.owner.password.length < 8) throw new OwnerPasswordRequired();
     [owner] = await db
       .insert(users)
-      .values({ name: input.owner.name.trim(), email, phone: input.whatsapp ?? null, passwordHash: await hashPassword(input.owner.password) })
+      .values({ name: input.owner.name.trim(), email, phone: input.whatsapp ?? null, passwordHash: await hashPassword(input.owner.password), mustChangePassword: true })
       .returning();
     createdOwner = true;
   }

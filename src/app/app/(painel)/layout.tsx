@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PoweredBy } from "@/components/brand/CompanyFooter";
-import { PanelNav } from "@/components/panel/PanelNav";
+import { MobileNav, PanelNav } from "@/components/panel/PanelNav";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Alert, buttonClass } from "@/components/ui";
 import { t } from "@/i18n";
@@ -29,25 +29,36 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <p className="truncate font-display text-lg font-semibold">{tenant.name}</p>
-            <p className="truncate text-xs text-muted">{session.user.name}</p>
+            <p className="truncate text-xs text-muted">
+              {session.user.name}
+              {support ? null : (
+                <span className="hidden md:inline">
+                  {" · "}
+                  <Link href="/app/senha" className="underline-offset-2 hover:underline" data-testid="change-password-link">
+                    {t("password.link")}
+                  </Link>
+                </span>
+              )}
+            </p>
           </div>
-          <div className="flex items-center gap-1">
-            <Link href={`/${tenant.slug}`} className={buttonClass("ghost")} target="_blank">
+          <div className="flex shrink-0 items-center gap-1">
+            <Link href={`/${tenant.slug}`} className={`${buttonClass("ghost")} max-md:hidden`} target="_blank">
               {t("panel.viewPublicPage")}
             </Link>
             <ThemeToggle />
-            <form action={logoutAction}>
+            <form action={logoutAction} className="hidden md:block">
               <button className={buttonClass("ghost")} type="submit">
                 {t("auth.logout")}
               </button>
             </form>
           </div>
         </div>
-        <div className="mx-auto max-w-5xl px-4 pb-3">
+        <div className="mx-auto hidden max-w-5xl px-4 pb-3 md:block">
           <PanelNav role={role} />
         </div>
       </header>
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+      <MobileNav role={role} slug={tenant.slug} support={Boolean(support)} />
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-5 md:py-6">
         {tenant.status === "suspended" ? (
           <Alert>
             {tenant.deletionRequestedAt ? t("billing.deleting") : t("billing.suspended")}{" "}
@@ -83,7 +94,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         ) : null}
         {blocked ? null : children}
       </main>
-      <footer className="pb-8 text-center">
+      <footer className="pb-28 text-center md:pb-8">
         <PoweredBy />
       </footer>
     </div>

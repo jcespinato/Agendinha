@@ -12,7 +12,7 @@ import { signupOpen } from "@/lib/site";
 import { SLUG_RE } from "@/lib/slug";
 import { hashPassword, verifyPassword } from "../auth/password";
 import { clearRateLimit, hitRateLimit } from "../auth/rate-limit";
-import { SESSION_COOKIE, createSession, deleteSession } from "../auth/session";
+import { SESSION_COOKIE, createSession, deleteOtherSessions, deleteSession, loadSession } from "../auth/session";
 import { clientIp } from "../context";
 import { SlugError, createTenant, listUserMemberships } from "../tenants";
 
@@ -61,6 +61,7 @@ export async function loginAction(_prev: FormState, form: FormData): Promise<For
   await clearRateLimit(`login:email:${email}`);
   const list = await listUserMemberships(user.id);
   await startSession(user.id, list.length === 1 ? list[0].tenantId : null);
+  if (user.mustChangePassword) redirect("/app/senha");
   const next = safeNext(form.get("next"));
   redirect(user.isPlatformAdmin && next === "/app" && list.length === 0 ? "/admin" : next);
 }
@@ -127,4 +128,31 @@ export async function logoutAction(): Promise<void> {
   if (token) await deleteSession(token);
   store.delete(SESSION_COOKIE);
   redirect("/login");
+}
+
+const newPasswordSchema = z.string().min(8).max(200);
+
+/** Troca da própria senha (obrigatória no primeiro acesso com senha inicial, ou quando a pessoa quiser). */
+export async function changePasswordAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  const session = await loadSession(token);
+  if (!session) redirect("/login");
+  const current = String(form.get("current") ?? "");
+  const next = String(form.get("password") ?? "");
+  const confirm = String(form.get("confirm") ?? "");
+  const fieldErrors: Record<string, string> = {};
+
+  if (await hitRateLimit(`pwchange:${session.user.id}`, 10, 15 * 60_000)) return { error: t("auth.tooManyAttempts") };
+  const [user] = await platformDb().select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, session.user.id)).limit(1);
+  if (!user || !(await verifyPassword(user.passwordHash, current))) fieldErrors.current = t("password.wrongCurrent");
+  if (!newPasswordSchema.safeParse(next).success) fieldErrors.password = t("auth.passwordTooShort");
+  else if (next === current) fieldErrors.password = t("password.sameAsOld");
+  if (next !== confirm) fieldErrors.confirm = t("password.mismatch");
+  if (Object.keys(fieldErrors).length) return { fieldErrors, error: t("common.checkFields") };
+
+  await platformDb().update(users).set({ passwordHash: await hashPassword(next), mustChangePassword: false }).where(eq(users.id, session.user.id));
+  // Encerra as outras sessões abertas com a senha antiga; esta continua.
+  await deleteOtherSessions(session.user.id, session.sessionId);
+  redirect("/app?senha=ok");
 }

@@ -29,6 +29,8 @@ export type PanelContext = { session: SessionUser; tenant: Tenant; role: Role; s
  */
 export async function requirePanel(): Promise<PanelContext> {
   const session = await requireUser("/app");
+  // Senha inicial criada por outra pessoa: troca antes de usar o painel.
+  if (session.user.mustChangePassword && !session.supportTenantId) redirect("/app/senha");
   // Modo suporte (RF-34): só o dono da plataforma; entra como dono, e tudo fica no histórico com o id dele.
   if (session.supportTenantId && session.user.isPlatformAdmin) {
     const tenant = await getTenantById(session.supportTenantId);

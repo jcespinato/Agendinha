@@ -8,7 +8,8 @@ import { loadDashboard } from "@/server/repo/dashboard";
 
 export const metadata = { title: "Início" };
 
-export default async function PanelHome() {
+export default async function PanelHome({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
+  const { senha } = await searchParams;
   const { tenant } = await requirePanel();
   const tz = tenant.timezone;
   const { now, today: active, upcomingCount, services, professionals, customerCount, onboarding } = await loadDashboard(tenant);
@@ -20,6 +21,11 @@ export default async function PanelHome() {
 
   return (
     <>
+      {senha === "ok" ? (
+        <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ok" role="status" data-testid="password-changed">
+          ✓ {t("password.changed")}
+        </p>
+      ) : null}
       {pendingSteps.length ? (
         <Card className="space-y-3 bg-accent-soft" >
           <h2 className="font-display text-lg font-semibold">{t("onboarding.title")}</h2>

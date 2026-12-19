@@ -121,7 +121,7 @@ export async function grantAccess(tenantId: string, professionalId: string, emai
   if (!pro) throw new TeamError("not_found");
   if (!user) {
     if (!password || password.length < 8) throw new TeamError("password_required");
-    [user] = await db.insert(users).values({ name: pro.name, email: normalized, passwordHash: await hashPassword(password) }).returning({ id: users.id });
+    [user] = await db.insert(users).values({ name: pro.name, email: normalized, passwordHash: await hashPassword(password), mustChangePassword: true }).returning({ id: users.id });
   }
   await withTenant(tenantId, async (tx) => {
     await tx.insert(memberships).values({ tenantId, userId: user.id, role: "professional" }).onConflictDoNothing();

@@ -106,6 +106,13 @@
       "when": 1797610748366,
       "tag": "0014_tenant_font",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797654194050,
+      "tag": "0015_must_change_password",
+      "breakpoints": true
     }
   ]
 }

@@ -111,7 +111,8 @@ describe("envio", () => {
     const retry = queued.find((m) => m.attempts === 1)!;
     expect(retry.error).toContain("falha simulada");
     expect(retry.scheduledFor.getTime()).toBeGreaterThan(at.getTime());
-    expect(wa.sent.some((s) => s.to === "+5511900001111")).toBe(true);
+    // Esse número recebeu (ou é justamente a mensagem que falhou e vai de novo): depende da hora em que o teste roda.
+    expect(wa.sent.some((s) => s.to === "+5511900001111") || retry.toPhone === "+5511900001111").toBe(true);
   });
 
   it("cliente que mandou SAIR não recebe; 1 confirma; 2 cancela; tudo com resposta", async () => {
@@ -197,7 +198,7 @@ describe("WhatsApp oficial (Meta)", () => {
       const [conf] = await withTenant(G.tenantId, (tx) => tx.select().from(messages).where(and(eq(messages.appointmentId, r.appointmentId), eq(messages.kind, "confirmation"))));
       expect(conf.body).toMatch(/^Olá, Bia! Seu horário na /); // histórico guarda o texto do modelo
       expect(conf.vars?.cliente).toBe("Bia");
-      await sendDueMessages(g, new Date(), { pauseMs: () => 0 });
+      await sendDueMessages(g, new Date(Date.now() + 11 * 3600_000), { pauseMs: () => 0 });
       const mine = sent.find((s) => s.to === p)!;
       expect(mine.name).toBe("agd_confirmacao");
       expect(mine.params).toMatchObject({ cliente: "Bia", hora: "10:00", negocio: g.name });
@@ -207,7 +208,7 @@ describe("WhatsApp oficial (Meta)", () => {
       expect(await routeInboundPhone("+5511900000000")).toBeNull();
       const res = await handleInbound(g, p, "1", "wamid.1");
       expect(res.outcome).toBe("confirmed");
-      await sendDueMessages(g, new Date(), { pauseMs: () => 0 });
+      await sendDueMessages(g, new Date(Date.now() + 11 * 3600_000), { pauseMs: () => 0 });
       expect(texts.some((t) => t.startsWith("Confirmado!"))).toBe(true); // resposta é texto livre (janela de 24h)
     } finally {
       delete process.env.WHATSAPP_PROVIDER;

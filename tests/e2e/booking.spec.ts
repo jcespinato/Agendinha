@@ -90,8 +90,8 @@ test.describe("agenda do painel (celular)", () => {
       ["/app/agendamentos", "agendamentos"],
     ] as const) {
       await page.goto(path);
-      await expect(page.getByText(text).first()).toBeVisible();
+      await expect(page.getByText(text).locator("visible=true").first()).toBeVisible();
     }
-    await expect(page.getByTestId("qr").or(page.getByText("agendamentos").first())).toBeVisible();
+    await expect(page.getByTestId("qr").or(page.getByText("agendamentos").locator("visible=true").first())).toBeVisible();
   });
 });

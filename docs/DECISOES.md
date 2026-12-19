@@ -147,6 +147,12 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - A capa aparece no topo da página do negócio com a foto por cima. Sem capa, a página fica como antes.
 - A cor e a fonte valem só para a página do negócio. O painel do empreendedor segue o visual da Mozzagenda.
 
+## D-48 Senha inicial e painel no celular
+
+- **Troca obrigatória da senha inicial:** quem recebe a senha de outra pessoa (dono criado pelo /admin, profissional criado pelo dono) entra e cai em "Crie a sua senha" antes de usar o painel (`users.must_change_password`). Trocar a senha encerra as outras sessões abertas. Qualquer pessoa pode trocar depois em "Trocar senha".
+- **Painel no celular:** barra fixa embaixo com Início, Agenda, Clientes, Financeiro e "Mais" (lista completa, minha página, trocar senha e sair). As abas do topo ficam só em telas largas. O cabeçalho no celular mostra só o nome do negócio e o botão de tema.
+- Testes de mensagens que dependiam da hora do dia (silêncio das 21h às 8h) agora passam em qualquer horário.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

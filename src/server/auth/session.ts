@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, ne } from "drizzle-orm";
 import { platformDb } from "@/db/client";
 import { sessions, users } from "@/db/schema";
 
@@ -18,7 +18,7 @@ export type SessionUser = {
   activeTenantId: string | null;
   /** Modo suporte: o dono da plataforma vendo o painel deste negócio. */
   supportTenantId: string | null;
-  user: { id: string; name: string; email: string; isPlatformAdmin: boolean };
+  user: { id: string; name: string; email: string; isPlatformAdmin: boolean; mustChangePassword: boolean };
 };
 
 export function sessionTtlMs(): number {
@@ -57,6 +57,7 @@ export async function loadSession(token: string | undefined | null): Promise<Ses
       name: users.name,
       email: users.email,
       isPlatformAdmin: users.isPlatformAdmin,
+      mustChangePassword: users.mustChangePassword,
       deletedAt: users.deletedAt,
     })
     .from(sessions)
@@ -69,7 +70,7 @@ export async function loadSession(token: string | undefined | null): Promise<Ses
     sessionId: row.sessionId,
     activeTenantId: row.activeTenantId,
     supportTenantId: row.supportTenantId,
-    user: { id: row.userId, name: row.name, email: row.email, isPlatformAdmin: row.isPlatformAdmin },
+    user: { id: row.userId, name: row.name, email: row.email, isPlatformAdmin: row.isPlatformAdmin, mustChangePassword: row.mustChangePassword },
   };
 }
 
@@ -94,4 +95,9 @@ export function tokenFromRequest(req: Request): string | null {
 
 export async function setSupportTenant(sessionId: string, tenantId: string | null): Promise<void> {
   await platformDb().update(sessions).set({ supportTenantId: tenantId }).where(eq(sessions.id, sessionId));
+}
+
+/** Apaga todas as sessões do usuário menos a atual (ex.: depois de trocar a senha). */
+export async function deleteOtherSessions(userId: string, keepSessionId: string): Promise<void> {
+  await platformDb().delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, keepSessionId)));
 }
