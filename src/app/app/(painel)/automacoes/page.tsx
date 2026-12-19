@@ -4,6 +4,7 @@ import { Badge, Card } from "@/components/ui";
 import { withTenant } from "@/db/client";
 import { messages } from "@/db/schema";
 import { t } from "@/i18n";
+import { COMPANY } from "@/lib/company";
 import { formatPhone, waLink } from "@/lib/phone";
 import { formatInZone } from "@/lib/time";
 import { requireManagerPanel } from "@/server/context";
@@ -16,7 +17,7 @@ export const metadata = { title: "Automações" };
 const VARS = "{cliente} {negocio} {data} {hora} {servicos} {profissional} {link} {agendar}";
 
 export default async function AutomationsPage() {
-  const { tenant } = await requireManagerPanel();
+  const { tenant, support } = await requireManagerPanel();
   const [conn, auto, history] = await Promise.all([
     getConnection(tenant.id),
     withTenant(tenant.id, (tx) => loadAutomations(tx)),
@@ -47,6 +48,14 @@ export default async function AutomationsPage() {
       <Card className="space-y-4">
         <h2 className="font-display text-xl font-semibold">{t("automations.list")}</h2>
         <p className="text-sm text-muted">{t("automations.rules")}</p>
+        {support ? null : (
+          <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm" data-testid="automations-managed">
+            {t("automations.managed")}{" "}
+            <a href={waLink(COMPANY.whatsapp, t("automations.managedMessage", { negocio: tenant.name }))} target="_blank" rel="noopener" className="font-semibold underline">
+              {t("automations.managedCta")}
+            </a>
+          </p>
+        )}
         {cloud ? <p className="text-sm text-muted">{t("automations.cloudTexts")}</p> : null}
         {kinds.map((k) => {
           const a = auto.get(k)!;
@@ -60,7 +69,11 @@ export default async function AutomationsPage() {
                 </span>
               </summary>
               <div className="border-t border-line p-4">
-                <AutomationForm kind={k} enabled={a.enabled} template={a.template} config={a.config} vars={k.startsWith("charge") || k === "owner_weekly_charges" ? "{cliente} {negocio} {valor} {pix} {vencimento}" : VARS} />
+                {support ? (
+                  <AutomationForm kind={k} enabled={a.enabled} template={a.template} config={a.config} vars={k.startsWith("charge") || k === "owner_weekly_charges" ? "{cliente} {negocio} {valor} {pix} {vencimento}" : VARS} />
+                ) : (
+                  <p className="whitespace-pre-line rounded-2xl bg-background p-3 text-sm text-muted">{a.template}</p>
+                )}
               </div>
             </details>
           );

@@ -361,6 +361,10 @@ export const ptBR = {
     hint: "Toque num serviço para mudar nome, valor, duração, foto ou esconder da página. Novos serviços já ficam disponíveis para toda a equipe.",
   },
   automations: {
+    onlyPlatform: "As mensagens automáticas são configuradas pela Mozzatech.",
+    managed: "As mensagens automáticas e os horários de envio são configurados pela Mozzatech para o seu negócio. Quer mudar algum texto ou horário?",
+    managedCta: "Fale com a gente",
+    managedMessage: "Oi! Quero mudar as mensagens automáticas da {negocio} na Mozzagenda.",
     whatsapp: "WhatsApp do negócio",
     whatsappHint: "Conecte o WhatsApp do estabelecimento para mandar confirmações e lembretes sozinho. As respostas 1 (confirmar), 2 (cancelar) e SAIR já mudam a agenda.",
     cloudOn: "As mensagens saem pelo WhatsApp oficial da Mozzagenda{numero}. Não precisa escanear QR code: já está ligado.",
@@ -506,6 +510,11 @@ export const ptBR = {
     appearanceHint: "Nome, WhatsApp, apresentação, endereço e Instagram que aparecem para os clientes.",
   },
   team: {
+    addOnlyPlatform: "Para incluir um novo profissional, fale com a Mozzatech.",
+    addTitle: "Novo profissional",
+    addContact: "Para incluir mais um profissional no seu negócio, fale com a Mozzatech. A gente cadastra com foto, horários e serviços para você.",
+    addCta: "Pedir pelo WhatsApp",
+    addMessage: "Oi! Quero incluir um novo profissional na {negocio} pela Mozzagenda.",
     photo: "Foto (aparece para o cliente escolher)",
     name: "Nome",
     commission: "Comissão (%)",

@@ -133,7 +133,7 @@ body {
   right: -8%;
   top: 0;
   border-radius: 999px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--brand) 32%, transparent) 0%, transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand) 20%, transparent) 0%, transparent 65%);
   filter: blur(20px);
   pointer-events: none;
 }
@@ -142,7 +142,7 @@ body {
 .marquee {
   display: flex;
   width: max-content;
-  animation: marquee 38s linear infinite;
+  animation: marquee 45s linear infinite;
 }
 .marquee-reverse {
   animation-direction: reverse;

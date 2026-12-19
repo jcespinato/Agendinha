@@ -160,6 +160,12 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Produtos como "Conveniência":** bolinha flutuante no canto inferior direito da página do negócio (com a foto do primeiro produto ou um ícone), que abre a lista para reservar pelo WhatsApp. Produto ganhou foto. No menu, Produtos fica logo depois de Serviços. Salvar um produto atualiza a página pública na hora (antes só a /loja).
 - **Visual no estilo do site da Mozzatech:** rótulos em fonte mono ("// COMO FUNCIONA"), títulos com espaçamento apertado, grade fina com brilho azul no topo, faixa de palavras grandes em movimento (parada para quem pediu menos animação), passos em linha do tempo, recursos em grade com bordas finas e botão flutuante do WhatsApp na página inicial.
 
+## D-50 Equipe e automações com a Mozzatech
+
+- **Incluir ou excluir profissional** é só com a Mozzatech: o empreendedor vê um cartão "Pedir pelo WhatsApp". O admin faz pelo **modo suporte** (/admin → "Entrar como suporte"). O empreendedor continua editando horários, foto e serviços de quem já está cadastrado e pode dar login a um profissional.
+- **Automações** (textos e horários das mensagens) ficam só leitura para o empreendedor, porque a Mozzatech paga os disparos. O admin muda por negócio, também pelo modo suporte. As ações do servidor recusam fora do modo suporte.
+- Visual mais limpo: a faixa de palavras ficou numa linha só, menor e discreta, e o brilho azul ficou mais suave.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

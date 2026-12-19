@@ -116,21 +116,19 @@ export default function Home() {
           </div>
         </section>
 
-        <div className="overflow-hidden border-y border-line py-6 select-none" aria-hidden="true">
-          {[false, true].map((outline) => (
-            <div key={String(outline)} className={`marquee ${outline ? "marquee-reverse" : ""}`}>
-              {[0, 1].map((copy) => (
-                <span key={copy} className={`flex shrink-0 items-center font-display text-[clamp(2.4rem,7vw,5rem)] font-bold uppercase leading-[1.05] ${outline ? "text-outline" : ""}`}>
-                  {L.marquee.map((w) => (
-                    <span key={w} className="flex items-center">
-                      <span className="px-6">{w}</span>
-                      <span className={`size-3 rounded-full ${outline ? "bg-line" : "bg-accent"}`} />
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </div>
-          ))}
+        <div className="overflow-hidden border-y border-line py-5 select-none" aria-hidden="true">
+          <div className="marquee">
+            {[0, 1].map((copy) => (
+              <span key={copy} className="flex shrink-0 items-center font-display text-[clamp(1.5rem,3.6vw,2.5rem)] font-semibold text-muted">
+                {L.marquee.map((w) => (
+                  <span key={w} className="flex items-center">
+                    <span className="px-7">{w}</span>
+                    <span className="size-1.5 rounded-full bg-accent" />
+                  </span>
+                ))}
+              </span>
+            ))}
+          </div>
         </div>
 
         <section id="como-funciona" className="scroll-mt-20">

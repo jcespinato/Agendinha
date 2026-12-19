@@ -4,9 +4,9 @@ export function cx(...classes: Array<string | false | null | undefined>): string
   return classes.filter(Boolean).join(" ");
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
+export function Card({ children, className, ...rest }: { children: ReactNode; className?: string; "data-testid"?: string }) {
   return (
-    <div className={cx("rounded-3xl border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(43,37,34,0.04)]", className)}>
+    <div className={cx("rounded-3xl border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(43,37,34,0.04)]", className)} {...rest}>
       {children}
     </div>
   );

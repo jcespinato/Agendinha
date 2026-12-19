@@ -19,6 +19,13 @@ async function requireManager() {
   return ctx;
 }
 
+/** Incluir ou excluir profissional é só com a Mozzatech (dono da plataforma, pelo modo suporte). */
+async function requirePlatformSupport() {
+  const ctx = await requireManager();
+  if (!ctx.support) throw new Error("forbidden");
+  return ctx;
+}
+
 const TEAM_ERRORS = {
   invalid_hours: "team.invalidHours",
   password_required: "team.passwordRequired",
@@ -40,7 +47,8 @@ function readHours(form: FormData): DayHours[] {
 }
 
 export async function saveProfessionalAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const { tenant, session } = await requireManager();
+  const { tenant, session, support } = await requireManager();
+  if (!String(form.get("id") ?? "") && !support) return { error: t("team.addOnlyPlatform") };
   const name = String(form.get("name") ?? "").trim();
   if (name.length < 2) return { fieldErrors: { name: t("common.required") }, error: t("common.checkFields") };
   const commission = Number(String(form.get("commission") ?? "0").replace(",", "."));
@@ -70,7 +78,7 @@ export async function saveProfessionalAction(_prev: FormState, form: FormData): 
 }
 
 export async function removeProfessionalAction(form: FormData): Promise<void> {
-  const { tenant, session } = await requireManager();
+  const { tenant, session } = await requirePlatformSupport();
   await removeProfessional(tenant.id, z.uuid().parse(form.get("id")), session.user.id);
   revalidatePath("/app", "layout");
 }

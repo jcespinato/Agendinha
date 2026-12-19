@@ -1,5 +1,7 @@
 import { AccessForm, ProfessionalForm, RemoveProfessional } from "@/components/panel/TeamEditor";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, buttonClass } from "@/components/ui";
+import { COMPANY } from "@/lib/company";
+import { waLink } from "@/lib/phone";
 import { t } from "@/i18n";
 import { requireManagerPanel } from "@/server/context";
 import { listServices } from "@/server/repo/catalog";
@@ -8,7 +10,7 @@ import { listTeam } from "@/server/team";
 export const metadata = { title: "Equipe" };
 
 export default async function TeamPage() {
-  const { tenant } = await requireManagerPanel();
+  const { tenant, support } = await requireManagerPanel();
   const [team, services] = await Promise.all([listTeam(tenant.id), listServices(tenant.id)]);
   const svc = services.map((s) => ({ id: s.id, name: s.name }));
   return (
@@ -33,14 +35,24 @@ export default async function TeamPage() {
               <h3 className="mb-2 font-semibold">{t("team.access")}</h3>
               <AccessForm pro={p} />
             </div>
-            {team.length > 1 ? <RemoveProfessional id={p.id} name={p.name} /> : null}
+            {support && team.length > 1 ? <RemoveProfessional id={p.id} name={p.name} /> : null}
           </div>
         </details>
       ))}
-      <Card>
-        <h2 className="mb-3 font-display text-lg font-semibold">{t("team.add")}</h2>
-        <ProfessionalForm services={svc} />
-      </Card>
+      {support ? (
+        <Card>
+          <h2 className="mb-3 font-display text-lg font-semibold">{t("team.add")}</h2>
+          <ProfessionalForm services={svc} />
+        </Card>
+      ) : (
+        <Card className="space-y-3" data-testid="team-add-contact">
+          <h2 className="font-display text-lg font-semibold">{t("team.addTitle")}</h2>
+          <p className="text-sm text-muted">{t("team.addContact")}</p>
+          <a href={waLink(COMPANY.whatsapp, t("team.addMessage", { negocio: tenant.name }))} target="_blank" rel="noopener" className={buttonClass("primary")}>
+            {t("team.addCta")}
+          </a>
+        </Card>
+      )}
     </div>
   );
 }

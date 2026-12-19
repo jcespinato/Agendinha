@@ -34,7 +34,9 @@ export async function disconnectWhatsappAction(): Promise<void> {
 }
 
 export async function saveAutomationAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const { tenant, session } = await requireManagerPanel();
+  const { tenant, session, support } = await requireManagerPanel();
+  // Quem paga os disparos é a Mozzatech: horários e textos são definidos por ela, pelo modo suporte.
+  if (!support) return { error: t("automations.onlyPlatform") };
   const kind = z.enum(Object.keys(AUTOMATIONS) as [AutomationKind, ...AutomationKind[]]).parse(form.get("kind"));
   const template = String(form.get("template") ?? "").trim();
   if (template.length < 5 || template.length > 1000) return { error: t("automations.templateSize") };

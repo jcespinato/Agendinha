@@ -53,3 +53,30 @@ test.describe("painel do empreendedor (celular)", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 });
+
+test.describe("equipe e automações ficam com a Mozzatech (celular)", () => {
+  test("empreendedor não inclui profissional nem muda mensagens; o admin, pelo modo suporte, sim", async ({ page }) => {
+    await login(page, "lucia");
+    await page.goto("/app/equipe");
+    await expect(page.getByTestId("team-add-contact")).toBeVisible();
+    await expect(page.getByTestId("team-add-contact").getByRole("link", { name: "Pedir pelo WhatsApp" })).toHaveAttribute("href", /wa\.me\/5527998391371/);
+    await expect(page.getByRole("heading", { name: "Adicionar profissional" })).toHaveCount(0);
+    await page.goto("/app/automacoes");
+    await expect(page.getByTestId("automations-managed")).toBeVisible();
+    await page.getByTestId("automation").first().locator("summary").click();
+    await expect(page.getByTestId("automation").first().locator("textarea")).toHaveCount(0);
+
+    // Admin entra como suporte no negócio da Lúcia e vê os formulários
+    await page.context().clearCookies();
+    await login(page, "admin", "/admin");
+    const row = page.locator("div").filter({ hasText: "/luciaranails" }).filter({ has: page.getByRole("button", { name: "Entrar como suporte" }) }).last();
+    await row.getByRole("button", { name: "Entrar como suporte" }).click();
+    await expect(page.getByTestId("support-banner")).toBeVisible();
+    await page.goto("/app/equipe");
+    await expect(page.getByRole("heading", { name: "Adicionar profissional" })).toBeVisible();
+    await page.goto("/app/automacoes");
+    await expect(page.getByTestId("automations-managed")).toHaveCount(0);
+    await page.getByTestId("automation").first().locator("summary").click();
+    await expect(page.getByTestId("automation").first().locator("textarea")).toBeVisible();
+  });
+});
