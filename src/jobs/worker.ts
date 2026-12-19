@@ -9,6 +9,7 @@ import { sessions } from "../db/schema";
 import { pruneRateLimits } from "../server/auth/rate-limit";
 import { activeTenants, runScheduledAutomations, sendDueMessages } from "../server/messaging";
 import { runBillingCycle } from "../server/billing";
+import { sendAlert } from "../server/alert";
 import { QUEUES, getBoss } from "./queue";
 
 const log = (msg: string, extra: object = {}) => console.log(JSON.stringify({ level: "info", msg, ...extra, at: new Date().toISOString() }));
@@ -32,6 +33,7 @@ export async function runMessagingTick(now = new Date()) {
       failed += r.failed;
     } catch (err) {
       console.error(JSON.stringify({ level: "error", msg: "tick de mensagens", tenant: tenant.id, err: String(err) }));
+      await sendAlert(`Falha ao enviar mensagens (${tenant.name}): ${String(err).slice(0, 200)}`, `tick:${tenant.id}`);
     }
   }
   return { created, sent, failed };

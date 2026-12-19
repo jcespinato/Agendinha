@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { PoweredBy } from "@/components/brand/CompanyFooter";
 import { MobileNav, PanelEyebrow, PanelNav } from "@/components/panel/PanelNav";
@@ -10,6 +11,21 @@ import { logoutAction } from "@/server/actions/auth";
 import { requirePanel } from "@/server/context";
 import { stopSupportAction } from "@/server/actions/billing";
 import { GRACE_DAYS, getSubscription } from "@/server/billing";
+
+// O painel também vira app no celular, com a foto e o nome do negócio.
+export async function generateMetadata(): Promise<Metadata> {
+  const { tenant } = await requirePanel();
+  return {
+    manifest: `/${tenant.slug}/painel.webmanifest`,
+    icons: { apple: `/${tenant.slug}/icone/180` },
+    appleWebApp: { capable: true, title: tenant.name, statusBarStyle: "default" },
+  };
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  const { tenant } = await requirePanel();
+  return { themeColor: tenant.primaryColor };
+}
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const { tenant, session, role, support } = await requirePanel();

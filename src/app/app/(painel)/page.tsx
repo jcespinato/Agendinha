@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallApp } from "@/components/booking/InstallApp";
 import { Badge, Card } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatInZone, formatMoney } from "@/lib/time";
@@ -26,6 +27,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
           ✓ {t("password.changed")}
         </p>
       ) : null}
+      <InstallApp name={tenant.name} iconUrl={`/${tenant.slug}/icone/192`} storageKey="install-later:painel" hint={t("install.hintPanel")} />
       {pendingSteps.length ? (
         <Card className="space-y-3 bg-accent-soft" >
           <h2 className="font-display text-lg font-semibold">{t("onboarding.title")}</h2>

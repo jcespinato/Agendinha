@@ -25,6 +25,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: tenant.name },
     manifest: `/${tenant.slug}/manifest.webmanifest`,
+    icons: { apple: `/${tenant.slug}/icone/180` },
+    appleWebApp: { capable: true, title: tenant.name, statusBarStyle: "default" },
     description,
     openGraph: {
       title: tenant.name,
@@ -201,8 +203,8 @@ export default async function PublicBusinessPage({ params }: Props) {
                   {t("public.whatsappQuestion")}
                 </a>
               ) : null}
-              <InstallApp />
             </div>
+            <InstallApp name={tenant.name} iconUrl={`/${tenant.slug}/icone/192`} storageKey={`install-later:${tenant.slug}`} hint={t("install.hintClient")} />
           </div>
         </main>
         <ShopBubble items={shopItems} phone={tenant.whatsapp ?? tenant.phone} businessName={tenant.name} />

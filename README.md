@@ -165,11 +165,28 @@ Atualizar para a última versão (depois de cada mudança enviada ao GitHub): `s
 
 Na hora de contratar a VPS, escolha Ubuntu (22.04 ou 24.04) **sem painel** (cPanel/Plesk ocupam as portas 80 e 443, que o Caddy usa para o HTTPS).
 
-Backup diário com 14 dias de histórico em `/var/backups/agendinha`:
+### Backup
+
+Ligar o backup automático (uma vez só): `bash deploy/ativar-backup.sh`. Ele faz um backup na hora e agenda um por dia às 3h, com 14 dias guardados em `/var/backups/agendinha` (o banco inteiro, fotos incluídas, e uma cópia do `.env`). Todo domingo às 4h ele testa se o backup restaura. O registro fica em `/var/log/agendinha-backup.log`.
+
+#### Cópia no Google Drive
+
+Assim os dados sobrevivem mesmo se a VPS sumir. As senhas do `.env` **não** vão para o Drive: guarde uma cópia do `.env` num lugar seguro seu.
+
+1. No seu computador (Windows), abra o PowerShell e instale o rclone: `winget install Rclone.Rclone`. Feche e abra o PowerShell de novo.
+2. Na VPS: `bash deploy/conectar-google-drive.sh`. Ele pede um texto.
+3. No PowerShell do computador: `rclone authorize "drive"`. Abre o navegador: entre na conta Google e autorize. O PowerShell mostra um texto entre `--->` e `<---End paste`, que começa com `{"access_token"`.
+4. Copie esse texto inteiro e cole na VPS. Pronto: a cópia diária vai para a pasta **Mozzagenda-backups** do Drive, com 30 dias guardados.
+
+Restaurar um backup (substitui os dados atuais):
 
 ```bash
-sudo crontab -e
-# 0 3 * * * bash /root/agendinha/deploy/backup.sh
+docker compose exec -T db pg_restore -U agendinha_owner -d agendinha --clean --if-exists < /var/backups/agendinha/agendinha-AAAA-MM-DD.dump
 ```
+
+### Alertas
+
+- **Site fora do ar:** crie uma conta grátis no [UptimeRobot](https://uptimerobot.com), adicione um monitor HTTP para `https://SEU-DOMINIO/api/health` a cada 5 minutos e instale o app deles no celular para receber o aviso.
+- **Erro no sistema:** instale o app **ntfy** no celular, assine um tópico com nome difícil (ex.: `mozzagenda-erros-7k2p9`) e coloque no `.env` da VPS `ERROR_WEBHOOK_URL=https://ntfy.sh/mozzagenda-erros-7k2p9`. Depois rode `bash deploy/atualizar.sh`. Cada erro do servidor vira uma notificação no seu celular. Também aceita um webhook do Discord.
 
 O banco e o app escutam só em `127.0.0.1`; quem atende a internet é o Caddy (`docker-compose.prod.yml`).
