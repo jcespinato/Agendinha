@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { loadImage } from "@/server/media";
 
@@ -7,10 +9,6 @@ export type IconSize = (typeof ICON_SIZES)[number];
 
 export function isIconSize(n: number): n is IconSize {
   return (ICON_SIZES as readonly number[]).includes(n);
-}
-
-function escapeXml(s: string): string {
-  return s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 /** Primeira letra do nome, para o ícone de quem ainda não pôs foto. */
@@ -39,8 +37,13 @@ export async function renderAppIcon(opts: {
     if (row) photo = await sharp(row.data).resize(inner, inner, { fit: "cover" }).png().toBuffer();
   }
   if (!photo) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${inner}" height="${inner}"><rect width="100%" height="100%" fill="${escapeXml(color)}"/><text x="50%" y="50%" dy=".35em" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="${Math.round(inner * 0.5)}" fill="#ffffff">${escapeXml(initialOf(opts.name))}</text></svg>`;
-    photo = await sharp(Buffer.from(svg)).png().toBuffer();
+    // Desenhado com a fonte embutida do Next: a imagem Docker não tem fontes instaladas.
+    const letter = createElement(
+      "div",
+      { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: color, color: "#ffffff", fontSize: Math.round(inner * 0.5), fontWeight: 700 } },
+      initialOf(opts.name),
+    );
+    photo = Buffer.from(await new ImageResponse(letter, { width: inner, height: inner }).arrayBuffer());
   }
   if (inner === size) return photo;
   return sharp({ create: { width: size, height: size, channels: 4, background: color } })

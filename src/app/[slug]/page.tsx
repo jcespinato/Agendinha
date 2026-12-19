@@ -22,7 +22,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (data.kind !== "page") return { title: t("public.notFound") };
   const { tenant } = data;
   const description = tenant.about ?? `${t("public.scheduleTitle")} · ${tenant.name}`;
+  // A prévia muda de endereço quando a foto ou a capa mudam, para o WhatsApp buscar a nova.
+  const v = encodeURIComponent(`${tenant.logoUrl?.split("/").pop() ?? ""}${tenant.coverUrl?.split("/").pop() ?? ""}`.slice(0, 80));
   return {
+    metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
     title: { absolute: tenant.name },
     manifest: `/${tenant.slug}/manifest.webmanifest`,
     icons: { apple: `/${tenant.slug}/icone/180` },
@@ -32,8 +35,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: tenant.name,
       description,
       type: "website",
-      images: tenant.coverUrl ? [tenant.coverUrl] : tenant.logoUrl ? [tenant.logoUrl] : [],
+      url: `/${tenant.slug}`,
+      siteName: tenant.name,
+      locale: "pt_BR",
+      images: [{ url: `/${tenant.slug}/previa.jpg${v ? `?v=${v}` : ""}`, width: 1200, height: 630, alt: tenant.name }],
     },
+    twitter: { card: "summary_large_image" },
   };
 }
 

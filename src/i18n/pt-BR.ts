@@ -278,6 +278,10 @@ export const ptBR = {
       createdAt: "Criado em",
     },
   },
+  preview: {
+    tagline: "Agende seu horário online",
+    cta: "Agendar agora ↗",
+  },
   install: {
     title: "Salve {nome} no celular",
     hintClient: "Abra direto da tela inicial, como um app, para agendar mais rápido.",
