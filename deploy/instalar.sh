@@ -60,7 +60,7 @@ if [ "$NOVO" = 1 ]; then
   read -rp "Seu e-mail: " AEMAIL
   read -rp "Seu nome: " ANOME
   read -rsp "Senha (10+ caracteres): " ASENHA; echo
-  $COMPOSE run --rm migrate pnpm admin:create "$AEMAIL" "$ASENHA" "$ANOME"
+  $COMPOSE run --rm -e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 -e ADMIN_NEW_PASSWORD="$ASENHA" migrate pnpm -s admin:create "$AEMAIL" "$ANOME"
 fi
 
 DOMAIN_ATUAL=$(grep '^DOMAIN=' .env | cut -d= -f2)
