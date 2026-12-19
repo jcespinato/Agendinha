@@ -93,6 +93,9 @@ export const tenants = pgTable(
     primaryColor: text("primary_color").notNull().default("#B4693E"),
     /** Fonte dos títulos da página pública (chave de src/lib/fonts.ts). */
     font: text("font").notNull().default("moderna"),
+    /** Fundo da página: liso, grade, pontos, degrade ou foto (backgroundUrl). */
+    background: text("background").notNull().default("liso"),
+    backgroundUrl: text("background_url"),
     instagram: text("instagram"),
     facebook: text("facebook"),
     // Políticas de agendamento (SDD §5.5 / §8)

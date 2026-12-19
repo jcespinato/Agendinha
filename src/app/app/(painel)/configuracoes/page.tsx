@@ -27,7 +27,7 @@ export default async function SettingsPage() {
       <Card className="space-y-3" data-testid="appearance">
         <h2 className="font-display text-xl font-semibold">{t("settings.appearanceTitle")}</h2>
         <p className="text-sm text-muted">{t("settings.appearanceIntro")}</p>
-        <AppearanceEditor biz={{ name: tenant.name, primaryColor: tenant.primaryColor, font: tenant.font, logoUrl: tenant.logoUrl, coverUrl: tenant.coverUrl }} />
+        <AppearanceEditor biz={{ name: tenant.name, primaryColor: tenant.primaryColor, font: tenant.font, logoUrl: tenant.logoUrl, coverUrl: tenant.coverUrl, background: tenant.background, backgroundUrl: tenant.backgroundUrl }} />
       </Card>
       <Card className="space-y-4">
         <h2 className="font-display text-xl font-semibold">{t("settings.share")}</h2>

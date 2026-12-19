@@ -4,15 +4,15 @@ import { startTransition, useActionState, useState, type CSSProperties } from "r
 import { PhotoInput } from "@/components/admin/PhotoInput";
 import { Alert, Button, cx } from "@/components/ui";
 import { t } from "@/i18n";
-import { brandStyle } from "@/lib/color";
-import { FONTS, FONT_KEYS, type FontKey } from "@/lib/fonts";
+import { pageBackground, pageStyle } from "@/lib/color";
+import { BACKGROUNDS, BACKGROUND_KEYS, FONTS, FONT_KEYS, THEMES, backgroundProps, type BackgroundKey, type FontKey } from "@/lib/fonts";
 import type { FormState } from "@/server/actions/auth";
 import { saveAppearanceAction } from "@/server/actions/settings";
 
 /** Cores prontas (pensadas para salão, barbearia, estética…); "Outra cor" abre o seletor. */
 const SWATCHES = ["#2f80ff", "#1f4e5f", "#14151c", "#b4693e", "#c2185b", "#e91e63", "#8e44ad", "#6d4c41", "#2e7d32", "#00897b", "#d4a017", "#e65100"];
 
-type Biz = { name: string; primaryColor: string; font: string; logoUrl: string | null; coverUrl: string | null };
+type Biz = { name: string; primaryColor: string; font: string; logoUrl: string | null; coverUrl: string | null; background: string; backgroundUrl: string | null };
 
 export function AppearanceEditor({ biz }: { biz: Biz }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveAppearanceAction, {});
@@ -21,6 +21,9 @@ export function AppearanceEditor({ biz }: { biz: Biz }) {
   const [logo, setLogo] = useState(biz.logoUrl);
   const [cover, setCover] = useState(biz.coverUrl);
   const [removeCover, setRemoveCover] = useState(false);
+  const [background, setBackground] = useState<BackgroundKey>((biz.background in BACKGROUNDS ? biz.background : "liso") as BackgroundKey);
+  const [bgPhoto, setBgPhoto] = useState(biz.backgroundUrl);
+  const look = { primaryColor: color, font, background, backgroundUrl: bgPhoto };
   const shownCover = removeCover ? null : cover;
 
   return (
@@ -35,6 +38,38 @@ export function AppearanceEditor({ biz }: { biz: Biz }) {
     >
       <div className="space-y-5">
         {state.error ? <Alert>{state.error}</Alert> : state.ok ? <Alert tone="ok">{state.ok}</Alert> : null}
+
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-semibold">{t("settings.appearanceThemes")}</legend>
+          <p className="text-xs text-muted">{t("settings.appearanceThemesHint")}</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {THEMES.map((th) => {
+              const active = color === th.color && font === th.font && background === th.background;
+              const bg = backgroundProps(th.background, null);
+              return (
+                <button
+                  key={th.key}
+                  type="button"
+                  aria-pressed={active}
+                  data-testid={`theme-${th.key}`}
+                  onClick={() => {
+                    setColor(th.color);
+                    setFont(th.font);
+                    setBackground(th.background);
+                  }}
+                  className={cx("overflow-hidden rounded-2xl border text-left transition", active ? "border-accent ring-2 ring-accent/30" : "border-line")}
+                >
+                  <span style={pageStyle({ primaryColor: th.color, font: th.font }) as CSSProperties} className={cx("flex h-14 items-end bg-background p-2", bg.className)}>
+                    <span className="size-5 rounded-full" style={{ background: th.color }} />
+                  </span>
+                  <span className="block truncate px-2 py-1.5 text-sm font-semibold" style={{ fontFamily: FONTS[th.font].family }}>
+                    {th.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-semibold">{t("settings.appearanceColor")}</legend>
@@ -75,6 +110,40 @@ export function AppearanceEditor({ biz }: { biz: Biz }) {
           </div>
         </fieldset>
 
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-semibold">{t("settings.appearanceBackground")}</legend>
+          <input type="hidden" name="background" value={background} />
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {BACKGROUND_KEYS.map((k) => {
+              const bg = backgroundProps(k, k === "foto" ? bgPhoto : null);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={background === k}
+                  data-testid={`bg-${k}`}
+                  onClick={() => setBackground(k)}
+                  className={cx("overflow-hidden rounded-2xl border text-left transition", background === k ? "border-accent ring-2 ring-accent/30" : "border-line")}
+                >
+                  <span style={{ ...(pageStyle({ primaryColor: color, font }) as object), ...bg.style } as CSSProperties} className={cx("grid h-12 place-items-center bg-background text-lg", bg.className)}>
+                    {k === "foto" && !bgPhoto ? "📷" : null}
+                  </span>
+                  <span className="block truncate px-2 py-1.5 text-xs font-medium">{BACKGROUNDS[k]}</span>
+                </button>
+              );
+            })}
+          </div>
+          {background === "foto" ? (
+            <PhotoInput
+              name="backgroundPhoto"
+              label={t("settings.appearanceBackgroundPhoto")}
+              current={biz.backgroundUrl}
+              wide
+              onPreview={setBgPhoto}
+            />
+          ) : null}
+        </fieldset>
+
         <PhotoInput name="logo" label={t("settings.appearancePhoto")} current={biz.logoUrl} round onPreview={setLogo} />
         <div className="space-y-2">
           <PhotoInput
@@ -103,7 +172,7 @@ export function AppearanceEditor({ biz }: { biz: Biz }) {
       {/* Prévia ao vivo, com as mesmas variáveis de cor e fonte da página pública */}
       <div className="md:sticky md:top-4 md:self-start">
         <p className="mb-2 text-sm font-semibold">{t("settings.appearancePreview")}</p>
-        <div style={brandStyle({ primaryColor: color, font }) as CSSProperties} className="overflow-hidden rounded-3xl border border-line bg-background" data-testid="appearance-preview">
+        <div style={pageStyle(look) as CSSProperties} className={cx("overflow-hidden rounded-3xl border border-line bg-background", pageBackground(look))} data-testid="appearance-preview">
           {shownCover ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={shownCover} alt="" className="h-24 w-full object-cover" />

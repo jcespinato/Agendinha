@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Card } from "@/components/ui";
 import { t } from "@/i18n";
-import { brandStyle } from "@/lib/color";
+import { pageBackground, pageStyle } from "@/lib/color";
 import { waLink } from "@/lib/phone";
 import { formatMoney } from "@/lib/time";
 import { listProducts } from "@/server/finance";
@@ -21,7 +21,7 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
   const list = await listProducts(tenant.id, { shopOnly: true });
   const phone = tenant.whatsapp ?? tenant.phone;
   return (
-    <div style={brandStyle(tenant) as CSSProperties} className="min-h-dvh">
+    <div style={pageStyle(tenant) as CSSProperties} className={`min-h-dvh ${pageBackground(tenant)}`}>
       <header className="mx-auto flex max-w-xl items-center justify-between px-5 pt-5">
         <Link href={`/${tenant.slug}`} className="font-display text-lg font-semibold">
           {tenant.name}

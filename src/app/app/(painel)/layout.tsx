@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PoweredBy } from "@/components/brand/CompanyFooter";
-import { MobileNav, PanelNav } from "@/components/panel/PanelNav";
+import { MobileNav, PanelEyebrow, PanelNav } from "@/components/panel/PanelNav";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Alert, buttonClass } from "@/components/ui";
 import { t } from "@/i18n";
@@ -25,7 +25,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           </form>
         </div>
       ) : null}
-      <header className="border-b border-line bg-surface">
+      <header className="bg-grid border-b border-line bg-surface">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <p className="truncate font-display text-lg font-semibold">{tenant.name}</p>
@@ -92,6 +92,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             ) : null}
           </p>
         ) : null}
+        <PanelEyebrow />
         {blocked ? null : children}
       </main>
       <footer className="pb-28 text-center md:pb-8">

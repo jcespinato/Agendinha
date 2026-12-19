@@ -1,4 +1,4 @@
-import { fontFamily } from "./fonts";
+import { backgroundProps, fontFamily } from "./fonts";
 
 /**
  * Cores acessíveis (RNF-08, WCAG 2.1 AA). A cor de destaque escolhida por cada negócio
@@ -81,4 +81,16 @@ export function accentStyle(hex: string): Record<string, string> {
     "--accent-ink-light": v.inkLight,
     "--accent-ink-dark": v.inkDark,
   };
+}
+
+type PageLook = { primaryColor: string; font?: string | null; background?: string | null; backgroundUrl?: string | null };
+
+/** Estilo da página do negócio: cor, fonte e (se for foto) a imagem de fundo. */
+export function pageStyle(b: PageLook) {
+  return { ...brandStyle(b), ...backgroundProps(b.background, b.backgroundUrl).style };
+}
+
+/** Classe do fundo escolhido (grade, pontos, degradê ou foto). */
+export function pageBackground(b: PageLook): string {
+  return backgroundProps(b.background, b.backgroundUrl).className;
 }

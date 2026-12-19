@@ -20,6 +20,9 @@ importers:
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource-variable/lora':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource-variable/montserrat':
         specifier: ^5.3.1
         version: 5.3.1
@@ -29,7 +32,13 @@ importers:
       '@fontsource-variable/playfair-display':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource-variable/quicksand':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource-variable/space-grotesk':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/bebas-neue':
         specifier: ^5.3.1
         version: 5.3.1
       '@node-rs/argon2':
@@ -703,6 +712,9 @@ packages:
   '@fontsource-variable/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
+  '@fontsource-variable/lora@5.3.1':
+    resolution: {integrity: sha512-kXjw7bJFMe0PThUQpjXZM7L5kX032oawElrlALrzLUSae7nVD3h0UDxDPjJXU/Cq5ZllGt04lrlIuSLdwk+KfQ==}
+
   '@fontsource-variable/montserrat@5.3.1':
     resolution: {integrity: sha512-KlgXE1upHkZ4oVuzjI1RgIvHweICnltgti0Z5UA+Yq9bUuHb/1KL9NSeQlqNWLFNmvyfoeffak00DBmW1XfQRg==}
 
@@ -712,8 +724,14 @@ packages:
   '@fontsource-variable/playfair-display@5.3.1':
     resolution: {integrity: sha512-mdMgIReoDsChVlJ+HMEVLtSV0TdeMA0mCQxmMuBZhPQvJ2Cz92swOUx7L+f7tgZBj+iJF51auwTsAoItvL+ehw==}
 
+  '@fontsource-variable/quicksand@5.3.1':
+    resolution: {integrity: sha512-R4VuDKT7ALVqiCb9NdKYklLvJMm/WKwYJSOOAvY4TC7N5cMLXUbV1JVdqLVsMg9dP/qW5J3HvvMYJbTEsHV2ng==}
+
   '@fontsource-variable/space-grotesk@5.3.1':
     resolution: {integrity: sha512-GhwnT6YFaclGwj/9pICM7l1TIXxlV1SH4m2hc0dFkkrmonervA/Hl88sMblYVYMFxfDVLaUQ7Hr4xw8lqM4+Dg==}
+
+  '@fontsource/bebas-neue@5.3.1':
+    resolution: {integrity: sha512-HGNIidfZwrosUnhuajVMR76AsXsvCXqIAs4/dHcNri/kWXmKBKu08304SgqAIx3FVhLAimwpioSsBgNQGEFC8w==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3705,13 +3723,19 @@ snapshots:
 
   '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
+  '@fontsource-variable/lora@5.3.1': {}
+
   '@fontsource-variable/montserrat@5.3.1': {}
 
   '@fontsource-variable/nunito@5.3.1': {}
 
   '@fontsource-variable/playfair-display@5.3.1': {}
 
+  '@fontsource-variable/quicksand@5.3.1': {}
+
   '@fontsource-variable/space-grotesk@5.3.1': {}
+
+  '@fontsource/bebas-neue@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

@@ -480,6 +480,10 @@ export const ptBR = {
   settings: {
     appearanceTitle: "Aparência da sua página",
     appearanceIntro: "Deixe a página de agendamento com a cara do seu negócio. A prévia ao lado muda na hora; o cliente vê depois que você salvar.",
+    appearanceThemes: "Temas prontos",
+    appearanceThemesHint: "Um toque troca cor, letra e fundo juntos. Depois dá para ajustar cada um.",
+    appearanceBackground: "Fundo da página",
+    appearanceBackgroundPhoto: "Foto de fundo (fica clarinha por trás do texto)",
     appearanceColor: "Cor principal",
     appearanceColorCustom: "Outra cor",
     appearanceFont: "Fonte dos títulos",

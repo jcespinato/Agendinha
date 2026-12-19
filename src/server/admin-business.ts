@@ -209,7 +209,7 @@ export async function updateBusinessProfile(tenantId: string, profile: BusinessP
   });
 }
 
-export type AppearanceInput = { primaryColor: string; font: string; logo: File | null; cover: File | null; removeCover: boolean };
+export type AppearanceInput = { primaryColor: string; font: string; logo: File | null; cover: File | null; removeCover: boolean; background?: string; backgroundPhoto?: File | null };
 
 /** Cara da página do negócio: cor, fonte dos títulos, foto (logo) e capa. Sem arquivo novo, mantém o atual. */
 export async function updateAppearance(tenantId: string, input: AppearanceInput, actorUserId: string) {
@@ -218,9 +218,12 @@ export async function updateAppearance(tenantId: string, input: AppearanceInput,
   await withTenant(tenantId, async (tx) => {
     const logoUrl = input.logo && !isEmptyFile(input.logo) ? await storeImage(tx, tenantId, input.logo, "logo") : current.logoUrl;
     const coverUrl = input.cover && !isEmptyFile(input.cover) ? await storeImage(tx, tenantId, input.cover, "cover") : input.removeCover ? null : current.coverUrl;
-    const patch = { primaryColor: input.primaryColor, font: input.font, logoUrl, coverUrl };
+    const backgroundUrl = input.backgroundPhoto && !isEmptyFile(input.backgroundPhoto) ? await storeImage(tx, tenantId, input.backgroundPhoto, "cover") : current.backgroundUrl;
+    // "Sua foto" sem foto nenhuma volta para o fundo liso.
+    const background = input.background === "foto" && !backgroundUrl ? "liso" : (input.background ?? current.background);
+    const patch = { primaryColor: input.primaryColor, font: input.font, logoUrl, coverUrl, background, backgroundUrl };
     await platformDb().update(tenants).set(patch).where(eq(tenants.id, tenantId));
-    await audit(tx, { tenantId, userId: actorUserId, action: "business.appearance", entity: "tenant", entityId: tenantId, after: { primaryColor: patch.primaryColor, font: patch.font, logo: logoUrl !== current.logoUrl, cover: coverUrl !== current.coverUrl } });
+    await audit(tx, { tenantId, userId: actorUserId, action: "business.appearance", entity: "tenant", entityId: tenantId, after: { primaryColor: patch.primaryColor, font: patch.font, background, logo: logoUrl !== current.logoUrl, cover: coverUrl !== current.coverUrl } });
   });
 }
 

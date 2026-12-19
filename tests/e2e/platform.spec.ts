@@ -48,6 +48,8 @@ test.describe("aparência da página (celular)", () => {
     const form = page.getByTestId("appearance-form");
     await form.getByRole("button", { name: "#c2185b" }).click();
     await form.getByTestId("font-elegante").click();
+    await form.getByTestId("bg-grade").click();
+    await expect(page.getByTestId("appearance-preview")).toHaveClass(/pbg-grade/);
     await form.getByLabel("Foto de capa (opcional, aparece no topo)").setInputFiles({ name: "capa.jpg", mimeType: "image/jpeg", buffer: cover });
     // A prévia muda antes de salvar
     await expect(page.getByTestId("appearance-preview")).toHaveAttribute("style", /--brand: ?#c2185b/i);
@@ -58,6 +60,7 @@ test.describe("aparência da página (celular)", () => {
     const root = page.locator("div[style*='--brand']").first();
     await expect(root).toHaveAttribute("style", /#c2185b/i);
     await expect(root).toHaveAttribute("style", /Playfair Display/);
+    await expect(root).toHaveClass(/pbg-grade/);
     await expect(page.getByTestId("business-cover")).toBeVisible();
     const family = await page.getByRole("heading", { name: "Barbearia do João" }).evaluate((h) => getComputedStyle(h).fontFamily);
     expect(family).toContain("Playfair Display");
@@ -66,8 +69,20 @@ test.describe("aparência da página (celular)", () => {
     await page.goto("/app/configuracoes");
     await form.getByRole("button", { name: "#1f4e5f" }).click();
     await form.getByTestId("font-moderna").click();
+    await form.getByTestId("bg-liso").click();
     await form.getByText("Tirar a foto de capa").click();
     await page.getByTestId("appearance-save").click();
     await expect(page.getByText("Aparência salva.")).toBeVisible();
+  });
+
+  test("tema pronto troca cor, letra e fundo de uma vez", async ({ page }) => {
+    await login(page, "lucia");
+    await page.goto("/app/configuracoes");
+    const form = page.getByTestId("appearance-form");
+    await form.getByTestId("theme-natural").click();
+    await expect(form.getByTestId("font-arredondada")).toHaveClass(/border-accent/);
+    await expect(form.getByTestId("bg-pontos")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("appearance-preview")).toHaveAttribute("style", /#2e7d32/i);
+    await expect(page.getByTestId("appearance-preview")).toHaveClass(/pbg-pontos/);
   });
 });

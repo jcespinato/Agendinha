@@ -166,6 +166,13 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Automações** (textos e horários das mensagens) ficam só leitura para o empreendedor, porque a Mozzatech paga os disparos. O admin muda por negócio, também pelo modo suporte. As ações do servidor recusam fora do modo suporte.
 - Visual mais limpo: a faixa de palavras ficou numa linha só, menor e discreta, e o brilho azul ficou mais suave.
 
+## D-51 Temas, fundos e mais fontes
+
+- **Temas prontos** (Mozza, Noite, Rosé, Natural, Terracota, Barbearia): um toque aplica cor, letra e fundo; depois o empreendedor ajusta cada parte.
+- **Fundo da página:** liso, grade Mozza (com brilho na cor do negócio), pontinhos, degradê ou foto própria (com véu claro/escuro para o texto continuar legível). Colunas `tenants.background` e `tenants.background_url`.
+- **Fontes novas:** Clássica (Lora), Arredondada (Quicksand) e Impacto (Bebas Neue), todas do @fontsource, sem serviço externo.
+- **Painel:** rótulo "// NOME DA TELA" no topo de cada tela, grade sutil no cabeçalho e aba ativa em pílula clara/escura, como os botões do site da Mozzatech.
+
 ## Pendências conhecidas (para revisar nas próximas fases)
 
 - **E-mail transacional** (recuperar senha, alertas) ainda não existe: entra junto com as notificações (Fase 2).

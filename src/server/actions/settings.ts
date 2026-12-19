@@ -9,7 +9,7 @@ import { t } from "@/i18n";
 import { audit } from "../audit";
 import { requireManagerPanel, requirePanel } from "../context";
 import { revokeClientForTenant } from "../mcp/oauth";
-import { isFontKey } from "@/lib/fonts";
+import { isBackgroundKey, isFontKey } from "@/lib/fonts";
 import { updateAppearance } from "../admin-business";
 import { ImageError } from "../media";
 import type { FormState } from "./auth";
@@ -55,11 +55,20 @@ export async function saveAppearanceAction(_prev: FormState, form: FormData): Pr
   const { tenant, session } = await requireManagerPanel();
   const color = String(form.get("primaryColor") ?? "");
   const font = String(form.get("font") ?? "");
-  if (!/^#[0-9a-fA-F]{6}$/.test(color) || !isFontKey(font)) return { error: t("common.checkFields") };
+  const background = String(form.get("background") ?? "liso");
+  if (!/^#[0-9a-fA-F]{6}$/.test(color) || !isFontKey(font) || !isBackgroundKey(background)) return { error: t("common.checkFields") };
   try {
     await updateAppearance(
       tenant.id,
-      { primaryColor: color.toLowerCase(), font, logo: fileOf(form.get("logo")), cover: fileOf(form.get("cover")), removeCover: form.get("removeCover") === "on" },
+      {
+        primaryColor: color.toLowerCase(),
+        font,
+        logo: fileOf(form.get("logo")),
+        cover: fileOf(form.get("cover")),
+        removeCover: form.get("removeCover") === "on",
+        background,
+        backgroundPhoto: fileOf(form.get("backgroundPhoto")),
+      },
       session.user.id,
     );
   } catch (err) {

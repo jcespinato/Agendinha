@@ -50,7 +50,7 @@ export function PanelNav({ role }: { role: Role }) {
             aria-current={active ? "page" : undefined}
             className={cx(
               "inline-flex min-h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium",
-              active ? "bg-accent text-accent-contrast" : "text-foreground hover:bg-accent-soft",
+              active ? "bg-foreground text-background" : "text-muted hover:bg-accent-soft hover:text-foreground",
             )}
           >
             {t(`panel.nav.${item.key}`)}
@@ -59,6 +59,14 @@ export function PanelNav({ role }: { role: Role }) {
       })}
     </nav>
   );
+}
+
+/** Rótulo "// AGENDA" no topo de cada tela do painel, no estilo do site da Mozzatech. */
+export function PanelEyebrow() {
+  const path = usePathname();
+  const item = [...ITEMS].reverse().find((i) => isActive(path, i.href));
+  if (!item) return null;
+  return <p className="eyebrow -mb-3" data-testid="panel-eyebrow">{`// ${t(`panel.nav.${item.key}`)}`}</p>;
 }
 
 const ICONS: Record<string, ReactNode> = {

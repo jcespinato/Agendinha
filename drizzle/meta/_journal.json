@@ -120,6 +120,13 @@
       "when": 1797655301451,
       "tag": "0016_price_6990",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797656824834,
+      "tag": "0017_tenant_background",
+      "breakpoints": true
     }
   ]
 }

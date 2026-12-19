@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { ShopBubble } from "@/components/shop/ShopBubble";
 import { t } from "@/i18n";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { brandStyle } from "@/lib/color";
+import { pageBackground, pageStyle } from "@/lib/color";
 import { waLink } from "@/lib/phone";
 import { daysLabel, hoursLabel, weekLines } from "@/lib/hours-summary";
 import { loadPublicPage } from "@/server/public-page";
@@ -169,7 +169,7 @@ export default async function PublicBusinessPage({ params }: Props) {
   );
 
   return (
-    <div style={brandStyle(tenant) as CSSProperties} className="min-h-dvh">
+    <div style={pageStyle(tenant) as CSSProperties} className={`min-h-dvh ${pageBackground(tenant)}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <CustomerGate
         slug={tenant.slug}
@@ -206,7 +206,7 @@ export default async function PublicBusinessPage({ params }: Props) {
           </div>
         </main>
         <ShopBubble items={shopItems} phone={tenant.whatsapp ?? tenant.phone} businessName={tenant.name} />
-        <footer className="border-t border-line bg-background px-5 py-8 text-center text-sm text-muted">
+        <footer className="border-t border-line px-5 py-8 text-center text-sm text-muted">
           <p>
             {t("public.footerCta")}{" "}
             <Link href="/" className="font-semibold text-accent-ink underline">

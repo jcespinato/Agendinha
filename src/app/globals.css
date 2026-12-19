@@ -112,6 +112,7 @@ body {
 .bg-grid {
   position: relative;
   isolation: isolate;
+  overflow: clip;
 }
 .bg-grid::before {
   content: "";
@@ -160,4 +161,28 @@ body {
   .marquee {
     animation: none;
   }
+}
+
+/* Fundos da página do negócio (usam a cor do negócio em --brand). */
+.pbg-grade {
+  background-image:
+    radial-gradient(ellipse 70% 45% at 85% 0%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 70%),
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+}
+.pbg-pontos {
+  background-image: radial-gradient(color-mix(in srgb, var(--brand) 28%, transparent) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+.pbg-degrade {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--brand) 16%, var(--background)) 0%, var(--background) 55%);
+}
+.pbg-foto {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--background) 84%, transparent), color-mix(in srgb, var(--background) 92%, transparent)),
+    var(--bg-url);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
 }
