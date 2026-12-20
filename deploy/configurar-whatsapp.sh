@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Liga o WhatsApp oficial (API da Meta) no .env, sem precisar abrir editor.
 #   bash deploy/configurar-whatsapp.sh
-# O token e a chave secreta são digitados sem aparecer na tela. Passo a passo: docs/WHATSAPP-OFICIAL.md
+# A tela é limpa no fim das perguntas, para o token não ficar à vista. Passo a passo: docs/WHATSAPP-OFICIAL.md
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env ] || { echo "✗ Não achei o .env. Rode dentro da pasta agendinha."; exit 1; }
@@ -14,7 +14,8 @@ set_env() {
   cat .env.tmp > .env && rm -f .env.tmp
 }
 ask() { local v; read -r -p "$1: " v; v=${v%\~}; echo "${v//[[:space:]]/}"; }
-ask_secret() { local v; read -r -s -p "$1 (não aparece ao colar): " v; echo >&2; v=${v%\~}; echo "${v//[[:space:]]/}"; }
+# Mostra o que foi colado (para conferir); a tela é limpa depois das perguntas.
+ask_secret() { local v; read -r -p "$1: " v; v=${v%\~}; echo "${v//[[:space:]]/}"; }
 
 echo "WhatsApp oficial: cole cada valor e aperte Enter."
 echo
@@ -27,6 +28,7 @@ WABA_ID=$(ask "4) Identificação da conta do WhatsApp Business")
 [[ $PHONE_ID =~ ^[0-9]{6,}$ && $WABA_ID =~ ^[0-9]{6,}$ ]] || { echo "✗ As identificações têm só números. Confira e rode de novo."; exit 1; }
 read -r -p "5) Número que aparece para o cliente, ex.: (27) 99628-6349: " DISPLAY
 DISPLAY=${DISPLAY%\~}
+clear
 
 VERIFY=$(grep '^WHATSAPP_CLOUD_VERIFY_TOKEN=' .env | cut -d= -f2- || true)
 [ -n "$VERIFY" ] || VERIFY=$(openssl rand -hex 16)
