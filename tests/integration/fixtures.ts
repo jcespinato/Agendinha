@@ -4,6 +4,7 @@ import { platformDb, withTenant } from "@/db/client";
 import { aiCommands, appointmentItems, appointmentProducts, coupons, customerPackages, expenses, galleryPhotos, loyaltyRedemptions, payments, products, promotions, reviews, appointments, automations, customers, media, messages, waitlist, whatsappConnections, professionalServices, professionals, serviceCategories, services, timeOff, users, workingHours } from "@/db/schema";
 import { hashPassword } from "@/server/auth/password";
 import { SESSION_COOKIE, createSession } from "@/server/auth/session";
+import { AUTOMATIONS } from "@/server/messaging";
 import { createTenant } from "@/server/tenants";
 
 export type TenantFixture = {
@@ -98,4 +99,14 @@ export async function createTenantFixture(label: string): Promise<TenantFixture>
     cookie: `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
     ...data,
   };
+}
+
+/** Liga todas as automações do negócio de teste (no sistema, só 3 vêm ligadas por padrão). */
+export async function enableAllAutomations(tenantId: string) {
+  await withTenant(tenantId, (tx) =>
+    tx
+      .insert(automations)
+      .values(Object.entries(AUTOMATIONS).map(([kind, def]) => ({ tenantId, kind, enabled: true, template: def.template, config: def.config })))
+      .onConflictDoUpdate({ target: [automations.tenantId, automations.kind], set: { enabled: true } }),
+  );
 }

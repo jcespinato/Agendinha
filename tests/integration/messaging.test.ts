@@ -6,6 +6,7 @@ import { cancelByToken, createBooking } from "@/server/booking";
 import {
   handleInbound,
   joinWaitlist,
+  loadAutomations,
   onAppointmentEvent,
   respectQuietHours,
   runScheduledAutomations,
@@ -16,7 +17,7 @@ import { getTenantById, type Tenant } from "@/server/tenants";
 import { setWhatsAppProvider } from "@/server/whatsapp";
 import { startConnection } from "@/server/whatsapp/connection";
 import { MemoryProvider } from "@/server/whatsapp/memory";
-import { createTenantFixture, type TenantFixture } from "./fixtures";
+import { createTenantFixture, enableAllAutomations, type TenantFixture } from "./fixtures";
 
 let F: TenantFixture;
 let tenant: Tenant;
@@ -31,6 +32,7 @@ const msgs = (where?: SQL) => withTenant(F.tenantId, (tx) => tx.select().from(me
 beforeAll(async () => {
   setWhatsAppProvider(wa);
   F = await createTenantFixture("msg");
+  await enableAllAutomations(F.tenantId);
   await platformDb().update(tenants).set({ whatsapp: "+5511900001111" }).where(eq(tenants.id, F.tenantId));
   tenant = (await getTenantById(F.tenantId))!;
   // A fixture já criou uma conexão de teste; recria pela função real.
@@ -190,6 +192,7 @@ describe("WhatsApp oficial (Meta)", () => {
     setWhatsAppProvider(cloud);
     try {
       const G = await createTenantFixture("cloud");
+      await enableAllAutomations(G.tenantId);
       const g = (await getTenantById(G.tenantId))!;
       await withTenant(G.tenantId, (tx) => tx.delete(whatsappConnections)); // sem conexão nenhuma
       const p = phone();
@@ -214,5 +217,14 @@ describe("WhatsApp oficial (Meta)", () => {
       delete process.env.WHATSAPP_PROVIDER;
       setWhatsAppProvider(wa);
     }
+  });
+});
+
+describe("automações padrão", () => {
+  it("negócio novo vem só com lembrete 24h, lembrete 2h e sumidos ligados", async () => {
+    const N = await createTenantFixture("padrao");
+    const map = await withTenant(N.tenantId, (tx) => loadAutomations(tx));
+    const on = [...map.values()].filter((a) => a.enabled).map((a) => a.kind).sort();
+    expect(on).toEqual(["missing", "reminder_24h", "reminder_2h"]);
   });
 });

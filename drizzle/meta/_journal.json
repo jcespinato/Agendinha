@@ -127,6 +127,13 @@
       "when": 1797656824834,
       "tag": "0017_tenant_background",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797795862680,
+      "tag": "0018_automacoes_padrao",
+      "breakpoints": true
     }
   ]
 }

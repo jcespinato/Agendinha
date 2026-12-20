@@ -140,6 +140,12 @@ export function render(template: string, vars: Record<string, string | number>) 
 
 type AutoRow = { kind: string; enabled: boolean; template: string; config: Record<string, number> };
 
+/**
+ * Ligadas por padrão em todo negócio novo (decisão do dono da plataforma, que paga os envios):
+ * lembrete 24h antes, lembrete 2h antes e "sumidos" (30 dias sem vir). As outras ele liga por negócio.
+ */
+export const DEFAULT_ON = new Set<AutomationKind>(["reminder_24h", "reminder_2h", "missing"]);
+
 export async function loadAutomations(tx: Tx): Promise<Map<AutomationKind, AutoRow>> {
   const rows = await tx.select().from(automations);
   const map = new Map<AutomationKind, AutoRow>();
@@ -147,7 +153,7 @@ export async function loadAutomations(tx: Tx): Promise<Map<AutomationKind, AutoR
     const row = rows.find((r) => r.kind === kind);
     map.set(kind, {
       kind,
-      enabled: row?.enabled ?? true,
+      enabled: row?.enabled ?? DEFAULT_ON.has(kind),
       template: row?.template ?? def.template,
       config: { ...def.config, ...((row?.config as Record<string, number>) ?? {}) },
     });

@@ -20,7 +20,7 @@ import {
 import { chargeKindFor, runScheduledAutomations } from "@/server/messaging";
 import { statsReport } from "@/server/stats";
 import { getTenantById, type Tenant } from "@/server/tenants";
-import { createTenantFixture, type TenantFixture } from "./fixtures";
+import { createTenantFixture, enableAllAutomations, type TenantFixture } from "./fixtures";
 
 /** Fase 3: comanda, pagamentos, a receber, cobranças e o fechamento de comissão (planilha de referência). */
 let F: TenantFixture;
@@ -45,6 +45,7 @@ async function appt(date: string, minute: number, serviceIds: { id: string; pric
 
 beforeAll(async () => {
   F = await createTenantFixture("fin");
+  await enableAllAutomations(F.tenantId);
   tenant = (await getTenantById(F.tenantId))!;
   await withTenant(F.tenantId, async (tx) => {
     await tx.update(professionals).set({ commissionBps: 4000 }).where(eq(professionals.id, F.professionalId));

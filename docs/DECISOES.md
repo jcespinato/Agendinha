@@ -186,3 +186,7 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 - **Prévia do link:** `/<slug>/previa.jpg` (1200×630, JPEG leve para o WhatsApp mostrar grande), com capa, foto e nome.
 - **Alertas:** `ERROR_WEBHOOK_URL` aceita ntfy.sh (notificação no celular, sem conta) além de Discord/Slack; o mesmo aviso repete no máximo a cada 10 minutos. Site fora do ar fica com um monitor externo (UptimeRobot), porque um aviso de dentro da VPS não dispara se ela cair.
 - **Lista de espera:** já existia na página do cliente e no envio; agora aparece no painel, na agenda do dia.
+
+## D-53 · Só 3 automações ligadas por padrão
+
+Quem paga os envios do WhatsApp oficial é a Mozzatech, então negócio novo vem só com **lembrete 24h antes**, **lembrete 2h antes** e **sumidos** (30 dias sem vir). As outras (confirmação, avisos ao dono, cobranças, pós-atendimento, aniversário, lista de espera etc.) o admin liga por negócio, pelo modo suporte. A migração 0018 aplicou o mesmo padrão ao que já estava gravado. "Sumidos" é mensagem de marketing: só vai para quem aceitou receber mensagens.
