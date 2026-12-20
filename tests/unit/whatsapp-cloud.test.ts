@@ -26,7 +26,7 @@ describe("modelos do WhatsApp oficial", () => {
     expect(tpl.name).toBe("agd_dono_cancelado");
     expect(tpl.params).toEqual({ negocio: "Bar", cliente: "Ana", data: "sexta", hora: "10:00", servicos: "Corte", motivo: "Chuva forte" });
     expect(templateFor("owner_cancel", { cliente: "Ana", motivo: "" })!.params.motivo).toBe("não informado");
-    expect(renderTemplate(tpl)).toBe("Cancelado na Bar: Ana, sexta às 10:00 (Corte). Motivo: Chuva forte.");
+    expect(renderTemplate(tpl)).toBe("Olá! Um horário foi cancelado na Bar.\n\nCliente: Ana.\nEra para sexta às 10:00, serviço Corte.\nMotivo informado: Chuva forte.\n\nO horário já voltou a ficar livre na sua agenda.");
     expect(templateFor("reply", { cliente: "x" })).toBeNull();
     expect(templateFor("confirmation", null)).toBeNull();
   });

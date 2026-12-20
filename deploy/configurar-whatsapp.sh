@@ -48,7 +48,7 @@ echo
 echo "Reiniciando o sistema com o WhatsApp ligado..."
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d >/dev/null
 echo "Cadastrando os modelos de mensagem na Meta..."
-docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm migrate pnpm -s whatsapp:modelos || echo "⚠ Não deu para cadastrar os modelos agora. Rode de novo este script depois."
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm -e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 migrate pnpm -s whatsapp:modelos || echo "⚠ Não deu para cadastrar os modelos agora. Rode de novo este script depois."
 echo
 echo "Agora, no app da Meta → WhatsApp → Configuração → Webhook:"
 echo "  URL de callback:  https://${DOMAIN:-SEU-DOMINIO}/api/v1/webhooks/meta"
