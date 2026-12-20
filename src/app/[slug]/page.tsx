@@ -198,6 +198,7 @@ export default async function PublicBusinessPage({ params }: Props) {
               <BookingFlow
                 slug={tenant.slug}
                 businessName={tenant.name}
+                businessWhatsapp={tenant.whatsapp ?? tenant.phone}
                 timezone={tenant.timezone}
                 allowMultiple={tenant.allowMultipleServices}
                 services={services.map((s) => ({ id: s.id, name: s.name, description: s.description, photoUrl: s.photoUrl, durationMinutes: s.durationMinutes, priceCents: s.priceCents, categoryName: s.categoryName }))}

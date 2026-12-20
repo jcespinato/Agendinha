@@ -34,6 +34,7 @@ test.describe("agendamento pelo link (celular)", () => {
     await page.getByTestId("confirm-booking").click();
 
     await expect(page.getByTestId("booking-done")).toContainText("Horário marcado!");
+    await expect(page.getByTestId("notify-business")).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+\?text=Ol%C3%A1!%20Aqui%20%C3%A9%20/);
     await page.getByTestId("manage-link").click();
     await expect(page.getByText("Confirmado")).toBeVisible();
 
