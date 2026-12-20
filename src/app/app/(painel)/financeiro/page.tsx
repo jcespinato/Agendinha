@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { ChargeButton, ExpenseForm, RemoveExpense } from "@/components/panel/Finance";
+import { ExpenseForm, RemoveExpense } from "@/components/panel/Finance";
 import { Card, cx } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatPhone } from "@/lib/phone";
+import { formatPhone, waLink } from "@/lib/phone";
 import { formatInZone, formatMoney, localDateKey } from "@/lib/time";
 import { requireManagerPanel } from "@/server/context";
 import { cashReport, commissionReport, receivables, type Receivable } from "@/server/finance";
+import { chargeMessage } from "@/server/messaging";
+import type { Tenant } from "@/server/tenants";
 
 export const metadata = { title: "Financeiro" };
 
@@ -49,7 +51,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           <button className="min-h-11 rounded-full border border-line px-4">{t("finance.apply")}</button>
         </form>
       ) : null}
-      {tab === "receber" ? <Receivables list={await receivables(tenant)} /> : null}
+      {tab === "receber" ? <Receivables list={await receivables(tenant)} tenant={tenant} /> : null}
       {tab === "caixa" ? <Cash report={await cashReport(tenant, from, to)} today={today} tz={tenant.timezone} /> : null}
       {tab === "comissoes" ? <Commissions rows={await commissionReport(tenant, from, to)} /> : null}
     </div>
@@ -68,12 +70,23 @@ function byCustomer(rows: Receivable[]) {
   return [...map.values()].sort((a, b) => b.total - a.total);
 }
 
-function Receivables({ list }: { list: Receivable[] }) {
+function Receivables({ list, tenant }: { list: Receivable[]; tenant: Tenant }) {
   if (!list.length) return <Card>{t("finance.nothingToReceive")}</Card>;
   const total = list.reduce((s, r) => s + r.balanceCents, 0);
+  // A cobrança leva tudo o que o cliente deve, somando os grupos.
+  const owed = new Map<string, number>();
+  for (const r of list) owed.set(r.customerId, (owed.get(r.customerId) ?? 0) + r.balanceCents);
   return (
     <div className="space-y-4" data-testid="receivables">
       <p className="font-semibold">{t("finance.totalOpen", { valor: formatMoney(total) })}</p>
+      {tenant.pixKey ? null : (
+        <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm">
+          {t("finance.pixMissing")}{" "}
+          <Link href="/app/configuracoes" className="font-semibold underline">
+            {t("finance.pixMissingLink")}
+          </Link>
+        </p>
+      )}
       {(["overdue", "today", "nodate", "upcoming"] as const).map((g) => {
         const rows = list.filter((r) => r.group === g);
         if (!rows.length) return null;
@@ -96,7 +109,15 @@ function Receivables({ list }: { list: Receivable[] }) {
                   </span>
                   <span className="flex items-center gap-3">
                     <strong>{formatMoney(c.total)}</strong>
-                    <ChargeButton customerId={c.customerId} />
+                    <a
+                      href={waLink(c.customerPhone, chargeMessage(tenant, c.customerName, owed.get(c.customerId) ?? c.total))}
+                      target="_blank"
+                      rel="noopener"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#25d366] px-4 text-sm font-semibold text-[#0b2e17]"
+                      data-testid="charge-whatsapp"
+                    >
+                      {t("finance.chargeNow")}
+                    </a>
                   </span>
                 </li>
               ))}

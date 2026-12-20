@@ -17,6 +17,7 @@ import {
 import { formatPhone, waLink } from "@/lib/phone";
 import { formatInZone, localDateKey, zonedDateTimeToUtc } from "@/lib/time";
 import { audit } from "./audit";
+import { ACTIVE_AUTOMATION_KINDS } from "./automation-kinds";
 import { canChange } from "./booking";
 import { receivables } from "./finance";
 import type { Tenant } from "./tenants";
@@ -39,11 +40,11 @@ export const AUTOMATIONS = {
     config: {},
   },
   reminder_24h: {
-    template: "Oi, {cliente}! Lembrete: {data} às {hora} você tem {servicos} na {negocio}. Responda 1 para CONFIRMAR ou 2 para CANCELAR.",
+    template: "Oi, {cliente}! Aqui é da {negocio} 😊 Passando para lembrar do seu horário amanhã, {data} às {hora} ({servicos}). Responda 1 para CONFIRMAR ou 2 para CANCELAR.",
     config: { hoursBefore: 24 },
   },
   reminder_2h: {
-    template: "{cliente}, daqui a pouco, às {hora}, é o seu horário na {negocio}. Até já! Se não puder vir, responda 2.",
+    template: "Oi, {cliente}! Daqui a pouco, às {hora}, é o seu horário na {negocio}. Estamos te esperando! Se não puder vir, responda 2.",
     config: { hoursBefore: 2 },
   },
   reschedule: {
@@ -63,7 +64,7 @@ export const AUTOMATIONS = {
     config: {},
   },
   missing: {
-    template: "Oi, {cliente}! Faz tempo que você não vem na {negocio}. Que tal agendar? {agendar}",
+    template: "Oi, {cliente}! Que saudade! Faz um tempinho que você não vem na {negocio}. Que tal marcar um horário? É rapidinho pelo link: {agendar}",
     config: { days: 30, hour: 10 },
   },
   birthday: {
@@ -112,7 +113,7 @@ export const AUTOMATIONS = {
     config: { hour: 10, afterDays: 2 },
   },
   charge_now: {
-    template: "Oi, {cliente}! Ficou em aberto {valor} na {negocio}. Pix: {pix}. Obrigado!",
+    template: "Oi, {cliente}! Tudo bem? Aqui é da {negocio}. Ficou em aberto {valor} do seu atendimento. Pode pagar pelo Pix: {pix}. Obrigado! 😊",
     config: {},
   },
   owner_weekly_charges: {
@@ -140,11 +141,9 @@ export function render(template: string, vars: Record<string, string | number>) 
 
 type AutoRow = { kind: string; enabled: boolean; template: string; config: Record<string, number> };
 
-/**
- * Ligadas por padrão em todo negócio novo (decisão do dono da plataforma, que paga os envios):
- * lembrete 24h antes, lembrete 2h antes e "sumidos" (30 dias sem vir). As outras ele liga por negócio.
- */
-export const DEFAULT_ON = new Set<AutomationKind>(["reminder_24h", "reminder_2h", "missing"]);
+/** Automações que existem e vêm ligadas em todo negócio (ver automation-kinds.ts). */
+export const AVAILABLE = new Set<AutomationKind>(ACTIVE_AUTOMATION_KINDS);
+export const DEFAULT_ON = AVAILABLE;
 
 export async function loadAutomations(tx: Tx): Promise<Map<AutomationKind, AutoRow>> {
   const rows = await tx.select().from(automations);
@@ -777,23 +776,19 @@ async function scheduleCharges(tx: Tx, tenant: Tenant, auto: Map<AutomationKind,
 }
 
 /** "Cobrar agora": entra na fila se o WhatsApp estiver ligado; devolve o texto para o wa.me. */
+/** Mensagem de cobrança que o empreendedor manda do próprio WhatsApp: valor em aberto + chave Pix. */
+export function chargeMessage(tenant: Tenant, customerName: string, totalCents: number): string {
+  const vars = { cliente: customerName.split(" ")[0], negocio: tenant.name, valor: brl(totalCents), pix: pixText(tenant), vencimento: "" };
+  return render(AUTOMATIONS.charge_now.template, vars);
+}
+
 export async function chargeNow(tenant: Tenant, customerId: string, now = new Date()) {
   const list = (await receivables(tenant, now)).filter((r) => r.customerId === customerId);
   if (!list.length) return null;
   const total = list.reduce((s, d) => s + d.balanceCents, 0);
-  return withTenant(tenant.id, async (tx) => {
-    const auto = await loadAutomations(tx);
-    const vars = { cliente: list[0].customerName.split(" ")[0], negocio: tenant.name, valor: brl(total), pix: pixText(tenant), vencimento: "" };
-    let body = render(auto.get("charge_now")!.template, vars);
-    const [conn] = await tx.select({ status: whatsappConnections.status }).from(whatsappConnections).limit(1);
-    let queued = false;
-    if (conn?.status === "connected" || whatsappKind() === "cloud") {
-      const tpl = whatsappKind() === "cloud" ? templateFor("charge_now", vars) : null;
-      if (tpl) body = renderTemplate(tpl);
-      queued = !!(await enqueueMessage(tx, { tenant, kind: "charge_now", toPhone: list[0].customerPhone, customerId, body, vars, dedupeKey: `charge_now:${customerId}:${localDateKey(now, tenant.timezone)}` }));
-    }
-    return { queued, body, phone: list[0].customerPhone, link: waLink(list[0].customerPhone, body) };
-  });
+  // Sai do WhatsApp do próprio empreendedor (link com a mensagem pronta), sem custo de envio.
+  const body = chargeMessage(tenant, list[0].customerName, total);
+  return { queued: false, body, phone: list[0].customerPhone, link: waLink(list[0].customerPhone, body) };
 }
 
 /** Quem está na lista de espera de um dia, para o painel (agenda do dia). */

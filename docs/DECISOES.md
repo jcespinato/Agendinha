@@ -190,3 +190,9 @@ O dono da plataforma entra no painel de um negócio pelo /admin. A sessão guard
 ## D-53 · Só 3 automações ligadas por padrão
 
 Quem paga os envios do WhatsApp oficial é a Mozzatech, então negócio novo vem só com **lembrete 24h antes**, **lembrete 2h antes** e **sumidos** (30 dias sem vir). As outras (confirmação, avisos ao dono, cobranças, pós-atendimento, aniversário, lista de espera etc.) o admin liga por negócio, pelo modo suporte. A migração 0018 aplicou o mesmo padrão ao que já estava gravado. "Sumidos" é mensagem de marketing: só vai para quem aceitou receber mensagens.
+
+## D-54 · Só 3 automações no sistema; cobrança e aviso de agendamento pelo WhatsApp de cada um
+
+- Existem só o **lembrete 24h**, o **lembrete 2h** e o **"sumidos" (30 dias)** (`src/server/automation-kinds.ts`). O painel mostra só essas, só elas podem ser editadas, e só os modelos delas vão para a Meta (com nomes novos: `agd_lembrete_24h`, `agd_lembrete_2h`, `agd_volta_30d`, textos que citam o nome do negócio). `pnpm whatsapp:modelos --limpar` apaga na Meta os outros modelos `agd_*`. O código das outras automações continua, desligado, para voltar no futuro.
+- **Cobrança:** o botão "Cobrar no WhatsApp" do Financeiro abre o WhatsApp do próprio empreendedor com o valor em aberto e a chave Pix dele (sem fila, sem custo para a Mozzatech).
+- **Novo agendamento:** quem avisa o empreendedor é o cliente, pelo WhatsApp dele (botão na tela de "Horário marcado!", D-52+). Não há aviso automático ao dono.

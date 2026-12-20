@@ -8,7 +8,7 @@ import { COMPANY } from "@/lib/company";
 import { formatPhone, waLink } from "@/lib/phone";
 import { formatInZone } from "@/lib/time";
 import { requireManagerPanel } from "@/server/context";
-import { AUTOMATIONS, OWNER_KINDS, loadAutomations, type AutomationKind } from "@/server/messaging";
+import { AUTOMATIONS, AVAILABLE, OWNER_KINDS, loadAutomations, type AutomationKind } from "@/server/messaging";
 import { whatsappKind } from "@/server/whatsapp";
 import { getConnection } from "@/server/whatsapp/connection";
 
@@ -24,7 +24,7 @@ export default async function AutomationsPage() {
     withTenant(tenant.id, (tx) => tx.select().from(messages).orderBy(desc(messages.createdAt)).limit(60)),
   ]);
   const tz = tenant.timezone;
-  const kinds = Object.keys(AUTOMATIONS) as AutomationKind[];
+  const kinds = [...AVAILABLE];
   const cloud = whatsappKind() === "cloud";
   return (
     <div className="space-y-6">

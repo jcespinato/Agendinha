@@ -3,9 +3,14 @@
  * e mostra a situação de cada um (aprovado, em análise, recusado).
  *   pnpm whatsapp:modelos
  * Usa WHATSAPP_CLOUD_TOKEN e WHATSAPP_CLOUD_WABA_ID do .env. Pode rodar de novo: só cria os que faltam.
+ * Só cadastra os modelos das automações ativas (src/server/automation-kinds.ts).
+ *   pnpm whatsapp:modelos --limpar   apaga na Meta os modelos agd_* que o sistema não usa mais.
  */
 import "dotenv/config";
+import { ACTIVE_AUTOMATION_KINDS } from "../src/server/automation-kinds";
 import { TEMPLATES, TEMPLATE_LANGUAGE } from "../src/server/whatsapp/templates";
+
+const ACTIVE = ACTIVE_AUTOMATION_KINDS.map((k) => TEMPLATES[k]);
 
 const token = process.env.WHATSAPP_CLOUD_TOKEN ?? "";
 const waba = process.env.WHATSAPP_CLOUD_WABA_ID ?? "";
@@ -27,7 +32,20 @@ async function main() {
   const existing = await graph<{ data: { name: string; status: string; language: string }[] }>(`${api}?fields=name,status,language&limit=200`);
   const status = new Map(existing.data.filter((t) => t.language === TEMPLATE_LANGUAGE).map((t) => [t.name, t.status]));
   let failed = 0;
-  for (const t of Object.values(TEMPLATES)) {
+  if (process.argv.includes("--limpar")) {
+    const keep = new Set(ACTIVE.map((t) => t.name));
+    for (const name of new Set(existing.data.map((t) => t.name))) {
+      if (!name.startsWith("agd_") || keep.has(name)) continue;
+      try {
+        await graph(`${api}?name=${encodeURIComponent(name)}`, { method: "DELETE" });
+        console.log(`🗑 ${name}: apagado`);
+      } catch (err) {
+        failed++;
+        console.error(`✗ ${name}: ${(err as Error).message}`);
+      }
+    }
+  }
+  for (const t of ACTIVE) {
     if (status.has(t.name)) {
       console.log(`• ${t.name}: ${status.get(t.name)}`);
       continue;

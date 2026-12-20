@@ -41,14 +41,14 @@ const def = (name: string, category: TemplateCategory, body: string): TemplateDe
 /** Um modelo por tipo de mensagem (as chaves são os tipos da tabela `messages`). */
 export const TEMPLATES: Record<string, TemplateDef> = {
   confirmation: def("agd_confirmacao", "UTILITY", "Olá, {{cliente}}! Seu horário na {{negocio}} está marcado: {{data}} às {{hora}} ({{servicos}}, com {{profissional}}).\n\nPara ver, cancelar ou remarcar: {{link}}\n\nAté lá!"),
-  reminder_24h: def("agd_lembrete_dia", "UTILITY", "Oi, {{cliente}}! Lembrete: {{data}} às {{hora}} você tem {{servicos}} na {{negocio}}.\n\nResponda 1 para CONFIRMAR ou 2 para CANCELAR."),
-  reminder_2h: def("agd_lembrete_hora", "UTILITY", "Oi, {{cliente}}! Daqui a pouco, às {{hora}}, é o seu horário na {{negocio}}. Se não puder vir, responda 2."),
+  reminder_24h: def("agd_lembrete_24h", "UTILITY", "Oi, {{cliente}}! Aqui é da {{negocio}}. Passando para lembrar do seu horário de amanhã, {{data}} às {{hora}}, para {{servicos}}.\n\nResponda 1 para CONFIRMAR ou 2 para CANCELAR. Se precisar mudar o dia, é só cancelar e marcar de novo pelo nosso site.\n\nAté amanhã!"),
+  reminder_2h: def("agd_lembrete_2h", "UTILITY", "Oi, {{cliente}}! Daqui a pouco, às {{hora}}, é o seu horário na {{negocio}}. Já estamos nos preparando para te receber.\n\nSe não puder vir, responda 2 para cancelar e liberar o horário para outra pessoa.\n\nAté já!"),
   reschedule: def("agd_remarcado", "UTILITY", "Oi, {{cliente}}! Passando para avisar que o seu horário na {{negocio}} foi remarcado com sucesso. A nova data é {{data}}, com início às {{hora}}.\n\nPara ver todos os detalhes, cancelar ou remarcar de novo, acesse: {{link}}\n\nAté lá, estamos te esperando!"),
   cancel: def("agd_cancelado", "UTILITY", "Oi, {{cliente}}. Seu horário de {{data}} às {{hora}} na {{negocio}} foi cancelado.\n\nPara marcar de novo: {{agendar}}\n\nObrigado!"),
   waitlist: def("agd_vaga_aberta", "UTILITY", "Oi, {{cliente}}! Abriu um horário no dia {{data}} na {{negocio}}, como você pediu.\n\nPara garantir: {{agendar}}\n\nAté logo!"),
   post_service: def("agd_pos_atendimento", "MARKETING", "Obrigado pela visita, {{cliente}}! Foi um prazer te atender na {{negocio}}.\n\nQuando quiser voltar, é só marcar: {{agendar}}\n\nPara não receber mais, responda SAIR."),
   no_show: def("agd_falta", "MARKETING", "Oi, {{cliente}}, sentimos sua falta hoje na {{negocio}}. Aconteceu alguma coisa?\n\nPara remarcar: {{agendar}}\n\nPara não receber mais, responda SAIR."),
-  missing: def("agd_saudade", "MARKETING", "Oi, {{cliente}}! Faz tempo que você não vem na {{negocio}}. Que tal agendar?\n\n{{agendar}}\n\nPara não receber mais, responda SAIR."),
+  missing: def("agd_volta_30d", "MARKETING", "Oi, {{cliente}}! Que saudade! Faz um tempinho que você não vem na {{negocio}} e a gente adoraria te ver de novo.\n\nQue tal marcar um horário? É rapidinho pelo link: {{agendar}}\n\nPara não receber mais mensagens como esta, responda SAIR."),
   birthday: def("agd_aniversario", "MARKETING", "Feliz aniversário, {{cliente}}! Um abraço de toda a equipe da {{negocio}}.\n\nPara não receber mais, responda SAIR."),
   manual: def("agd_recado", "MARKETING", "Olá, {{cliente}}! Recado da {{negocio}}:\n\n{{texto}}\n\nPara não receber mais, responda SAIR."),
   owner_new: def("agd_dono_novo", "UTILITY", "Olá! Você recebeu um novo agendamento na {{negocio}} pelo site.\n\nCliente: {{cliente}}, telefone {{telefone}}.\nServiço escolhido: {{servicos}}.\nData e horário: {{data}} às {{hora}}, com {{profissional}}.\n\nO horário já aparece na sua agenda do painel."),

@@ -17,7 +17,7 @@ import {
   removeProductFromComanda,
   setComandaDetails,
 } from "@/server/finance";
-import { chargeKindFor, runScheduledAutomations } from "@/server/messaging";
+import { chargeKindFor, chargeNow, runScheduledAutomations } from "@/server/messaging";
 import { statsReport } from "@/server/stats";
 import { getTenantById, type Tenant } from "@/server/tenants";
 import { createTenantFixture, enableAllAutomations, type TenantFixture } from "./fixtures";
@@ -106,6 +106,16 @@ describe("comanda e pagamentos", () => {
     const list = await receivables(tenant, now);
     expect(list.find((r) => r.appointmentId === late)?.group).toBe("overdue");
     expect(list.find((r) => r.appointmentId === dueToday)?.group).toBe("today");
+  });
+
+  it("cobrar abre o WhatsApp do próprio empreendedor com o valor e o Pix, sem fila", async () => {
+    const now = new Date("2031-02-10T15:00:00Z");
+    const r = await chargeNow({ ...tenant, pixKey: "pix@teste.dev" }, F.customerId, now);
+    expect(r?.queued).toBe(false);
+    expect(r?.link).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+    expect(r?.body).toContain("pix@teste.dev");
+    expect(r?.body).toContain(tenant.name);
+    expect(r?.body).toMatch(/R\$\s?\d/);
   });
 });
 
