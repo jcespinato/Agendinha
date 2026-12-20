@@ -54,7 +54,7 @@ Guarde o token só no `.env` da VPS. Não mande por chat nem e-mail.
 
 ## 4. Ligar no sistema
 
-Na VPS, dentro da pasta `agendinha`:
+Na VPS, dentro da pasta `agendinha`, o jeito mais fácil é `bash deploy/configurar-whatsapp.sh`: ele pergunta cada valor (o token e a chave secreta não aparecem na tela), grava no `.env`, reinicia, cadastra os modelos na Meta e mostra os dados do webhook. Se preferir fazer à mão:
 
 ```bash
 nano .env
