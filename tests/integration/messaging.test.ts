@@ -228,3 +228,15 @@ describe("automações padrão", () => {
     expect(on).toEqual(["missing", "reminder_24h", "reminder_2h"]);
   });
 });
+
+describe("respostas ao lembrete", () => {
+  it("'não' cancela o próximo horário; sem resposta, ele continua confirmado", async () => {
+    const p = phone();
+    const r = await book(600, p, "2030-01-14");
+    const [before] = await withTenant(F.tenantId, (tx) => tx.select({ status: appointments.status }).from(appointments).where(eq(appointments.id, r.appointmentId)));
+    expect(before.status).toBe("confirmed");
+    await handleInbound(tenant, p, "Não, não vou poder", "wamid.nao", new Date("2030-01-13T12:00:00Z"));
+    const [after] = await withTenant(F.tenantId, (tx) => tx.select({ status: appointments.status }).from(appointments).where(eq(appointments.id, r.appointmentId)));
+    expect(after.status).toBe("cancelled");
+  });
+});

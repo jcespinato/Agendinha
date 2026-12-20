@@ -196,3 +196,7 @@ Quem paga os envios do WhatsApp oficial é a Mozzatech, então negócio novo vem
 - Existem só o **lembrete 24h**, o **lembrete 2h** e o **"sumidos" (30 dias)** (`src/server/automation-kinds.ts`). O painel mostra só essas, só elas podem ser editadas, e só os modelos delas vão para a Meta (com nomes novos: `agd_lembrete_24h`, `agd_lembrete_2h`, `agd_volta_30d`, textos que citam o nome do negócio). `pnpm whatsapp:modelos --limpar` apaga na Meta os outros modelos `agd_*`. O código das outras automações continua, desligado, para voltar no futuro.
 - **Cobrança:** o botão "Cobrar no WhatsApp" do Financeiro abre o WhatsApp do próprio empreendedor com o valor em aberto e a chave Pix dele (sem fila, sem custo para a Mozzatech).
 - **Novo agendamento:** quem avisa o empreendedor é o cliente, pelo WhatsApp dele (botão na tela de "Horário marcado!", D-52+). Não há aviso automático ao dono.
+
+## D-55 · Lembrete de 24h: "não" cancela e o silêncio confirma
+
+O horário marcado já nasce confirmado; o lembrete de 24h avisa que, sem resposta em 10 minutos, ele continua confirmado (não precisa de nenhum job: o silêncio não muda nada). Respostas que cancelam: 2, cancelar, cancela, cancelo, ou qualquer frase que comece com "não". O modelo na Meta ganhou nome novo (`agd_lembrete_24h_v2`) porque o texto mudou.

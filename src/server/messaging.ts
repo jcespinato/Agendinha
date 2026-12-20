@@ -40,7 +40,7 @@ export const AUTOMATIONS = {
     config: {},
   },
   reminder_24h: {
-    template: "Oi, {cliente}! Aqui é da {negocio} 😊 Passando para lembrar do seu horário amanhã, {data} às {hora} ({servicos}). Responda 1 para CONFIRMAR ou 2 para CANCELAR.",
+    template: "Oi, {cliente}! Aqui é da {negocio} 😊 Passando para lembrar do seu horário amanhã, {data} às {hora} ({servicos}). Responda 1 para CONFIRMAR ou 2 para CANCELAR. Se não responder em 10 minutos, o horário fica confirmado automaticamente.",
     config: { hoursBefore: 24 },
   },
   reminder_2h: {
@@ -614,7 +614,7 @@ export async function sendDueMessages(tenant: Tenant, now = new Date(), opts: { 
 // ---------------------------------------------------------------------------
 
 const CONFIRM = /^\s*(1|sim|confirmo|confirmar|confirmado|ok)\b/i;
-const CANCEL = /^\s*(2|cancelar|cancela|cancelo|n[aã]o vou)\b/i;
+const CANCEL = /^\s*(2|cancelar|cancela|cancelo|n[aã]o)\b/i;
 const STOP = /^\s*(sair|parar|stop|descadastrar)\s*$/i;
 
 export async function handleInbound(tenant: Tenant, fromE164: string, text: string, providerMessageId: string | null, now = new Date()) {
