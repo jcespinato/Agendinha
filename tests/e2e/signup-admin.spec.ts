@@ -6,8 +6,9 @@ test.describe("apresentação pública e cadastro pelo admin", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: /Sua agenda online\.\s*Pronta em minutos\./ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Como funciona" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Um plano só, com tudo incluído" })).toBeVisible();
-    await expect(page.getByText("R$ 69,90/mês")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Escolha o plano do seu tamanho" })).toBeVisible();
+    await expect(page.getByTestId("plans").getByText("R$ 39,90/mês")).toBeVisible();
+    await expect(page.getByTestId("plans").getByText("R$ 69,90/mês")).toBeVisible();
     await expect(page).toHaveTitle(/^Mozzagenda/);
     const footer = page.getByTestId("company-footer");
     await expect(footer).toContainText("CNPJ 70.684.564/0001-76");

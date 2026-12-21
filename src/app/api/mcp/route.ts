@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasPro } from "@/lib/plans";
 import { hitRateLimit } from "@/server/auth/rate-limit";
 import { CORS, preflight } from "@/server/mcp/http";
 import { authenticateBearer, baseUrl } from "@/server/mcp/oauth";
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
   if (!auth) return unauthorized();
   const tenant = await getTenantById(auth.tenantId);
   if (!tenant || tenant.status === "suspended") return unauthorized();
+  if (!hasPro(tenant.plan)) return NextResponse.json(rpcError(null, -32001, "O assistente faz parte do plano Profissional da Mozzagenda."), { status: 403, headers: CORS });
   if (await hitRateLimit(`mcp:${tenant.id}`, 60, 60_000)) return NextResponse.json(rpcError(null, -32000, "Muitas chamadas. Espere um minuto."), { status: 429, headers: CORS });
 
   const body = (await req.json().catch(() => null)) as Rpc | Rpc[] | null;

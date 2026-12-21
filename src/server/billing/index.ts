@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle
 import { platformDb } from "@/db/client";
 import { invoices, messages, subscriptions, tenants } from "@/db/schema";
 import { localDateKey } from "@/lib/time";
+import { DEFAULT_PLAN, isPlan, planPriceCents, type Plan } from "@/lib/plans";
 import { setTenantStatus, type Tenant } from "../tenants";
 import { ManualBillingProvider } from "./manual";
 import type { BillingProvider } from "./provider";
@@ -18,7 +19,15 @@ export function billing(): BillingProvider {
   return new ManualBillingProvider();
 }
 
-export const priceCents = () => Number(process.env.PLATFORM_PRICE_CENTS ?? 6990);
+/** Preço mensal do plano do negócio (D-56). */
+export const priceCents = (plan: string = DEFAULT_PLAN) => planPriceCents(isPlan(plan) ? plan : DEFAULT_PLAN);
+
+/** Troca o plano do negócio e o valor das próximas faturas (fatura já aberta não muda). */
+export async function setTenantPlan(tenantId: string, plan: Plan) {
+  const db = platformDb();
+  await db.update(tenants).set({ plan, updatedAt: new Date() }).where(eq(tenants.id, tenantId));
+  await db.update(subscriptions).set({ priceCents: planPriceCents(plan) }).where(eq(subscriptions.tenantId, tenantId));
+}
 /** Dias antes do fim do período em que a fatura é gerada. */
 export const INVOICE_AHEAD_DAYS = 5;
 /** Dias depois do vencimento até o bloqueio automático. */
@@ -39,7 +48,7 @@ export async function ensureSubscription(tenant: Tenant) {
   const end = tenant.trialEndsAt ?? new Date(tenant.createdAt.getTime() + days(Number(process.env.TRIAL_DAYS ?? 7)));
   const [created] = await db
     .insert(subscriptions)
-    .values({ tenantId: tenant.id, priceCents: priceCents(), currentPeriodEnd: end, provider: billing().name })
+    .values({ tenantId: tenant.id, priceCents: priceCents(tenant.plan), currentPeriodEnd: end, provider: billing().name })
     .onConflictDoNothing()
     .returning();
   return created ?? (await db.select().from(subscriptions).where(eq(subscriptions.tenantId, tenant.id)))[0];
@@ -131,12 +140,12 @@ export async function getSubscription(tenantId: string) {
 /** Números do /admin (RF-31): ativos, MRR, churn de 30 dias, uso de mensagens. */
 export async function platformMetrics(now = new Date()) {
   const db = platformDb();
-  const all = await db.select({ id: tenants.id, status: tenants.status, suspendedAt: tenants.suspendedAt, deletion: tenants.deletionRequestedAt }).from(tenants).where(isNull(tenants.deletedAt));
+  const all = await db.select({ id: tenants.id, plan: tenants.plan, status: tenants.status, suspendedAt: tenants.suspendedAt, deletion: tenants.deletionRequestedAt }).from(tenants).where(isNull(tenants.deletedAt));
   const subs = await db.select().from(subscriptions);
   const priceBy = new Map(subs.map((s) => [s.tenantId, s.priceCents]));
   const count = (s: string) => all.filter((t) => t.status === s && !t.deletion).length;
   const active = all.filter((t) => t.status === "active" && !t.deletion);
-  const mrr = active.reduce((s, t) => s + (priceBy.get(t.id) ?? priceCents()), 0);
+  const mrr = active.reduce((s, t) => s + (priceBy.get(t.id) ?? priceCents(t.plan)), 0);
   const since = new Date(now.getTime() - days(30));
   const lost = all.filter((t) => (t.status === "suspended" && t.suspendedAt && t.suspendedAt > since) || (t.deletion && t.deletion > since)).length;
   const base = active.length + lost;

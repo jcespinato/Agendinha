@@ -1,5 +1,6 @@
 "use server";
 
+import { professionalQuota } from "../plan";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { t } from "@/i18n";
@@ -49,6 +50,10 @@ function readHours(form: FormData): DayHours[] {
 export async function saveProfessionalAction(_prev: FormState, form: FormData): Promise<FormState> {
   const { tenant, session, support } = await requireManager();
   if (!String(form.get("id") ?? "") && !support) return { error: t("team.addOnlyPlatform") };
+  if (!String(form.get("id") ?? "")) {
+    const quota = await professionalQuota(tenant);
+    if (quota.full) return { error: t("plans.upgradeTeam", { n: quota.max }) };
+  }
   const name = String(form.get("name") ?? "").trim();
   if (name.length < 2) return { fieldErrors: { name: t("common.required") }, error: t("common.checkFields") };
   const commission = Number(String(form.get("commission") ?? "0").replace(",", "."));

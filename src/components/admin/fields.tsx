@@ -79,3 +79,16 @@ export function ProfileFields({ v = {}, fe = {}, hideColor }: { v?: Profile; fe?
     </div>
   );
 }
+
+/** Escolha do plano (Essencial ou Profissional) com o preço de cada um. */
+export function PlanSelect({ name = "plan", defaultValue, prices }: { name?: string; defaultValue: string; prices: Record<string, string> }) {
+  return (
+    <select name={name} defaultValue={defaultValue} data-testid="plan-select" className="block min-h-11 w-full rounded-2xl border border-line bg-surface px-4 text-base">
+      {Object.entries(prices).map(([plan, price]) => (
+        <option key={plan} value={plan}>
+          {t(`plans.name.${plan as "essencial"}`)} · {price}
+        </option>
+      ))}
+    </select>
+  );
+}

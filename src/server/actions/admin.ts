@@ -15,6 +15,8 @@ import {
   updateService,
   type ServiceInput,
 } from "../admin-business";
+import { setTenantPlan } from "../billing";
+import { PLANS } from "@/lib/plans";
 import { requireAdmin, requireTenantEditor } from "../context";
 import { ImageError } from "../media";
 import { SlugError, setTenantStatus } from "../tenants";
@@ -165,6 +167,8 @@ export async function createBusinessAction(_prev: FormState, form: FormData): Pr
       admin.user.id,
     );
     tenantId = tenant.id;
+    const plan = z.enum(PLANS).safeParse(form.get("plan"));
+    if (plan.success && plan.data !== tenant.plan) await setTenantPlan(tenant.id, plan.data);
   } catch (err) {
     if (err instanceof SlugError) return { fieldErrors: { slug: t(`slugErrors.${err.problem}`) }, error: t("common.checkFields") };
     if (err instanceof OwnerPasswordRequired) return { fieldErrors: { ownerPassword: t("auth.passwordTooShort") }, error: t("common.checkFields") };
@@ -248,5 +252,15 @@ export async function adminSetStatusAction(form: FormData): Promise<void> {
   const tenantId = uuid.parse(form.get("tenantId"));
   const status = z.enum(["trial", "active", "past_due", "suspended"]).parse(form.get("status"));
   await setTenantStatus(tenantId, status, admin.user.id);
+  revalidatePath("/admin");
+}
+
+/** Troca o plano do negócio (D-56): muda o valor das próximas faturas e libera/trava recursos. */
+export async function adminSetPlanAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const tenantId = uuid.parse(form.get("tenantId"));
+  const plan = z.enum(PLANS).parse(form.get("plan"));
+  await setTenantPlan(tenantId, plan);
+  revalidateBiz(tenantId);
   revalidatePath("/admin");
 }

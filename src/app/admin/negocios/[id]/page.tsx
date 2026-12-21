@@ -9,6 +9,9 @@ import { t } from "@/i18n";
 import { getBusinessForAdmin } from "@/server/admin-business";
 import { requireAdmin } from "@/server/context";
 import { cancelDeletionAction, markInvoicePaidAction, requestDeletionAction } from "@/server/actions/billing";
+import { adminSetPlanAction } from "@/server/actions/admin";
+import { PlanSelect } from "@/components/admin/fields";
+import { planOf, planPrices } from "@/server/plan";
 import { ensureSubscription, listInvoices } from "@/server/billing";
 import { formatInZone, formatMoney } from "@/lib/time";
 import { buttonClass } from "@/components/ui";
@@ -91,8 +94,16 @@ export default async function ManageBusinessPage({ params, searchParams }: Props
       <AddServiceForm tenantId={tenant.id} />
       <Card className="space-y-3" >
         <h2 className="font-display text-xl font-semibold">{t("adminOps.invoices")}</h2>
+        <form action={adminSetPlanAction} className="flex flex-wrap items-end gap-2" data-testid="plan-form">
+          <input type="hidden" name="tenantId" value={tenant.id} />
+          <label className="min-w-0 flex-1 text-sm font-medium">
+            {t("plans.label")}
+            <PlanSelect defaultValue={planOf(tenant)} prices={planPrices()} />
+          </label>
+          <button className={buttonClass("secondary")}>{t("plans.change")}</button>
+        </form>
         <p className="text-sm text-muted">
-          {formatMoney(sub.priceCents)} · {t("adminOps.paidUntil", { data: formatInZone(sub.currentPeriodEnd, "dd/MM/yyyy") })} · {t(`tenantStatus.${tenant.status}`)}
+          {t(`plans.name.${planOf(tenant)}`)} · {formatMoney(sub.priceCents)} · {t("adminOps.paidUntil", { data: formatInZone(sub.currentPeriodEnd, "dd/MM/yyyy") })} · {t(`tenantStatus.${tenant.status}`)}
         </p>
         {invs.length === 0 ? <p className="text-sm text-muted">{t("billing.none")}</p> : null}
         <ul className="divide-y divide-line text-sm" data-testid="admin-invoices">

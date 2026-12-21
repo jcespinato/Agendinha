@@ -1,4 +1,5 @@
 import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, ne, notInArray, sql } from "drizzle-orm";
+import { hasPro } from "@/lib/plans";
 import { platformDb, withTenant, type Tx } from "@/db/client";
 import {
   appointmentItems,
@@ -197,6 +198,8 @@ type Enqueue = {
 };
 
 export async function enqueueMessage(tx: Tx, m: Enqueue) {
+  // Plano Essencial: sem WhatsApp automático (D-56). Só a resposta a quem escreveu passa.
+  if (!hasPro(m.tenant.plan) && m.kind !== "reply") return null;
   const at = m.at ?? new Date();
   const scheduledFor = m.toOwner ? at : respectQuietHours(at, m.tenant.timezone);
   const vars = m.vars ? Object.fromEntries(Object.entries(m.vars).map(([k, v]) => [k, String(v)])) : null;
@@ -384,6 +387,7 @@ export async function notifyWaitlist(tenant: Tenant, appointmentId: string) {
 
 /** Gera as mensagens que já deveriam existir. Idempotente: pode rodar a cada minuto. */
 export async function runScheduledAutomations(tenant: Tenant, now = new Date()) {
+  if (!hasPro(tenant.plan)) return 0;
   const tz = tenant.timezone;
   const owners = await ownerPhones(tenant);
   let created = 0;

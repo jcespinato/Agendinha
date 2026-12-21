@@ -10,6 +10,8 @@ import { env } from "@/lib/env";
 import { requireManagerPanel } from "@/server/context";
 import { revokeAssistantAction } from "@/server/actions/settings";
 import { listConnections } from "@/server/mcp/oauth";
+import { UpgradeCard } from "@/components/panel/UpgradeCard";
+import { hasPro } from "@/lib/plans";
 import { formatInZone } from "@/lib/time";
 
 export const metadata = { title: "Configurações" };
@@ -58,6 +60,7 @@ export default async function SettingsPage() {
         <p className="text-sm text-muted">{t("settings.appearanceHint")}</p>
         <ProfileEditor biz={tenant} simple />
       </Card>
+      {!hasPro(tenant.plan) ? <UpgradeCard text={t("plans.upgradeAssistant")} business={tenant.name} /> : (
       <Card className="space-y-3" >
         <h2 className="font-display text-xl font-semibold">{t("assistant.sectionTitle")}</h2>
         <p className="text-sm text-muted">{t("assistant.sectionText")}</p>
@@ -91,6 +94,7 @@ export default async function SettingsPage() {
           </ul>
         )}
       </Card>
+      )}
     </div>
   );
 }

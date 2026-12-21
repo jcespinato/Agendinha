@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PLANS } from "@/lib/plans";
+import { planPrices } from "@/server/plan";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { CompanyFooter } from "@/components/brand/CompanyFooter";
@@ -6,7 +8,6 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { buttonClass } from "@/components/ui";
 import { messages, t } from "@/i18n";
 import { contactUrl } from "@/lib/site";
-import { formatMoney } from "@/lib/time";
 
 // Lê variáveis de ambiente em tempo de execução (preço, contato).
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ function PhoneMock() {
 }
 
 export default function Home() {
-  const price = formatMoney(Number(process.env.PLATFORM_PRICE_CENTS ?? 6990));
+  const prices = planPrices();
   const contact = contactUrl();
   return (
     <div className="overflow-x-clip">
@@ -167,29 +168,39 @@ export default function Home() {
         </section>
 
         <section id="preco" className="scroll-mt-20 bg-[#14151c] text-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2">
-            <div>
-              <p className="eyebrow !text-white/60">{L.priceEyebrow}</p>
-              <h2 className="mt-4 font-display text-[clamp(2rem,4.5vw,2.8rem)] font-semibold">{L.priceTitle}</h2>
-              <p className="mt-4 font-display text-5xl font-bold text-[#2f80ff]">{t("landing.priceValue", { preco: price })}</p>
-              <p className="mt-3 text-white/70">{L.priceNote}</p>
+          <div className="mx-auto max-w-6xl px-5 py-16">
+            <p className="eyebrow !text-white/60">{L.priceEyebrow}</p>
+            <h2 className="mt-4 font-display text-[clamp(2rem,4.5vw,2.8rem)] font-semibold">{L.priceTitle}</h2>
+            <p className="mt-3 text-white/70">{L.priceNote}</p>
+            <div className="mt-8 grid gap-5 md:grid-cols-2" data-testid="plans">
+              {PLANS.map((plan) => {
+                const pro = plan === "profissional";
+                const items: readonly string[] = messages.plans[`${plan}Items`];
+                return (
+                  <div key={plan} className={`relative flex flex-col rounded-3xl border p-6 ${pro ? "border-[#2f80ff] bg-[#1a2238]" : "border-white/10 bg-[#1c1d26]"}`}>
+                    {pro ? <span className="absolute -top-3 right-6 rounded-full bg-[#2f80ff] px-3 py-1 text-xs font-semibold">{t("plans.popular")}</span> : null}
+                    <h3 className="font-display text-2xl font-semibold">{t(`plans.name.${plan}`)}</h3>
+                    <p className="mt-1 text-sm text-white/70">{t(`plans.${plan}Tagline`)}</p>
+                    <p className="mt-4 font-display text-4xl font-bold text-[#2f80ff]">{t("landing.priceValue", { preco: prices[plan] })}</p>
+                    <ul className="mt-5 flex-1 space-y-3">
+                      {items.map((item) => (
+                        <li key={item} className="flex gap-3">
+                          <svg aria-hidden viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-[#2f80ff]" fill="none" stroke="currentColor" strokeWidth="2.2">
+                            <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                    <a href={contactUrl(`Olá! Quero o plano ${t(`plans.name.${plan}`)} da Mozzagenda.`)} target="_blank" rel="noopener" className={`mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full px-6 font-semibold hover:brightness-110 ${pro ? "bg-[#2971e0] text-white" : "bg-white text-[#14151c]"}`}>
+                      {L.priceCta}
+                    </a>
+                  </div>
+                );
+              })}
             </div>
-            <div className="rounded-3xl border border-white/10 bg-[#1c1d26] p-6">
-              <ul className="space-y-3">
-                {L.priceItems.map((item) => (
-                  <li key={item} className="flex gap-3">
-                    <svg aria-hidden viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-[#2f80ff]" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <a href={contact} target="_blank" rel="noopener" className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#2971e0] px-6 font-semibold text-white hover:brightness-110">
-                {L.priceCta}
-              </a>
-              <p className="mt-3 text-center text-sm text-white/60">{L.trustLine}</p>
-            </div>
+            <p className="mt-6 text-center text-white/80">{t("plans.annual")}</p>
+            <p className="mt-2 text-center text-sm text-white/60">{L.trustLine}</p>
           </div>
         </section>
 

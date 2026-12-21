@@ -8,6 +8,9 @@ import { COMPANY } from "@/lib/company";
 import { formatPhone, waLink } from "@/lib/phone";
 import { formatInZone } from "@/lib/time";
 import { requireManagerPanel } from "@/server/context";
+import { UpgradeCard } from "@/components/panel/UpgradeCard";
+import { hasPro } from "@/lib/plans";
+import { messageLimit, monthlyMessageCount } from "@/server/plan";
 import { AUTOMATIONS, AVAILABLE, OWNER_KINDS, loadAutomations, type AutomationKind } from "@/server/messaging";
 import { whatsappKind } from "@/server/whatsapp";
 import { getConnection } from "@/server/whatsapp/connection";
@@ -18,7 +21,9 @@ const VARS = "{cliente} {negocio} {data} {hora} {servicos} {profissional} {link}
 
 export default async function AutomationsPage() {
   const { tenant, support } = await requireManagerPanel();
-  const [conn, auto, history] = await Promise.all([
+  const pro = hasPro(tenant.plan);
+  const [used, conn, auto, history] = await Promise.all([
+    monthlyMessageCount(tenant.id),
     getConnection(tenant.id),
     withTenant(tenant.id, (tx) => loadAutomations(tx)),
     withTenant(tenant.id, (tx) => tx.select().from(messages).orderBy(desc(messages.createdAt)).limit(60)),
@@ -29,6 +34,13 @@ export default async function AutomationsPage() {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">{t("panel.nav.automations")}</h1>
+      {pro ? (
+        <p className="text-sm text-muted" data-testid="message-usage">
+          {used > messageLimit() ? t("plans.usageOver", { limite: messageLimit() }) : t("plans.usage", { n: used, limite: messageLimit() })}
+        </p>
+      ) : (
+        <UpgradeCard text={t("plans.upgradeAutomations")} business={tenant.name} />
+      )}
       <Card className="space-y-3">
         <h2 className="font-display text-xl font-semibold">{t("automations.whatsapp")}</h2>
         {whatsappKind() === "memory" ? <p className="rounded-2xl bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">{t("automations.simulated")}</p> : null}

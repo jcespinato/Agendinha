@@ -200,3 +200,11 @@ Quem paga os envios do WhatsApp oficial é a Mozzatech, então negócio novo vem
 ## D-55 · Lembrete de 24h: "não" cancela e o silêncio confirma
 
 O horário marcado já nasce confirmado; o lembrete de 24h avisa que, sem resposta em 10 minutos, ele continua confirmado (não precisa de nenhum job: o silêncio não muda nada). Respostas que cancelam: 2, cancelar, cancela, cancelo, ou qualquer frase que comece com "não". O modelo na Meta ganhou nome novo (`agd_lembrete_24h_v2`) porque o texto mudou.
+
+## D-56 · Dois planos: Essencial e Profissional
+
+- **Essencial (R$ 39,90/mês):** página de agendamento com a cara do negócio, clientes, financeiro, "Cobrar no WhatsApp" pelo celular do próprio empreendedor e aviso de novo horário pelo WhatsApp do cliente. **Sem mensagem automática** (nenhuma sai da fila; só a resposta a quem escreveu) e 1 profissional.
+- **Profissional (R$ 69,90/mês):** tudo do Essencial, lembretes 24h/2h, "sumidos" (30 dias), até 3 profissionais, estatísticas e o assistente (Claude/ChatGPT). Inclui 400 mensagens automáticas por mês; acima disso as mensagens continuam saindo e o excedente é cobrado à parte (o painel mostra o uso em Automações).
+- **Anual:** 10 mensalidades por 12 meses (2 meses grátis), combinado pelo WhatsApp e lançado à mão; não há cobrança anual automática.
+- O plano fica em `tenants.plan` (padrão `profissional`, para não tirar nada de quem já usa). O /admin escolhe o plano ao cadastrar e troca na página do negócio; a troca muda o valor das próximas faturas (a fatura já aberta fica como está). Preços em `PLAN_ESSENCIAL_CENTS` e `PLAN_PROFISSIONAL_CENTS` (o antigo `PLATFORM_PRICE_CENTS` ainda vale para o Profissional se o novo não existir).
+- Recurso fora do plano não some: aparece um cartão "Disponível no plano Profissional" com o botão para pedir a troca.

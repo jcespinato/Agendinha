@@ -79,6 +79,8 @@ export const tenants = pgTable(
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     status: tenantStatus("status").notNull().default("trial"),
+    /** Plano contratado: essencial ou profissional (D-56). */
+    plan: text("plan").notNull().default("profissional"),
     timezone: text("timezone").notNull().default("America/Sao_Paulo"),
     phone: text("phone"), // E.164
     whatsapp: text("whatsapp"), // E.164

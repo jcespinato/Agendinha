@@ -134,6 +134,13 @@
       "when": 1797795862680,
       "tag": "0018_automacoes_padrao",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797853640578,
+      "tag": "0019_planos",
+      "breakpoints": true
     }
   ]
 }

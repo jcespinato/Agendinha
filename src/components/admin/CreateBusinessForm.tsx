@@ -6,13 +6,13 @@ import { t } from "@/i18n";
 import { slugify } from "@/lib/slug";
 import { createBusinessAction } from "@/server/actions/admin";
 import type { FormState } from "@/server/actions/auth";
-import { DurationSelect, ProfileFields } from "./fields";
+import { DurationSelect, PlanSelect, ProfileFields } from "./fields";
 import { PhotoInput } from "./PhotoInput";
 
 let nextKey = 1;
 
 /** Cadastro completo de um empreendimento: dados, logo, dono e serviços com foto e preço. */
-export function CreateBusinessForm() {
+export function CreateBusinessForm({ prices }: { prices: Record<string, string> }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createBusinessAction, {});
   const [rows, setRows] = useState<number[]>([0]);
   const [pros, setPros] = useState<number[]>([]);
@@ -55,6 +55,9 @@ export function CreateBusinessForm() {
             />
           </Field>
           <PhotoInput name="logo" label={t("adminBiz.logo")} round />
+          <Field label={t("plans.label")}>
+            <PlanSelect defaultValue="profissional" prices={prices} />
+          </Field>
         </div>
       </Card>
 

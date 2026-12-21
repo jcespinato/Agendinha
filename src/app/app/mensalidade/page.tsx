@@ -6,6 +6,7 @@ import { formatInZone, formatMoney } from "@/lib/time";
 import { payNowAction } from "@/server/actions/billing";
 import { ensureSubscription, listInvoices } from "@/server/billing";
 import { requirePanel } from "@/server/context";
+import { planOf } from "@/server/plan";
 
 export const metadata = { title: "Mensalidade" };
 
@@ -24,9 +25,20 @@ export default async function BillingPage() {
       </Link>
       <h1 className="font-display text-3xl font-semibold">{t("billing.title")}</h1>
       <Card className="space-y-2">
-        <p>{t("billing.plan", { valor: formatMoney(sub.priceCents) })}</p>
+        <p data-testid="current-plan">{t("billing.plan", { plano: t(`plans.name.${planOf(tenant)}`), valor: formatMoney(sub.priceCents) })}</p>
         <p className="text-sm text-muted">{tenant.status === "trial" ? t("billing.trialUntil", { data: formatInZone(sub.currentPeriodEnd, "dd/MM/yyyy", tz) }) : t("billing.paidUntil", { data: formatInZone(sub.currentPeriodEnd, "dd/MM/yyyy", tz) })}</p>
         <Badge tone={tenant.status === "active" ? "ok" : tenant.status === "suspended" ? "danger" : "warn"}>{t(`tenantStatus.${tenant.status}`)}</Badge>
+        <p className="pt-2 text-sm text-muted">{t("plans.annual")}</p>
+        <div className="flex flex-wrap gap-2">
+          <a href={contactUrl(t("plans.annualMessage"))} className={buttonClass("secondary")} target="_blank" rel="noopener">
+            {t("plans.annualCta")}
+          </a>
+          {planOf(tenant) === "essencial" ? (
+            <a href={contactUrl(t("plans.upgradeMessage", { negocio: tenant.name }))} className={buttonClass("primary")} target="_blank" rel="noopener">
+              {t("plans.upgradeCta")}
+            </a>
+          ) : null}
+        </div>
       </Card>
       {open ? (
         <Card className="space-y-3 border-accent" data-testid="open-invoice">

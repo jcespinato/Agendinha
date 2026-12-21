@@ -5,6 +5,8 @@ import { t } from "@/i18n";
 import { dateRange } from "@/lib/slots";
 import { formatMoney, localDateKey } from "@/lib/time";
 import { requireManagerPanel } from "@/server/context";
+import { UpgradeCard } from "@/components/panel/UpgradeCard";
+import { hasPro } from "@/lib/plans";
 import { statsCsv, statsReport, type Kpis } from "@/server/stats";
 import { listCustomersWithStats } from "@/server/repo/customers";
 import { formatPhone, waLink } from "@/lib/phone";
@@ -44,6 +46,13 @@ const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { tenant } = await requireManagerPanel();
+  if (!hasPro(tenant.plan))
+    return (
+      <div className="space-y-6">
+        <h1 className="font-display text-2xl font-semibold">{t("panel.nav.stats")}</h1>
+        <UpgradeCard text={t("plans.upgradeStats")} business={tenant.name} />
+      </div>
+    );
   const sp = await searchParams;
   const today = localDateKey(new Date(), tenant.timezone);
   const preset = sp.p && ["7", "30", "90"].includes(sp.p) ? Number(sp.p) : null;
