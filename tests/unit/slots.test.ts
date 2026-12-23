@@ -104,9 +104,15 @@ describe("freeSlots", () => {
     const pros = Array.from({ length: 5 }, (_, i) =>
       pro({ id: `p${i}`, busy: Array.from({ length: 6 }, (_, j) => ({ start: at(h(9 + j)), end: at(h(9 + j) + 30) })) }),
     );
-    const t0 = performance.now();
-    for (const d of dateRange(DAY, 60)) freeSlots(d, pros, base);
-    expect(performance.now() - t0).toBeLessThan(200);
+    // Tempo de CPU, não de relógio: a máquina do CI divide a CPU com os outros testes. Melhor de 5,
+    // porque a primeira volta inclui o aquecimento do JIT.
+    const times = Array.from({ length: 5 }, () => {
+      const start = process.cpuUsage();
+      for (const d of dateRange(DAY, 60)) freeSlots(d, pros, base);
+      const { user, system } = process.cpuUsage(start);
+      return (user + system) / 1000;
+    });
+    expect(Math.min(...times)).toBeLessThan(200);
   });
 });
 
