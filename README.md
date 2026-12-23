@@ -184,6 +184,10 @@ Restaurar um backup (substitui os dados atuais):
 docker compose exec -T db pg_restore -U agendinha_owner -d agendinha --clean --if-exists < /var/backups/agendinha/agendinha-AAAA-MM-DD.dump
 ```
 
+### Desligar a VPS e voltar depois
+
+Passo a passo em [docs/VOLTAR-AO-AR.md](docs/VOLTAR-AO-AR.md): o que salvar antes de cancelar a VPS e como subir tudo numa nova com `sudo bash deploy/voltar-ao-ar.sh /root/mozzagenda-backup`.
+
 ### Alertas
 
 - **Site fora do ar:** crie uma conta grátis no [UptimeRobot](https://uptimerobot.com), adicione um monitor HTTP para `https://SEU-DOMINIO/api/health` a cada 5 minutos e instale o app deles no celular para receber o aviso.
